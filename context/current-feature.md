@@ -1,22 +1,26 @@
 # Current Feature
 
-Mock data: a single source of truth for the dashboard UI until the database exists.
+Dashboard UI phase 1 of 3: shadcn/ui setup, the `/dashboard` route, the main layout with dark mode by default, and a top bar. Spec: `context/features/dashboard-phase-1-spec.md`.
 
 ## Status
 
-Completed
+In Progress
 
  ## Goals
 
- - `src/lib/mock-data.ts` exports `currentUser`, `itemTypes`, `collections` and `items`
- - Shapes follow the Prisma models in `context/project-overview.md`, trimmed to what the dashboard shows
- - Plain data only, no helper functions
+ - Initialize shadcn/ui and install the components this phase needs
+ - Dashboard route at `/dashboard`
+ - Main dashboard layout and any global styles
+ - Dark mode by default
+ - Top bar with search and a "New item" button (display only, no behavior)
+ - Sidebar and main area placeholders: an `h2` with "Sidebar" and an `h2` with "Main"
 
  ## Notes
 
- - Items link to collections through `collectionIds` (stands in for the `ItemCollection` join table)
- - Item type ids match the seed ids (`sys_snippet`, `sys_prompt`, ...)
- - Counts (items per type, items per collection) are derived by the UI, not stored
+ - Look: `context/screenshots/dashboard-ui-main.png`. It does not have to match exactly
+ - Out of scope here: the real sidebar (phase 2, `context/features/dashboard-phase-2-spec.md`) and the main area content (phase 3, `context/features/dashboard-phase-3-spec.md`)
+ - Tailwind v4: theme tokens go in `@theme` in `src/app/globals.css`. No `tailwind.config.*`
+ - Data, when needed, comes from `src/lib/mock-data.ts`
 
  ## History
  <!-- Keep this updated. Earliest to latest -->
@@ -24,4 +28,3 @@ Completed
  - **2026-11-23 — Initial Next.js + Tailwind setup** (Completed): Next.js 16 App Router, React 19, TypeScript strict, Tailwind CSS 4 via Turbopack. Removed default `public/` SVGs, trimmed boilerplate in `globals.css`, `layout.tsx` and `page.tsx`. Added `CLAUDE.md` and `context/` docs. Commit `e216c5a`, pushed to `origin/master`.
  - **2026-11-23 — Dashboard mock data** (Completed): `src/lib/mock-data.ts` with `currentUser`, `itemTypes`, `collections` and `items` for the dashboard UI until the database exists.
 
- 
