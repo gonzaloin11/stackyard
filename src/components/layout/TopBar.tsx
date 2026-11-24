@@ -1,13 +1,15 @@
 import { Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SidebarTrigger } from "@/components/ui/sidebar";
 
 export function TopBar() {
   return (
     <header className="flex h-14 shrink-0 items-center gap-4 border-b border-border px-4">
-      <span className="w-60 text-lg font-semibold tracking-tight">
-        devstash
-      </span>
+      <div className="flex w-60 items-center gap-2">
+        <SidebarTrigger />
+        <span className="text-lg font-semibold tracking-tight">devstash</span>
+      </div>
 
       <div className="relative mx-auto w-full max-w-md">
         <Search
