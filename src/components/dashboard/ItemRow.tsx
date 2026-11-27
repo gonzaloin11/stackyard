@@ -1,0 +1,44 @@
+import { File } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { getItemTypeMeta } from "@/lib/dashboard";
+import { cn } from "@/lib/utils";
+import type { MockItem } from "@/lib/mock-data";
+
+interface ItemRowProps {
+  item: MockItem;
+}
+
+// Fixed locale and UTC so server output never depends on the host machine
+const dateFormat = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
+
+export function ItemRow({ item }: ItemRowProps) {
+  const date = item.lastUsedAt ?? item.updatedAt;
+  const meta = getItemTypeMeta(item.itemTypeId);
+  const Icon = meta?.icon ?? File;
+
+  return (
+    <li className="flex items-center gap-3 px-4 py-3 transition-colors duration-150 hover:bg-muted/40">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
+        <Icon aria-label={meta?.label} className={cn("size-4", meta?.textClass ?? "text-muted-foreground")} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium">{item.title}</p>
+        <p className="truncate text-xs text-muted-foreground">{item.description}</p>
+      </div>
+      <div className="hidden shrink-0 gap-1 sm:flex">
+        {item.tags.map((tag) => (
+          <Badge key={tag} variant="outline">
+            {tag}
+          </Badge>
+        ))}
+      </div>
+      <time dateTime={date} className="w-12 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
+        {dateFormat.format(new Date(date))}
+      </time>
+    </li>
+  );
+}
