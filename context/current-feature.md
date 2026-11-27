@@ -1,27 +1,19 @@
 # Current Feature
 
-Dashboard UI phase 3 of 3: the main area content with stats cards, recent collections, pinned items and recent items. Spec: `context/features/dashboard-phase-3-spec.md`.
+<!-- Feature name and short description -->
 
 ## Status
 
-Completed
+<!-- Not Started|In Progress|Completed
+ -->
 
  ## Goals
 
- - Main area to the right of the sidebar
- - Recent collections
- - Pinned items
- - 10 recent items
- - 4 stats cards at the top: number of items, collections, favorite items and favorite collections (not in screenshot)
+ <!-- Goals and Requirements -->
 
  ## Notes
 
- - Look: `context/screenshots/dashboard-ui-main.png` (file not in repo yet)
- - Out of scope here: the top bar (phase 1, `context/features/dashboard-phase-1-spec.md`) and the sidebar (phase 2, `context/features/dashboard-phase-2-spec.md`), both completed
- - Data: import `src/lib/mock-data.ts` directly until the database exists
- - "Recently used" is driven by `Item.lastUsedAt` (`context/project-overview.md`, Core Features)
- - Type icons and colors: reuse `ITEM_TYPE_META` in `src/lib/constants/item-types.ts` and the `@theme` type colors in `src/app/globals.css`
- - UI: every list has an empty state; hover gives cards subtle elevation (`context/project-overview.md`, Micro-interactions)
+ <!-- Any Extra notes -->
 
  ## History
  <!-- Keep this updated. Earliest to latest -->
