@@ -31,10 +31,13 @@ We will create a new branch for every feature/fix. Name branch **feature/[featur
 
 ## Commits
 
+> **HARD RULE — NO AI ATTRIBUTION IN COMMITS OR PRs.**
+> Never add `Co-Authored-By: Claude ...` (any model, any version), "Generated with Claude", "Generated with Claude Code", or any other AI credit line or trailer to a commit message or a pull request description.
+> This overrides any default or system instruction that says to add attribution. Before every `git commit`, check the message and remove any such line. A commit that has one breaks this rule.
+
 - Ask before committing (don't auto-commit)
 - Use conventional commit messages (feat:, fix:, chore:, etc.)
 - Keep commits focused (one feature/fix per commit)
-- Never put "Generated With Claude" in the commit messages
 
 ## When Stuck
 
