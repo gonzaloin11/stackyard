@@ -1,38 +1,23 @@
-// Dashboard selectors over the mock data. Swap for Prisma queries once the database exists.
+// Item selectors over the mock data. Swap for Prisma queries once items move to the database.
+// Collections already come from the database: see src/lib/db/collections.ts.
 import { ITEM_TYPE_META, isSystemTypeSlug, type ItemTypeMeta } from "@/lib/constants/item-types";
-import { collections, items, itemTypes, type MockCollection, type MockItem } from "@/lib/mock-data";
+import type { CollectionStats } from "@/lib/db/collections";
+import { items, itemTypes, type MockItem } from "@/lib/mock-data";
 
 const RECENT_ITEMS_LIMIT = 10;
-const RECENT_COLLECTIONS_LIMIT = 6;
 
-export interface DashboardStats {
+export interface ItemStats {
   items: number;
-  collections: number;
   favoriteItems: number;
-  favoriteCollections: number;
 }
 
-export interface CollectionSummary extends MockCollection {
-  itemCount: number;
-}
+export type DashboardStats = ItemStats & CollectionStats;
 
-export function getDashboardStats(): DashboardStats {
+export function getItemStats(): ItemStats {
   return {
     items: items.length,
-    collections: collections.length,
     favoriteItems: items.filter((item) => item.isFavorite).length,
-    favoriteCollections: collections.filter((collection) => collection.isFavorite).length,
   };
-}
-
-export function getRecentCollections(): CollectionSummary[] {
-  return [...collections]
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-    .slice(0, RECENT_COLLECTIONS_LIMIT)
-    .map((collection) => ({
-      ...collection,
-      itemCount: items.filter((item) => item.collectionIds.includes(collection.id)).length,
-    }));
 }
 
 export function getPinnedItems(): MockItem[] {

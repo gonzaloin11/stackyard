@@ -1,0 +1,73 @@
+import { isSystemTypeSlug, SYSTEM_TYPE_SLUGS, type SystemTypeSlug } from "@/lib/constants/item-types";
+import { prisma } from "@/lib/prisma";
+
+const RECENT_COLLECTIONS_LIMIT = 6;
+
+export interface CollectionSummary {
+  id: string;
+  name: string;
+  description: string | null;
+  isFavorite: boolean;
+  itemCount: number;
+  // Types present in the collection, most-used first. The first one colors the card.
+  types: SystemTypeSlug[];
+}
+
+export interface CollectionStats {
+  collections: number;
+  favoriteCollections: number;
+}
+
+export async function getRecentCollections(
+  userId: string,
+  limit = RECENT_COLLECTIONS_LIMIT,
+): Promise<CollectionSummary[]> {
+  const collections = await prisma.collection.findMany({
+    where: { userId },
+    // id breaks ties so seeded rows with equal timestamps keep a stable order
+    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+    take: limit,
+    select: {
+      id: true,
+      name: true,
+      description: true,
+      isFavorite: true,
+      items: {
+        select: { item: { select: { itemType: { select: { name: true, isSystem: true } } } } },
+      },
+    },
+  });
+
+  return collections.map(({ items, ...collection }) => ({
+    ...collection,
+    itemCount: items.length,
+    types: rankTypes(
+      items.flatMap(({ item }) => (item.itemType.isSystem ? [item.itemType.name] : [])),
+    ),
+  }));
+}
+
+export async function getCollectionStats(userId: string): Promise<CollectionStats> {
+  const [collections, favoriteCollections] = await Promise.all([
+    prisma.collection.count({ where: { userId } }),
+    prisma.collection.count({ where: { userId, isFavorite: true } }),
+  ]);
+
+  return { collections, favoriteCollections };
+}
+
+// Distinct system types ordered by item count; ties keep the sidebar's type order.
+// Callers pass system type names only: custom types have no icon or color yet.
+function rankTypes(typeNames: string[]): SystemTypeSlug[] {
+  const counts = new Map<SystemTypeSlug, number>();
+  for (const name of typeNames) {
+    if (isSystemTypeSlug(name)) counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+
+  return [...counts.entries()]
+    .sort(
+      ([a, countA], [b, countB]) =>
+        countB - countA || SYSTEM_TYPE_SLUGS.indexOf(a) - SYSTEM_TYPE_SLUGS.indexOf(b),
+    )
+    .map(([slug]) => slug);
+}

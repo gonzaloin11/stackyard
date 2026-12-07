@@ -1,35 +1,42 @@
+import { Suspense } from "react";
 import { Clock, FolderOpen, Pin } from "lucide-react";
-import { CollectionCard } from "@/components/dashboard/CollectionCard";
+import { CardGridSkeleton } from "@/components/dashboard/CardGridSkeleton";
 import { DashboardSection } from "@/components/dashboard/DashboardSection";
-import { EmptyState } from "@/components/dashboard/EmptyState";
 import { ItemList } from "@/components/dashboard/ItemList";
-import { StatsCards } from "@/components/dashboard/StatsCards";
-import {
-  getDashboardStats,
-  getPinnedItems,
-  getRecentCollections,
-  getRecentItems,
-} from "@/lib/dashboard";
+import { RecentCollections } from "@/components/dashboard/RecentCollections";
+import { StatsOverview } from "@/components/dashboard/StatsOverview";
+import { getPinnedItems, getRecentItems } from "@/lib/dashboard";
 
 export default function DashboardPage() {
-  const recentCollections = getRecentCollections();
-
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-8">
       <h1 className="sr-only">Dashboard</h1>
 
-      <StatsCards stats={getDashboardStats()} />
+      {/* Database reads stream in at request time; the rest ships in the static shell */}
+      <Suspense
+        fallback={
+          <CardGridSkeleton
+            count={4}
+            className="grid grid-cols-2 gap-4 lg:grid-cols-4"
+            cardClassName="h-22 rounded-xl"
+          />
+        }
+      >
+        <StatsOverview />
+      </Suspense>
 
       <DashboardSection title="Recent collections" icon={FolderOpen}>
-        {recentCollections.length === 0 ? (
-          <EmptyState message="No collections yet." />
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {recentCollections.map((collection) => (
-              <CollectionCard key={collection.id} collection={collection} />
-            ))}
-          </div>
-        )}
+        <Suspense
+          fallback={
+            <CardGridSkeleton
+              count={6}
+              className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+              cardClassName="h-32 rounded-xl"
+            />
+          }
+        >
+          <RecentCollections />
+        </Suspense>
       </DashboardSection>
 
       <DashboardSection title="Pinned" icon={Pin}>
