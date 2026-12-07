@@ -1,7 +1,9 @@
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { hash } from "bcryptjs";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { ContentType } from "../src/generated/prisma/enums";
+import { BCRYPT_ROUNDS, COLLECTIONS, DEMO_USER, type SeedTypeName } from "./seed-data";
 
 const connectionString = process.env.DIRECT_URL;
 if (!connectionString) {
@@ -22,9 +24,15 @@ const SYSTEM_TYPES = [
   { id: "sys_image", name: "image", icon: "Image", color: "#ec4899", contentType: ContentType.FILE },
 ] as const;
 
-async function main() {
-  console.log("Seeding system item types...");
+const TYPE_IDS = Object.fromEntries(SYSTEM_TYPES.map(({ id, name }) => [name, id])) as Record<
+  SeedTypeName,
+  string
+>;
 
+// Interactive transactions default to 5s; Neon round trips need more.
+const TRANSACTION_TIMEOUT_MS = 30_000;
+
+async function seedSystemTypes() {
   for (const { id, ...data } of SYSTEM_TYPES) {
     await prisma.itemType.upsert({
       where: { id },
@@ -34,6 +42,59 @@ async function main() {
   }
 
   console.log(`Seeded ${SYSTEM_TYPES.length} system item types.`);
+}
+
+async function seedDemoUser() {
+  const password = await hash(DEMO_USER.password, BCRYPT_ROUNDS);
+  const { email, name, isPro } = DEMO_USER;
+
+  const user = await prisma.user.upsert({
+    where: { email },
+    update: { name, password, isPro },
+    create: { email, name, password, isPro, emailVerified: new Date() },
+  });
+
+  console.log(`Seeded demo user ${user.email}.`);
+  return user.id;
+}
+
+// Items have no natural unique key, so the demo user's items are deleted
+// and recreated on every run. Deleting an item cascades to ItemCollection.
+async function seedCollections(userId: string) {
+  await prisma.$transaction(
+    async (tx) => {
+      await tx.item.deleteMany({ where: { userId } });
+
+      for (const { name, description, items } of COLLECTIONS) {
+        const collection = await tx.collection.upsert({
+          where: { userId_name: { userId, name } },
+          update: { description },
+          create: { userId, name, description },
+        });
+
+        for (const { type, ...item } of items) {
+          await tx.item.create({
+            data: {
+              ...item,
+              userId,
+              itemTypeId: TYPE_IDS[type],
+              collections: { create: { collectionId: collection.id } },
+            },
+          });
+        }
+      }
+    },
+    { timeout: TRANSACTION_TIMEOUT_MS },
+  );
+
+  const itemCount = COLLECTIONS.reduce((total, { items }) => total + items.length, 0);
+  console.log(`Seeded ${COLLECTIONS.length} collections with ${itemCount} items.`);
+}
+
+async function main() {
+  await seedSystemTypes();
+  const userId = await seedDemoUser();
+  await seedCollections(userId);
 }
 
 main()
