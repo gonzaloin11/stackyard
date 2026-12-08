@@ -46,6 +46,15 @@ _2026-12-08_
 - **Fix:** ran `npx prisma db seed` with `DIRECT_URL` set to the production direct URL: 7 system item types, the demo user, 5 collections, 18 items. `/dashboard` returned HTTP 200.
 - **Rule:** a new database (or Neon branch) needs the seed before the dashboard works. The demo user's password is the public dev one (`prisma/seed-data.ts`), so delete or rotate it in production before Auth.js ships.
 
+### Vercel blocks the deploy: commit author email is not valid
+
+_2026-12-08_
+
+- **Symptom:** after `git push origin main`, Vercel blocked the production deploy: `The commit author email (gonzaloin11@github.com) is not a valid email address.`
+- **Cause:** the global Git config had `user.email = gonzaloin11@github.com`, an address that does not exist, so Vercel could not match the commit author to the GitHub account that owns the project.
+- **Fix:** set the repo's email to the GitHub noreply address, `git config --local user.email "128091628+gonzaloin11@users.noreply.github.com"`, then pushed a new commit to trigger a new deploy.
+- **Rule:** commits to this repo must use an email on the GitHub account (the noreply address above). Check with `git log -1 --format='%ae'` before pushing. Pushing alone does not redeploy a blocked commit; a new commit must follow the fix.
+
 ## Database (Neon + Prisma)
 
 ### Neon development branch disappears after a day
@@ -76,6 +85,15 @@ _2026-12-08_
 - **Cause:** the env files live in `src/` (`src/.env`, `src/.env.production`). Next.js and `dotenv/config` load `.env` files from the project root only.
 - **Fix:** loaded the file into the shell first: `set -a && . ./src/.env && set +a && npm run build` (Git Bash).
 - **Rule:** load `src/.env` into the shell before any local build, seed or Prisma command that needs the database.
+
+### Old dev server returns `Internal Server Error` after a dependency update
+
+_2026-12-08_
+
+- **Symptom:** `npm run dev` exited with `Another next dev server is already running` (port 3000, PID 4072), and that server answered `/dashboard` with `Internal Server Error`. Its log (`.next/dev/logs/next-development.log`) showed `Incompatible React versions: ... react: 19.3.0 / react-dom: 19.3.1` and `Cannot find module '...\node_modules\@tailwindcss\turbopack\dist\index.js'`. `npm run build` passed.
+- **Cause:** the dev server was started before the dependency update. `npm install` replaced `node_modules` under it, so it kept old modules in memory and could no longer resolve the new ones.
+- **Fix:** stopped it with `taskkill /PID 4072 /F`, then started a fresh dev server (`set -a && . ./src/.env && set +a && npm run dev`).
+- **Rule:** restart `npm run dev` after any `npm install` or dependency update. If the dev server errors while `npm run build` passes, read `.next/dev/logs/next-development.log` before you debug the code.
 
 ## Dependencies
 
