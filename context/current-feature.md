@@ -1,30 +1,16 @@
 # Current Feature
 
-Production deploy and lessons log: DevStash runs on Vercel against the Neon `production` branch, dependencies are on their latest safe versions, and errors fixed in a session are recorded in `context/lessons.md`. No spec file: requested in session.
-
 ## Status
 
-Completed
+Not Started
 
- ## Goals
+## Goals
 
- - First Vercel production deploy builds and serves `/dashboard`
- - The Neon `production` branch has the schema (`20261206171513_init`) and the seed data
- - Dependencies updated to their latest patch and minor versions; build warnings explained
- - `context/lessons.md` records each error or bug hit and fixed in a session, with symptom, cause, fix and rule
- - The workflow (`context/ai-interaction.md`) and the `/load-feature`, `/implement-feature` and `/ship-feature` skills read and update `context/lessons.md`
- - `CLAUDE.md` points at `context/lessons.md` as the place to start
+<!-- Bullet points of what success looks like -->
 
- ## Notes
+## Notes
 
- - Vercel project `devstash` (Hobby), production URL `devstash-gamma-ashy.vercel.app`, deploys `main` from `github.com/gonzaloin11/devstash`
- - Vercel env vars, Production scope only: `DATABASE_URL` (Neon pooled URL, host has `-pooler`) and `DIRECT_URL` (same URL without `-pooler`). Preview and Development have none
- - The build does not run migrations: each new migration needs `npx prisma migrate deploy` against the production `DIRECT_URL` (see `context/lessons.md`, Deploy)
- - The production seed created the demo user with the public dev password from `prisma/seed-data.ts`. Delete or rotate it in production before Auth.js ships
- - Env files live in `src/` (`src/.env` for development, `src/.env.production` for production), so Next.js does not load them; load `src/.env` into the shell for local builds
- - Decision: ESLint stays on 9 until `eslint-config-next` bundles plugins that accept ESLint 10. Prisma 8 (release candidate), TypeScript 7 and `@types/node` 26 were skipped as major upgrades
- - Decision: `/dashboard` keeps failing when the demo user is missing; production was seeded instead of adding an empty-state fallback
- - Remaining build-log warning `Unknown env config "cache-dir"` comes from Vercel's npm setup, not this repo
+<!-- Additional context, constraints, or details from the spec -->
 
  ## History
  <!-- Keep this updated. Earliest to latest -->
@@ -41,3 +27,4 @@ Completed
  - **2026-12-08 — Stats & sidebar** (Completed): the sidebar's item types (`src/lib/db/item-types.ts`) and its favorite and 5 recent collections read from Neon inside `<Suspense>`; each recent collection shows a dot colored by its most-used type (new `bgClass` on `ITEM_TYPE_META`), and a "View all collections" link goes to `/collections`.
  - **2026-12-08 — Production deploy & dependency update** (Completed): first Vercel production deploy. Added `DATABASE_URL` and `DIRECT_URL` (Production scope) to Vercel after the build failed with `DATABASE_URL is not set`, applied `20261206171513_init` to the Neon `production` branch with `prisma migrate deploy` (needed `connect_timeout=30` for the cold start), and seeded it so `/dashboard` returns 200. Bumped next and eslint-config-next to 16.5.1, react and react-dom to 19.3.1, Tailwind to 4.3.5, lucide-react, shadcn and @types/react; ESLint stays on 9 for peer compatibility. Commit `95ba2e5`, pushed to `origin/main`.
  - **2026-12-08 — Lessons log** (Completed): new `context/lessons.md` with 8 lessons from deploy, database, local environment, dependencies and account security. `CLAUDE.md` starts from it and loads it as a context file (also fixed the broken `@context/ current-feature.md` import). The workflow gains a Lessons step (step 6), and `/load-feature`, `/implement-feature` and `/ship-feature` read or append lessons; a session with no fixed error adds none.
+ - **2026-12-08 — Add Pro Badge to Sidebar** (Completed): new `proOnly` flag on `ITEM_TYPE_META` (`true` for `file` and `image`); `SidebarTypes.tsx` shows a subtle outline shadcn `Badge` with `PRO` next to those types, inside `SidebarMenuBadge` so it hides in the collapsed icon rail. Commit `2114744`, merged to `main`.
