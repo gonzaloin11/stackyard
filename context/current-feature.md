@@ -1,16 +1,22 @@
-# Current Feature
+# Current Feature: Cleanup context drift and housekeeping
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- `CLAUDE.md` describes `src/app/globals.css` as it is: the `tailwindcss`, `tw-animate-css` and `shadcn/tailwind.css` imports, the `dark` custom variant, the item type colors in `@theme`, the shadcn tokens in `:root` / `.dark`, and base styles in `@layer base`
+- `CLAUDE.md` says the Geist variables are mapped to `font-sans` / `font-mono` by `@theme inline` in `globals.css`
+- `context/project-overview.md` matches the repo: the Prisma config file is `prisma7.config.ts`, the dashboard home is `src/app/dashboard/` (layout + page), and screenshot paths use `context/Screenshots/`
+- The "Lessons log" history entry notes that `/feature` has since replaced `/load-feature`, `/implement-feature` and `/ship-feature`
+- Pending housekeeping is committed: the deleted old skills, the new `cleanup`, `feature` and `list-components` skills, `.claude/settings.json`, `context/features/add-pro-badge-sidebar.md`, and the `next dev` block in `AGENTS.md`
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- Comes from `/cleanup run` items 2, 3, 5, 6 and 7. Docs and repo housekeeping only; no app code changes.
+- Out of scope (not chosen): trimming unused exports in `src/lib/mock-data.ts`, adding Prisma/Neon/shadcn and DB commands to `CLAUDE.md`, adding `DIRECT_URL` to `src/.env.production`, the create-next-app README and `"name": "my-app"`, and the stale `origin/master` default branch.
+- `.claude/settings.json` sets empty commit and PR attribution, in line with the no-AI-attribution rule.
 
  ## History
  <!-- Keep this updated. Earliest to latest -->
@@ -26,5 +32,5 @@ Not Started
  - **2026-12-08 — Dashboard items** (Completed): the dashboard's pinned and recently used items and the item stats read from Neon through `src/lib/db/items.ts` in one `<Suspense>` (`DashboardItems.tsx`); each item's icon, border and type tag come from its item type, and the Pinned section hides when empty. Seed data now gives 10 items tags, pins, favorites and `lastUsedAt`. Commit `8d1f7b5`, merged to `main` and pushed to `origin/main`.
  - **2026-12-08 — Stats & sidebar** (Completed): the sidebar's item types (`src/lib/db/item-types.ts`) and its favorite and 5 recent collections read from Neon inside `<Suspense>`; each recent collection shows a dot colored by its most-used type (new `bgClass` on `ITEM_TYPE_META`), and a "View all collections" link goes to `/collections`.
  - **2026-12-08 — Production deploy & dependency update** (Completed): first Vercel production deploy. Added `DATABASE_URL` and `DIRECT_URL` (Production scope) to Vercel after the build failed with `DATABASE_URL is not set`, applied `20261206171513_init` to the Neon `production` branch with `prisma migrate deploy` (needed `connect_timeout=30` for the cold start), and seeded it so `/dashboard` returns 200. Bumped next and eslint-config-next to 16.5.1, react and react-dom to 19.3.1, Tailwind to 4.3.5, lucide-react, shadcn and @types/react; ESLint stays on 9 for peer compatibility. Commit `95ba2e5`, pushed to `origin/main`.
- - **2026-12-08 — Lessons log** (Completed): new `context/lessons.md` with 8 lessons from deploy, database, local environment, dependencies and account security. `CLAUDE.md` starts from it and loads it as a context file (also fixed the broken `@context/ current-feature.md` import). The workflow gains a Lessons step (step 6), and `/load-feature`, `/implement-feature` and `/ship-feature` read or append lessons; a session with no fixed error adds none.
+ - **2026-12-08 — Lessons log** (Completed): new `context/lessons.md` with 8 lessons from deploy, database, local environment, dependencies and account security. `CLAUDE.md` starts from it and loads it as a context file (also fixed the broken `@context/ current-feature.md` import). The workflow gains a Lessons step (step 6), and `/load-feature`, `/implement-feature` and `/ship-feature` read or append lessons; a session with no fixed error adds none. (Those three skills were later replaced by `/feature`.)
  - **2026-12-08 — Add Pro Badge to Sidebar** (Completed): new `proOnly` flag on `ITEM_TYPE_META` (`true` for `file` and `image`); `SidebarTypes.tsx` shows a subtle outline shadcn `Badge` with `PRO` next to those types, inside `SidebarMenuBadge` so it hides in the collapsed icon rail. Commit `2114744`, merged to `main`.

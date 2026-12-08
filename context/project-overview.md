@@ -233,10 +233,10 @@ erDiagram
 
 ### Prisma Config (Prisma 7)
 
-Prisma 7 moved the connection URL and seed command out of `schema.prisma` and into `prisma.config.ts`.
+Prisma 7 moved the connection URL and seed command out of `schema.prisma` and into `prisma7.config.ts`.
 
 ```typescript
-// prisma.config.ts
+// prisma7.config.ts
 import 'dotenv/config';
 import { defineConfig, env } from 'prisma/config';
 
@@ -285,7 +285,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  // url lives in prisma.config.ts
+  // url lives in prisma7.config.ts
 }
 
 // ============================================
@@ -542,7 +542,7 @@ main()
   .finally(() => prisma.$disconnect());
 ```
 
-Run with `npx prisma db seed` (the command comes from `prisma.config.ts`).
+Run with `npx prisma db seed` (the command comes from `prisma7.config.ts`).
 
 ---
 
@@ -597,7 +597,7 @@ flowchart TB
 | **Framework**      | Next.js 16 / React 19            | App Router, Server Components, Server Actions. `proxy.ts` replaces `middleware.ts` |
 | **Language**       | TypeScript (strict)              | Type safety throughout                                                      |
 | **Database**       | Neon PostgreSQL                  | Serverless Postgres. Pooled URL for the app, direct URL for migrations       |
-| **ORM**            | Prisma 7                         | `prisma-client` generator, `prisma.config.ts`, driver adapter required       |
+| **ORM**            | Prisma 7                         | `prisma-client` generator, `prisma7.config.ts`, driver adapter required       |
 | **File Storage**   | Cloudflare R2                    | S3-compatible, no egress fees. Private bucket + presigned URLs               |
 | **Authentication** | Auth.js v5 (NextAuth)            | Credentials + GitHub. JWT sessions (see [Open Decisions](#-open-decisions))  |
 | **Email**          | Resend                           | Verification and password-reset emails (needed for credentials sign-in)      |
@@ -750,8 +750,8 @@ export const FREE_LIMITS = {
 
 Use these as a base for the dashboard UI. It does not have to match exactly:
 
-- @context/screenshots/dashboard-ui-main.png
-- @context/screenshots/dashboard-ui-drawer.png
+- @context/Screenshots/dashboard-ui-main.png
+- @context/Screenshots/dashboard-ui-drawer.png
 
 ### Layout Structure
 
@@ -866,7 +866,7 @@ export const ITEM_TYPE_META: Record<
 devstash/
 ├── context/
 │   ├── project-overview.md      # this file
-│   └── screenshots/
+│   └── Screenshots/
 ├── prisma/
 │   ├── schema.prisma
 │   ├── migrations/
@@ -878,8 +878,10 @@ devstash/
 │   │   │   ├── register/
 │   │   │   ├── verify-email/
 │   │   │   └── reset-password/
-│   │   ├── (dashboard)/
-│   │   │   ├── page.tsx               # dashboard home
+│   │   ├── dashboard/
+│   │   │   ├── layout.tsx             # app shell: sidebar + topbar
+│   │   │   └── page.tsx               # dashboard home (/dashboard)
+│   │   ├── (dashboard)/               # planned: no URL segment
 │   │   │   ├── items/[type]/          # /items/snippets, /items/prompts…
 │   │   │   ├── collections/[id]/
 │   │   │   └── settings/              # profile, billing, export
@@ -917,7 +919,7 @@ devstash/
 ├── .env.example
 ├── components.json                    # shadcn config
 ├── next.config.ts
-├── prisma.config.ts                   # Prisma 7 config
+├── prisma7.config.ts                  # Prisma 7 config
 ├── tsconfig.json
 └── package.json
 ```
@@ -972,7 +974,7 @@ FEATURE_GATING_ENABLED="false"
 ### Phase 1: Foundation
 
 1. [ ] Initialize Next.js 16 + TypeScript (strict) + Tailwind v4 + shadcn/ui
-2. [ ] Set up Neon (main + dev branch) and Prisma 7 (`prisma.config.ts`, adapter, singleton)
+2. [ ] Set up Neon (main + dev branch) and Prisma 7 (`prisma7.config.ts`, adapter, singleton)
 3. [ ] Create the initial migration
 4. [ ] Seed the system item types
 5. [ ] Configure Auth.js: GitHub + credentials, JWT sessions, `proxy.ts`
