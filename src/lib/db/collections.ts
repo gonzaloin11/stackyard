@@ -13,6 +13,11 @@ export interface CollectionSummary {
   types: SystemTypeSlug[];
 }
 
+export interface CollectionLink {
+  id: string;
+  name: string;
+}
+
 export interface CollectionStats {
   collections: number;
   favoriteCollections: number;
@@ -45,6 +50,14 @@ export async function getRecentCollections(
       items.flatMap(({ item }) => (item.itemType.isSystem ? [item.itemType.name] : [])),
     ),
   }));
+}
+
+export async function getFavoriteCollections(userId: string): Promise<CollectionLink[]> {
+  return prisma.collection.findMany({
+    where: { userId, isFavorite: true },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
+    select: { id: true, name: true },
+  });
 }
 
 export async function getCollectionStats(userId: string): Promise<CollectionStats> {
