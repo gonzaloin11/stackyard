@@ -1,0 +1,100 @@
+# Lessons
+
+Errors, bugs and fixes hit while building DevStash. Each lesson is one real failure: the symptom as it showed up, the cause, the fix, and the rule that stops it happening again. Read the area you are about to work in before you start.
+
+Add a lesson only when a session hit an error or bug and fixed it. Append it under its area (add a new area heading if none fits), newest last, in this format:
+
+```markdown
+### <Short name of the failure>
+
+_YYYY-MM-DD_
+
+- **Symptom:** <what showed up, with the shortest decisive error line quoted exactly>
+- **Cause:** <the root cause>
+- **Fix:** <what was done, with the commands or files>
+- **Rule:** <what to do from now on>
+```
+
+---
+
+## Deploy (Vercel)
+
+### Vercel build fails at "Collecting page data" with `DATABASE_URL is not set`
+
+_2026-12-08_
+
+- **Symptom:** the first production deploy failed. The log shown in the Vercel UI was cut off at `> prisma generate`, which looked like the failing step. The real error came later: `Error: Failed to collect page data for /dashboard` caused by `Error: DATABASE_URL is not set` at `src/lib/prisma.ts:9`.
+- **Cause:** the Vercel project had no environment variables. `.gitignore` excludes `.env*`, so no env file reaches Vercel. `next build` imports `src/lib/prisma.ts` while collecting page data for `/dashboard`, and it throws without `DATABASE_URL`.
+- **Fix:** added `DATABASE_URL` (Neon production **pooled** URL, host contains `-pooler`) and `DIRECT_URL` (same URL without `-pooler`) in Vercel → Settings → Environment Variables, scoped to **Production** only, then redeployed.
+- **Rule:** read a build log to its last line before diagnosing. Every env var the app or build reads must exist in Vercel before the first deploy; `.env*` files never ship.
+
+### Vercel deploys do not run migrations
+
+_2026-12-08_
+
+- **Symptom:** the production Neon branch had no tables; `npx prisma migrate status` listed `20261206171513_init` as not yet applied.
+- **Cause:** the build is `next build` only. Nothing runs `prisma migrate deploy` against production.
+- **Fix:** applied it once from the local machine against the production **direct** URL: `DIRECT_URL="<prod direct url>" npx prisma migrate status`, then `... npx prisma migrate deploy`.
+- **Rule:** every new migration in `prisma/migrations` needs `npx prisma migrate deploy` against production before or alongside the deploy that uses it. Run `migrate status` first to confirm the target host. If this moves into the build script (`prisma migrate deploy && next build`), keep `DIRECT_URL` scoped to Production so preview builds cannot migrate.
+
+### Production `/dashboard` returns "This page couldn't load" after a green deploy
+
+_2026-12-08_
+
+- **Symptom:** the deploy succeeded but `/dashboard` showed "A server error occurred" (`ERROR 241558638`).
+- **Cause:** the freshly migrated production database was empty. `getCurrentUserId()` in `src/lib/db/users.ts` throws `Demo user demo@devstash.io not found` until auth replaces the demo-user lookup.
+- **Fix:** ran `npx prisma db seed` with `DIRECT_URL` set to the production direct URL: 7 system item types, the demo user, 5 collections, 18 items. `/dashboard` returned HTTP 200.
+- **Rule:** a new database (or Neon branch) needs the seed before the dashboard works. The demo user's password is the public dev one (`prisma/seed-data.ts`), so delete or rotate it in production before Auth.js ships.
+
+## Database (Neon + Prisma)
+
+### Neon development branch disappears after a day
+
+_2026-12-07_
+
+- **Symptom:** the development branch was gone and the app could not connect.
+- **Cause:** the Neon Console default "Automatically delete branch after 1 day" was on when the branch was created.
+- **Fix:** recreated the development branch from `production` without expiration and re-applied `20261206171513_init` with `prisma migrate deploy`.
+- **Rule:** turn off branch expiration whenever you create a Neon branch that must last.
+
+### `P1001: Can't reach database server` on a Neon host that is up
+
+_2026-12-08_
+
+- **Symptom:** `npx prisma migrate status` against production failed with `Error: P1001: Can't reach database server at ep-...neon.tech:5432`, while DNS resolved and a raw TCP connect to port 5432 succeeded.
+- **Cause:** the production compute was suspended. Waking it took longer than Prisma's default 5 s connect timeout.
+- **Fix:** appended `connect_timeout=30` to the connection URL's query string and re-ran; it connected.
+- **Rule:** on P1001 against Neon, check TCP reachability, then retry with `connect_timeout=30` before suspecting credentials or the host.
+
+## Local environment
+
+### Local `npm run build` fails with `DATABASE_URL is not set`
+
+_2026-12-08_
+
+- **Symptom:** `npm run build` failed at "Collecting page data" for `/dashboard` with `DATABASE_URL is not set`, although `src/.env` defines it.
+- **Cause:** the env files live in `src/` (`src/.env`, `src/.env.production`). Next.js and `dotenv/config` load `.env` files from the project root only.
+- **Fix:** loaded the file into the shell first: `set -a && . ./src/.env && set +a && npm run build` (Git Bash).
+- **Rule:** load `src/.env` into the shell before any local build, seed or Prisma command that needs the database.
+
+## Dependencies
+
+### ESLint 10 breaks `eslint-config-next` peer dependencies
+
+_2026-12-08_
+
+- **Symptom:** Vercel's install logged `npm warn deprecated eslint@9.39.5`. After upgrading to `eslint@10.16.0`, lint passed but `npm ls` reported `eslint@10.16.0 invalid` for `eslint-plugin-import`, `eslint-plugin-jsx-a11y` and `eslint-plugin-react`.
+- **Cause:** `eslint-config-next` 16.5.1 bundles those plugins, and they declare `eslint` peer ranges ending at `^9`. A fresh install can fail with ERESOLVE.
+- **Fix:** reverted to `eslint@^9`; the deprecation warning is harmless because ESLint is not part of the shipped app.
+- **Rule:** upgrade ESLint's major version only when `npm ls` shows no invalid peers under `eslint-config-next`. Run `npm ci` after any dependency change to catch peer errors before Vercel does.
+
+## Accounts & security
+
+### Authenticator setup key exposed in a screenshot
+
+_2026-12-08_
+
+- **Symptom:** a screenshot of Vercel's "Authenticator App" setup screen, showing the QR code and the plain-text setup key, was shared in the session.
+- **Cause:** the setup key is the TOTP secret itself; anyone holding it can generate valid 2FA codes.
+- **Fix:** closed the setup without completing it, reopened authenticator setup to get a new key, and enrolled with that one.
+- **Rule:** crop or describe 2FA setup screens and recovery codes; share them with no one, including an AI session. If a secret is exposed before enrolment finishes, restart enrolment to get a new key.

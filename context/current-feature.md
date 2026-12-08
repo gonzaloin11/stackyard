@@ -1,6 +1,6 @@
 # Current Feature
 
-Stats & sidebar: the dashboard sidebar shows the system item types and the user's collections from the Neon database instead of mock data, and the main-area stats read from the database. Spec: `context/features/stats-sidebar-spec.md`.
+Production deploy and lessons log: DevStash runs on Vercel against the Neon `production` branch, dependencies are on their latest safe versions, and errors fixed in a session are recorded in `context/lessons.md`. No spec file: requested in session.
 
 ## Status
 
@@ -8,28 +8,23 @@ Completed
 
  ## Goals
 
- - Stats in the main area show database data; the current design and layout stay the same
- - Sidebar shows the item types from the database, each with its icon, linking to `/items/[typename]`
- - A "View all collections" link sits under the sidebar collections list and goes to `/collections`
- - Favorite collections keep their star icon
- - Each recent collection shows a colored circle based on the most-used item type in that collection
- - `src/lib/db/items.ts` holds the item database functions, following `src/lib/db/collections.ts`
+ - First Vercel production deploy builds and serves `/dashboard`
+ - The Neon `production` branch has the schema (`20261206171513_init`) and the seed data
+ - Dependencies updated to their latest patch and minor versions; build warnings explained
+ - `context/lessons.md` records each error or bug hit and fixed in a session, with symptom, cause, fix and rule
+ - The workflow (`context/ai-interaction.md`) and the `/load-feature`, `/implement-feature` and `/ship-feature` skills read and update `context/lessons.md`
+ - `CLAUDE.md` points at `context/lessons.md` as the place to start
 
  ## Notes
 
- - Builds on Dashboard items: stats already read from the database (`StatsOverview.tsx` with `getItemStats` and `getCollectionStats`), and `src/lib/db/items.ts` already exists. Goals 1 and 6 need a check, not new work, unless the sidebar needs new item queries
- - Builds on Dashboard collections: `src/lib/db/collections.ts` (`getRecentCollections`, `rankTypes` for the most-used type), `src/lib/db/users.ts` (`getCurrentUserId()`)
- - Builds on Dashboard UI phase 2: `src/components/layout/AppSidebar.tsx` reads `collections`, `itemTypes` and `currentUser` from `src/lib/mock-data.ts`; it shows 5 recent collections with a `Folder` icon today
- - Type routes: `ITEM_TYPE_META` in `src/lib/constants/item-types.ts` uses plural routes (`/items/snippets`); the spec says `/items/[typename]`. Neither `/items/*` nor `/collections` has a page yet, so the links will 404 until those routes exist
- - Colors: `ITEM_TYPE_META` has `textClass`, `ringClass` and `borderClass` but no background class, so a filled circle needs a new literal class per type (the collection cards color their border with `ringClass`)
- - `cacheComponents` is on: the sidebar's database reads must sit inside `<Suspense>` or use `"use cache"` (`node_modules/next/dist/docs/01-app/01-getting-started/08-caching.md`)
- - No auth yet: every query filters by the demo user's `userId` (`context/project-overview.md`, Security & Data Rules 1)
- - Out of scope: the sidebar user area (`SidebarUser.tsx`) still reads `currentUser` from mock data; the spec does not mention it
- - Out of scope: the `/items/[type]` and `/collections` pages themselves
- - Decision: type links keep the plural routes from `ITEM_TYPE_META` (`/items/snippets`), matching `project-overview.md`; `[typename]` in the spec is read as the route segment, not the singular DB name
- - Decision: system item types come from a new `src/lib/db/item-types.ts` (`getSystemItemTypes`), one file per model like `collections.ts` and `items.ts`; system types have `userId` null, so that query has no user filter
- - Decision: the colored circle uses a new `bgClass` on `ITEM_TYPE_META`; collections with no items get a neutral `bg-muted-foreground` circle
- - Seed data has no favorite collections, so the Favorites group stays hidden (and the stat shows 0) until a collection is favorited
+ - Vercel project `devstash` (Hobby), production URL `devstash-gamma-ashy.vercel.app`, deploys `main` from `github.com/gonzaloin11/devstash`
+ - Vercel env vars, Production scope only: `DATABASE_URL` (Neon pooled URL, host has `-pooler`) and `DIRECT_URL` (same URL without `-pooler`). Preview and Development have none
+ - The build does not run migrations: each new migration needs `npx prisma migrate deploy` against the production `DIRECT_URL` (see `context/lessons.md`, Deploy)
+ - The production seed created the demo user with the public dev password from `prisma/seed-data.ts`. Delete or rotate it in production before Auth.js ships
+ - Env files live in `src/` (`src/.env` for development, `src/.env.production` for production), so Next.js does not load them; load `src/.env` into the shell for local builds
+ - Decision: ESLint stays on 9 until `eslint-config-next` bundles plugins that accept ESLint 10. Prisma 8 (release candidate), TypeScript 7 and `@types/node` 26 were skipped as major upgrades
+ - Decision: `/dashboard` keeps failing when the demo user is missing; production was seeded instead of adding an empty-state fallback
+ - Remaining build-log warning `Unknown env config "cache-dir"` comes from Vercel's npm setup, not this repo
 
  ## History
  <!-- Keep this updated. Earliest to latest -->
@@ -44,3 +39,5 @@ Completed
  - **2026-12-07 — Dashboard collections** (Completed): the dashboard's stats and 6 recent collection cards read from Neon through `src/lib/db/collections.ts` (scoped to the demo user until auth), inside `<Suspense>`; card border color comes from the collection's most-used item type and each card shows its type icons. Items, item stats and sidebar collections stay on mock data.
  - **2026-12-08 — Dashboard items** (Completed): the dashboard's pinned and recently used items and the item stats read from Neon through `src/lib/db/items.ts` in one `<Suspense>` (`DashboardItems.tsx`); each item's icon, border and type tag come from its item type, and the Pinned section hides when empty. Seed data now gives 10 items tags, pins, favorites and `lastUsedAt`. Commit `8d1f7b5`, merged to `main` and pushed to `origin/main`.
  - **2026-12-08 — Stats & sidebar** (Completed): the sidebar's item types (`src/lib/db/item-types.ts`) and its favorite and 5 recent collections read from Neon inside `<Suspense>`; each recent collection shows a dot colored by its most-used type (new `bgClass` on `ITEM_TYPE_META`), and a "View all collections" link goes to `/collections`.
+ - **2026-12-08 — Production deploy & dependency update** (Completed): first Vercel production deploy. Added `DATABASE_URL` and `DIRECT_URL` (Production scope) to Vercel after the build failed with `DATABASE_URL is not set`, applied `20261206171513_init` to the Neon `production` branch with `prisma migrate deploy` (needed `connect_timeout=30` for the cold start), and seeded it so `/dashboard` returns 200. Bumped next and eslint-config-next to 16.5.1, react and react-dom to 19.3.1, Tailwind to 4.3.5, lucide-react, shadcn and @types/react; ESLint stays on 9 for peer compatibility. Commit `95ba2e5`, pushed to `origin/main`.
+ - **2026-12-08 — Lessons log** (Completed): new `context/lessons.md` with 8 lessons from deploy, database, local environment, dependencies and account security. `CLAUDE.md` starts from it and loads it as a context file (also fixed the broken `@context/ current-feature.md` import). The workflow gains a Lessons step (step 6), and `/load-feature`, `/implement-feature` and `/ship-feature` read or append lessons; a session with no fixed error adds none.

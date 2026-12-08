@@ -19,7 +19,7 @@ Turns one spec in `context/features/` into the current feature in `context/curre
 
    Done when the outgoing feature appears in History exactly once, or the user chose to keep it.
 
-3. **Review History.** Read the latest History entries. Find the shipped work this spec builds on: files it extends, setup it relies on, decisions it inherits. Done when each dependency is listed for the Notes section, or you confirmed there is none.
+3. **Review History and lessons.** Read the latest History entries. Find the shipped work this spec builds on: files it extends, setup it relies on, decisions it inherits. Then read the areas of `context/lessons.md` this spec touches (deploy, database, dependencies, ...) and carry each lesson that applies into Notes. Done when each dependency and applicable lesson is listed for the Notes section, or you confirmed there is none.
 
 4. **Check git and offer a branch.** Run `git status --short --branch`. Tell the user the current branch and any uncommitted or untracked files. Then ask whether to create `feature/<feature-slug>` (or `fix/<slug>` for a fix), per `context/ai-interaction.md`. Create it only on a yes, with `git checkout -b`. Uncommitted changes move to the new branch with you; say so. Done when the user answered and, on a yes, `git status` shows the new branch.
 

@@ -2,6 +2,12 @@
 
 A developer knowledge hub for snippets, commands, prompts, notes, files, images, links and custom types. 
 
+This file provides guidance to Claude Code when working in this repository.
+
+> **Start here:** `context/lessons.md`: hard-won gotchas from this project (Vercel env vars,
+> production migrations and seed, Neon cold-start P1001, env files in `src/`, ESLint 10 peers).
+> Read it before re-discovering the same bugs.
+
 ## Context files
 
 Read the following to get the full context of the project:
@@ -9,7 +15,8 @@ Read the following to get the full context of the project:
 - @context/project-overview.md 
 - @context/coding-standards.md
 - @context/ai-interaction.md
-- @context/ current-feature.md
+- @context/current-feature.md
+- @context/lessons.md
 
 
 
@@ -25,7 +32,7 @@ No test runner is configured yet.
 
 ## Stack
 
-Next.js 16.4 (App Router), React 19.3, TypeScript strict, Tailwind CSS 4.3. Package manager is npm (`package-lock.json`).
+Next.js 16.5 (App Router), React 19.3, TypeScript strict, Tailwind CSS 4.3. Package manager is npm (`package-lock.json`).
 
 ## Architecture notes
 
