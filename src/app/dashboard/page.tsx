@@ -1,11 +1,10 @@
 import { Suspense } from "react";
-import { Clock, FolderOpen, Pin } from "lucide-react";
+import { FolderOpen } from "lucide-react";
 import { CardGridSkeleton } from "@/components/dashboard/CardGridSkeleton";
+import { DashboardItems } from "@/components/dashboard/DashboardItems";
 import { DashboardSection } from "@/components/dashboard/DashboardSection";
-import { ItemList } from "@/components/dashboard/ItemList";
 import { RecentCollections } from "@/components/dashboard/RecentCollections";
 import { StatsOverview } from "@/components/dashboard/StatsOverview";
-import { getPinnedItems, getRecentItems } from "@/lib/dashboard";
 
 export default function DashboardPage() {
   return (
@@ -39,13 +38,13 @@ export default function DashboardPage() {
         </Suspense>
       </DashboardSection>
 
-      <DashboardSection title="Pinned" icon={Pin}>
-        <ItemList items={getPinnedItems()} emptyMessage="Pin an item to keep it here." />
-      </DashboardSection>
-
-      <DashboardSection title="Recently used" icon={Clock}>
-        <ItemList items={getRecentItems()} emptyMessage="Items you open or copy show up here." />
-      </DashboardSection>
+      <Suspense
+        fallback={
+          <CardGridSkeleton count={5} className="flex flex-col gap-1" cardClassName="h-14 rounded-xl" />
+        }
+      >
+        <DashboardItems />
+      </Suspense>
     </div>
   );
 }

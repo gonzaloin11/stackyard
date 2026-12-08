@@ -9,6 +9,11 @@ export interface SeedItem {
   content?: string;
   url?: string;
   language?: string;
+  // Sample usage so the dashboard's Pinned, Recently used and stats show data
+  tags?: string[];
+  isPinned?: boolean;
+  isFavorite?: boolean;
+  lastUsedHoursAgo?: number;
 }
 
 export interface SeedCollection {
@@ -35,6 +40,7 @@ const reactPatterns: SeedCollection = {
       title: "useDebounce and useLocalStorage hooks",
       description: "Debounce a fast-changing value and persist state to localStorage.",
       type: "snippet",
+      tags: ["react", "hooks"], isPinned: true, isFavorite: true, lastUsedHoursAgo: 2,
       language: "typescript",
       content: `import { useEffect, useState } from "react";
 
@@ -74,6 +80,7 @@ export function useLocalStorage<T>(key: string, initialValue: T) {
       title: "Context provider and compound components",
       description: "A typed context with a guard hook, used to build a compound Tabs component.",
       type: "snippet",
+      tags: ["react", "patterns"], lastUsedHoursAgo: 30,
       language: "typescript",
       content: `import { createContext, useContext, useState, type ReactNode } from "react";
 
@@ -146,6 +153,7 @@ const aiWorkflows: SeedCollection = {
       title: "Code review prompt",
       description: "Ask for a focused review that ranks findings by severity.",
       type: "prompt",
+      tags: ["ai", "review"], isPinned: true, isFavorite: true, lastUsedHoursAgo: 5,
       content: `You are a senior engineer reviewing a pull request.
 
 Review the diff below for:
@@ -163,6 +171,7 @@ Diff:
       title: "Documentation generator",
       description: "Turn a module into a README section with usage examples.",
       type: "prompt",
+      tags: ["ai", "docs"], lastUsedHoursAgo: 72,
       content: `Write documentation for the code below, for developers who will use it but have not read it.
 
 Include:
@@ -180,6 +189,7 @@ Code:
       title: "Refactoring assistant",
       description: "Refactor for clarity in small steps without changing behavior.",
       type: "prompt",
+      tags: ["ai"], isFavorite: true,
       content: `Refactor the code below to make it easier to read and maintain. Keep its behavior exactly the same.
 
 Work in small steps. For each step:
@@ -203,6 +213,7 @@ const devOps: SeedCollection = {
       title: "Next.js multi-stage Dockerfile",
       description: "Small production image using Next.js standalone output.",
       type: "snippet",
+      tags: ["docker", "nextjs"], lastUsedHoursAgo: 48,
       language: "dockerfile",
       content: `FROM node:22-alpine AS deps
 WORKDIR /app
@@ -228,6 +239,7 @@ CMD ["node", "server.js"]`,
       title: "Deploy with migrations",
       description: "Apply pending Prisma migrations, then deploy to Vercel production.",
       type: "command",
+      tags: ["ci", "prisma"], lastUsedHoursAgo: 120,
       language: "bash",
       content: "npx prisma migrate deploy && npx vercel deploy --prod",
     },
@@ -254,6 +266,7 @@ const terminalCommands: SeedCollection = {
       title: "Undo last commit, keep changes",
       description: "Move HEAD back one commit and leave the changes staged.",
       type: "command",
+      tags: ["git"], isPinned: true, lastUsedHoursAgo: 1,
       language: "bash",
       content: "git reset --soft HEAD~1",
     },
@@ -268,6 +281,7 @@ const terminalCommands: SeedCollection = {
       title: "Find and kill the process on a port",
       description: "Free port 3000 when a dev server did not shut down.",
       type: "command",
+      tags: ["shell"], isFavorite: true, lastUsedHoursAgo: 26,
       language: "bash",
       content: "lsof -ti :3000 | xargs kill -9",
     },
@@ -289,6 +303,7 @@ const designResources: SeedCollection = {
       title: "Tailwind CSS documentation",
       description: "Utility classes, theme variables and v4 configuration.",
       type: "link",
+      tags: ["css", "docs"], lastUsedHoursAgo: 96,
       url: "https://tailwindcss.com/docs",
     },
     {

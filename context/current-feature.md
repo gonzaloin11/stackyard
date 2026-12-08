@@ -1,29 +1,31 @@
 # Current Feature
 
-Dashboard collections: replace the mock recent collections in the dashboard main area with real collections from the Neon database through Prisma. Spec: `context/features/dashboard-collections-spec.md`.
+Stats & sidebar: the dashboard sidebar shows the system item types and the user's collections from the Neon database instead of mock data, and the main-area stats read from the database. Spec: `context/features/stats-sidebar-spec.md`.
 
 ## Status
 
-Completed
+In Progress
 
  ## Goals
 
- - `src/lib/db/collections.ts` holds the collection data fetching functions
- - Collections are fetched directly in a server component (no API route, no client fetch)
- - Each collection card's border color comes from the most-used item type in that collection
- - Each collection card shows small icons of every item type in that collection
- - Keep the current design: 6 recent collection cards, same grid and card layout
- - Collection stats (collections, favorite collections) come from the database
- - Out of scope: items under the collections (pinned, recently used) stay on mock data
+ - Stats in the main area show database data; the current design and layout stay the same
+ - Sidebar shows the item types from the database, each with its icon, linking to `/items/[typename]`
+ - A "View all collections" link sits under the sidebar collections list and goes to `/collections`
+ - Favorite collections keep their star icon
+ - Each recent collection shows a colored circle based on the most-used item type in that collection
+ - `src/lib/db/items.ts` holds the item database functions, following `src/lib/db/collections.ts`
 
  ## Notes
 
- - Builds on Dashboard UI phase 3 (`src/app/dashboard/page.tsx`, `src/components/dashboard/CollectionCard.tsx`, `src/components/dashboard/StatsCards.tsx`, `src/lib/dashboard.ts`) and Seed data (demo user `demo@devstash.io`, 5 collections, 18 items on the Neon development branch)
- - Prisma client singleton is `src/lib/prisma.ts` (pooled `DATABASE_URL`)
- - No auth yet: queries are scoped to the seeded demo user's id, looked up by email, until Auth.js lands. Every query still filters by `userId` (`context/project-overview.md`, Security & Data Rules 1)
- - `cacheComponents` is on: uncached database reads must sit inside `<Suspense>` (`node_modules/next/dist/docs/01-app/01-getting-started/08-caching.md`, "Streaming uncached data")
- - Look reference: `context/screenshots/dashboard-ui-main.png` (colored card borders, type icons at the card bottom); layout is already there
- - Out of scope: the sidebar collections lists still read `src/lib/mock-data.ts`; item stats and item lists also stay on mock data
+ - Builds on Dashboard items: stats already read from the database (`StatsOverview.tsx` with `getItemStats` and `getCollectionStats`), and `src/lib/db/items.ts` already exists. Goals 1 and 6 need a check, not new work, unless the sidebar needs new item queries
+ - Builds on Dashboard collections: `src/lib/db/collections.ts` (`getRecentCollections`, `rankTypes` for the most-used type), `src/lib/db/users.ts` (`getCurrentUserId()`)
+ - Builds on Dashboard UI phase 2: `src/components/layout/AppSidebar.tsx` reads `collections`, `itemTypes` and `currentUser` from `src/lib/mock-data.ts`; it shows 5 recent collections with a `Folder` icon today
+ - Type routes: `ITEM_TYPE_META` in `src/lib/constants/item-types.ts` uses plural routes (`/items/snippets`); the spec says `/items/[typename]`. Neither `/items/*` nor `/collections` has a page yet, so the links will 404 until those routes exist
+ - Colors: `ITEM_TYPE_META` has `textClass`, `ringClass` and `borderClass` but no background class, so a filled circle needs a new literal class per type (the collection cards color their border with `ringClass`)
+ - `cacheComponents` is on: the sidebar's database reads must sit inside `<Suspense>` or use `"use cache"` (`node_modules/next/dist/docs/01-app/01-getting-started/08-caching.md`)
+ - No auth yet: every query filters by the demo user's `userId` (`context/project-overview.md`, Security & Data Rules 1)
+ - Out of scope: the sidebar user area (`SidebarUser.tsx`) still reads `currentUser` from mock data; the spec does not mention it
+ - Out of scope: the `/items/[type]` and `/collections` pages themselves
 
  ## History
  <!-- Keep this updated. Earliest to latest -->
@@ -36,3 +38,4 @@ Completed
  - **2026-12-06 — Database setup: Prisma 7 + Neon** (Completed): Prisma 7.10.1 (pinned) with `prisma-client` generator to `src/generated/prisma`, `prisma7.config.ts`, `@prisma/adapter-pg` client singleton in `src/lib/prisma.ts`. Initial schema (app models + Auth.js models, FK indexes, cascade/restrict/set-null deletes) as migration `20261206171513_init` on the Neon development branch. `prisma/seed.ts` upserts the 7 system item types (`npx prisma db seed`). Env: pooled `DATABASE_URL` for the app, direct `DIRECT_URL` for the CLI.
  - **2026-12-07 — Seed data** (Completed): `prisma/seed.ts` now also seeds the demo user (`demo@devstash.io`, bcryptjs 12 rounds), 5 collections and 18 items from `prisma/seed-data.ts`; the demo user's items are recreated on every run, so re-runs add no duplicates. The Neon development branch had auto-deleted (Console default "Automatically delete branch after 1 day"), so it was recreated from `production` without expiration and `20261206171513_init` re-applied with `prisma migrate deploy`. `production` has no migrations yet.
  - **2026-12-07 — Dashboard collections** (Completed): the dashboard's stats and 6 recent collection cards read from Neon through `src/lib/db/collections.ts` (scoped to the demo user until auth), inside `<Suspense>`; card border color comes from the collection's most-used item type and each card shows its type icons. Items, item stats and sidebar collections stay on mock data.
+ - **2026-12-08 — Dashboard items** (Completed): the dashboard's pinned and recently used items and the item stats read from Neon through `src/lib/db/items.ts` in one `<Suspense>` (`DashboardItems.tsx`); each item's icon, border and type tag come from its item type, and the Pinned section hides when empty. Seed data now gives 10 items tags, pins, favorites and `lastUsedAt`.

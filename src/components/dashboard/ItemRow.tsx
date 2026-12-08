@@ -1,11 +1,11 @@
 import { File } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { getItemTypeMeta } from "@/lib/dashboard";
+import { ITEM_TYPE_META } from "@/lib/constants/item-types";
+import type { ItemSummary } from "@/lib/db/items";
 import { cn } from "@/lib/utils";
-import type { MockItem } from "@/lib/mock-data";
 
 interface ItemRowProps {
-  item: MockItem;
+  item: ItemSummary;
 }
 
 // Fixed locale and UTC so server output never depends on the host machine
@@ -17,16 +17,29 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
 
 export function ItemRow({ item }: ItemRowProps) {
   const date = item.lastUsedAt ?? item.updatedAt;
-  const meta = getItemTypeMeta(item.itemTypeId);
+  // Custom types have no icon or color yet: they fall back to a neutral look
+  const meta = item.type ? ITEM_TYPE_META[item.type] : undefined;
   const Icon = meta?.icon ?? File;
 
   return (
-    <li className="flex items-center gap-3 px-4 py-3 transition-colors duration-150 hover:bg-muted/40">
+    <li
+      className={cn(
+        "flex items-center gap-3 border-l-2 px-4 py-3 transition-colors duration-150 hover:bg-muted/40",
+        meta?.borderClass ?? "border-l-border"
+      )}
+    >
       <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
-        <Icon aria-label={meta?.label} className={cn("size-4", meta?.textClass ?? "text-muted-foreground")} />
+        <Icon aria-hidden className={cn("size-4", meta?.textClass ?? "text-muted-foreground")} />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{item.title}</p>
+        <div className="flex items-center gap-2">
+          <p className="truncate text-sm font-medium">{item.title}</p>
+          {meta && (
+            <span className={cn("shrink-0 text-xs font-medium", meta.textClass)}>
+              {meta.singularLabel}
+            </span>
+          )}
+        </div>
         <p className="truncate text-xs text-muted-foreground">{item.description}</p>
       </div>
       <div className="hidden shrink-0 gap-1 sm:flex">
@@ -36,8 +49,11 @@ export function ItemRow({ item }: ItemRowProps) {
           </Badge>
         ))}
       </div>
-      <time dateTime={date} className="w-12 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
-        {dateFormat.format(new Date(date))}
+      <time
+        dateTime={date.toISOString()}
+        className="w-12 shrink-0 text-right text-xs text-muted-foreground tabular-nums"
+      >
+        {dateFormat.format(date)}
       </time>
     </li>
   );

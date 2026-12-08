@@ -1,9 +1,9 @@
 import { EmptyState } from "@/components/dashboard/EmptyState";
 import { ItemRow } from "@/components/dashboard/ItemRow";
-import type { MockItem } from "@/lib/mock-data";
+import type { ItemSummary } from "@/lib/db/items";
 
 interface ItemListProps {
-  items: MockItem[];
+  items: ItemSummary[];
   emptyMessage: string;
 }
 

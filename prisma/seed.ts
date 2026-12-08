@@ -32,6 +32,12 @@ const TYPE_IDS = Object.fromEntries(SYSTEM_TYPES.map(({ id, name }) => [name, id
 // Interactive transactions default to 5s; Neon round trips need more.
 const TRANSACTION_TIMEOUT_MS = 30_000;
 
+const MS_PER_HOUR = 60 * 60 * 1000;
+
+function hoursAgo(hours: number): Date {
+  return new Date(Date.now() - hours * MS_PER_HOUR);
+}
+
 async function seedSystemTypes() {
   for (const { id, ...data } of SYSTEM_TYPES) {
     await prisma.itemType.upsert({
@@ -72,13 +78,21 @@ async function seedCollections(userId: string) {
           create: { userId, name, description },
         });
 
-        for (const { type, ...item } of items) {
+        for (const { type, tags = [], lastUsedHoursAgo, ...item } of items) {
           await tx.item.create({
             data: {
               ...item,
               userId,
               itemTypeId: TYPE_IDS[type],
+              lastUsedAt: lastUsedHoursAgo === undefined ? null : hoursAgo(lastUsedHoursAgo),
               collections: { create: { collectionId: collection.id } },
+              // Tags belong to the user and survive re-runs, so connect or create by name
+              tags: {
+                connectOrCreate: tags.map((name) => ({
+                  where: { userId_name: { userId, name } },
+                  create: { userId, name },
+                })),
+              },
             },
           });
         }

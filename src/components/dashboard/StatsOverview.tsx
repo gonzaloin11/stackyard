@@ -1,12 +1,14 @@
 import { StatsCards } from "@/components/dashboard/StatsCards";
-import { getItemStats } from "@/lib/dashboard";
 import { getCollectionStats } from "@/lib/db/collections";
+import { getItemStats } from "@/lib/db/items";
 import { getCurrentUserId } from "@/lib/db/users";
 
-// Collection counts come from the database; item counts stay on mock data for now
 export async function StatsOverview() {
   const userId = await getCurrentUserId();
-  const collectionStats = await getCollectionStats(userId);
+  const [itemStats, collectionStats] = await Promise.all([
+    getItemStats(userId),
+    getCollectionStats(userId),
+  ]);
 
-  return <StatsCards stats={{ ...getItemStats(), ...collectionStats }} />;
+  return <StatsCards stats={{ ...itemStats, ...collectionStats }} />;
 }
