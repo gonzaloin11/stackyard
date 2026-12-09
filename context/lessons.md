@@ -105,6 +105,17 @@ _2026-12-09_
 - **Fix:** the build itself passed, since it does not need those two variables. The exposed development `AUTH_SECRET` should be rotated (`npx auth secret`), and the lines rewritten as `KEY="value"`.
 - **Rule:** never `source` an env file in bash to override `.env.production`; pass only the variables a command needs (`DATABASE_URL=... npm run build`). Write env lines as `KEY="value"` with no spaces around `=`.
 
+## Next.js (Cache Components)
+
+### Route handler's `try/catch` swallows the prerender bail-out
+
+_2026-12-09_
+
+- **Symptom:** `npm run build` passed but logged `Email verification failed Error: Route /api/auth/verify-email needs to bail out of prerendering at this point because it used nextUrl.searchParams.` with `digest: 'NEXT_PRERENDER_INTERRUPTED'`.
+- **Cause:** with `cacheComponents`, Next tries to prerender `GET` route handlers. Reading `request.nextUrl.searchParams` throws a special error to stop that, and the handler read the query inside a `try/catch` that caught and logged it as a real failure.
+- **Fix:** read the query (`const token = request.nextUrl.searchParams.get("token")`) before the `try` in `src/app/api/auth/verify-email/route.ts`. The rebuild logged nothing.
+- **Rule:** in route handlers and server components, read request data (`searchParams`, `headers()`, `cookies()`) outside any `try/catch`, or rethrow Next's errors with `unstable_rethrow`. A build that passes but logs your own error message is a bug.
+
 ## Testing (Vitest)
 
 ### Vitest cannot import `next-auth`: `Cannot find module '.../next/server'`
