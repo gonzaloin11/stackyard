@@ -973,11 +973,11 @@ FEATURE_GATING_ENABLED="false"
 
 ### Phase 1: Foundation
 
-1. [ ] Initialize Next.js 16 + TypeScript (strict) + Tailwind v4 + shadcn/ui
-2. [ ] Set up Neon (main + dev branch) and Prisma 7 (`prisma7.config.ts`, adapter, singleton)
-3. [ ] Create the initial migration
-4. [ ] Seed the system item types
-5. [ ] Configure Auth.js: GitHub + credentials, JWT sessions, `proxy.ts`
+1. [x] Initialize Next.js 16 + TypeScript (strict) + Tailwind v4 + shadcn/ui
+2. [x] Set up Neon (main + dev branch) and Prisma 7 (`prisma7.config.ts`, adapter, singleton)
+3. [x] Create the initial migration
+4. [x] Seed the system item types
+5. [x] Configure Auth.js: GitHub + credentials, JWT sessions, `proxy.ts`
 6. [ ] Email verification and password reset (Resend)
 
 ### Phase 2: Core Product
@@ -1010,7 +1010,7 @@ FEATURE_GATING_ENABLED="false"
 
 | # | Decision | Notes |
 | - | -------- | ----- |
-| 1 | **Auth library: Auth.js v5 vs Better Auth** | ⚠️ Since Sept 2025 the Better Auth team maintains Auth.js; it only gets security patches, and v5 is still labelled beta. Their own guidance points new projects to Better Auth. Choose **before Phase 1, step 5**, because the auth tables differ. |
+| 1 | ✅ **Decided: Auth.js v5** (`next-auth@5.0.0-beta.32`) | Shipped in auth phases 1 (GitHub) and 2 (Credentials). Context at decision time: since Sept 2025 the Better Auth team maintains Auth.js; it only gets security patches, and v5 is still labelled beta. |
 | 2 | Max file size per upload | 10 MB proposed |
 | 3 | AI quota per Pro user per month | Set after measuring real cost per call |
 | 4 | Full-text search migration trigger | When a Pro account passes ~1–2k items or search feels slow |
@@ -1018,4 +1018,4 @@ FEATURE_GATING_ENABLED="false"
 
 ---
 
-_Last updated: November 2026_
+_Last updated: December 2026_
