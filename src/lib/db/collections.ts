@@ -37,18 +37,20 @@ export async function getRecentCollections(
       name: true,
       description: true,
       isFavorite: true,
+      // Counts every join row, custom types included
+      _count: { select: { items: true } },
+      // Only system types rank: custom types have no icon or color yet
       items: {
-        select: { item: { select: { itemType: { select: { name: true, isSystem: true } } } } },
+        where: { item: { itemType: { isSystem: true } } },
+        select: { item: { select: { itemType: { select: { name: true } } } } },
       },
     },
   });
 
-  return collections.map(({ items, ...collection }) => ({
+  return collections.map(({ _count, items, ...collection }) => ({
     ...collection,
-    itemCount: items.length,
-    types: rankTypes(
-      items.flatMap(({ item }) => (item.itemType.isSystem ? [item.itemType.name] : [])),
-    ),
+    itemCount: _count.items,
+    types: rankTypes(items.map(({ item }) => item.itemType.name)),
   }));
 }
 
