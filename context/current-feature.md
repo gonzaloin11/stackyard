@@ -1,34 +1,16 @@
-# Current Feature: Auth Phase 2 — Credentials (Email/Password)
+# Current Feature
 
 ## Status
 
-Complete
+Not Started
 
 ## Goals
 
-- Credentials provider in `src/auth.config.ts` as a placeholder (`authorize: () => null`), keeping the config edge-safe for `src/proxy.ts`
-- `src/auth.ts` overrides that Credentials provider with real validation: look up the user by email, compare the password with bcryptjs
-- `POST /api/auth/register` accepts `name`, `email`, `password`, `confirmPassword`; validates input and that passwords match; rejects an existing email; hashes with bcryptjs; creates the user; returns a success or error response
-- Registering via curl creates a `users` row with a hashed password
-- Signing in with email/password at `/api/auth/signin` redirects to `/dashboard`
-- GitHub OAuth still works
-- Review fix (security item 5): OAuth users get the same lowercase email as credentials users. The Prisma adapter is wrapped so `createUser` and `getUserByEmail` lowercase the email; a GitHub profile email `Foo@x.com` is stored as `foo@x.com` and matches a credentials registration of `foo@x.com`
-- Unit tests cover the adapter wrapper (lowercases on create and lookup, passes other fields through)
+<!-- Bullet points of what success looks like -->
 
 ## Notes
 
-- Spec: `context/features/auth-phase-2-spec.md`. Reference: https://authjs.dev/getting-started/authentication/credentials
-- No migration needed: `User.password String?` already exists in `prisma/schema.prisma` (from `20261206171513_init`).
-- `bcryptjs` ^3.0.3 is installed; the seed uses 12 rounds, so match that.
-- Sessions are already JWT (`src/auth.ts`), which Credentials requires.
-- Zod 4.6.7 added at `start` (project rules require Zod for server input). Vitest 4 added at `test`.
-- Do not leak whether an email exists through sign-in errors; registration necessarily reports a duplicate email.
-- Rate limiting for sign-in and sign-up is a project rule but not in this spec; leave it out unless asked.
-- Test with the dev server on the Neon development branch only. The env file is now the root `.env` (`ep-bold-king-bbfsski5`, branch `development`), which Next loads by itself.
-- Security review decisions: keep the public demo password (`demo@devstash.io` / `12345678`) for now; only item 5 (email case) is fixed. Items 2 (pre-registration without email verification), 3 (bcrypt 72-byte limit) and 4 (no `Content-Type` check on register) are not addressed. Never set `allowDangerousEmailAccountLinking` before email verification exists.
-- Item 5 cause: Auth.js passes `profile.email` unchanged to the adapter (`@auth/core/lib/actions/callback/handle-login.js` lines 231, 260), and `@auth/prisma-adapter` matches it exactly with `findUnique({ where: { email } })`.
-- Development has 4 users, none with uppercase emails and no lowercase duplicates, so no data fix there. Production was not checked; any uppercase OAuth emails there would need a one-off lowercase update (run by hand, not through the MCP).
-- GitHub round trip verified in signed-in Chrome on development, twice: once with the existing user (account-link lookup), then after deleting that user (`cmxgc82d...`, approved) through the new-user path (`createUser` via the wrapper). The new user `cmxgi2yt...` has a lowercase email, one `github` account, `emailVerified` null, and no duplicate. The GitHub email was already lowercase, so the uppercase transform itself is covered by unit tests only.
+<!-- Additional context, constraints, or details from the spec -->
 
  ## History
  <!-- Keep this updated. Earliest to latest -->
@@ -52,3 +34,4 @@ Complete
  - **2026-12-09 — Add error boundaries** (Completed): from the code-scanner audit. `src/app/dashboard/error.tsx` catches dashboard page failures so the sidebar and top bar stay rendered; `src/app/error.tsx` catches failures in the dashboard layout (sidebar), which its own segment's `error.tsx` does not wrap. Both render the shared `src/components/shared/ErrorFallback.tsx`: generic message, `error.digest` when present (never `error.message`), and a "Try again" button that calls Next 16's `retry()`. Props are typed `error: unknown` per the Next 16 docs. Verified in the browser by throwing in `getPinnedItems` (page) and `getSystemItemTypes` (sidebar). Commit `a87efb4`, merged to `main`.
  - **2026-12-09 — Lighter recent-collections query** (Completed): from the code-scanner audit. `getRecentCollections` in `src/lib/db/collections.ts` reads `itemCount` from Prisma `_count` (all join rows, custom types included) instead of `items.length`, and the join rows it still loads for `rankTypes` are filtered to system types in the query and select only `itemType.name`. No schema change or migration: existing `ItemCollection` indexes cover it. Verified identical `getRecentCollections` output on the seeded data (limits 6 and 5). Commit `c8773e0`, merged to `main`.
  - **2026-12-09 — Auth phase 1: NextAuth + GitHub** (Completed): `next-auth@5.0.0-beta.32` and `@auth/prisma-adapter@2.11.3`. Split config: `src/auth.config.ts` (GitHub provider and a `session` callback that copies `token.sub` to `session.user.id`, no adapter) and `src/auth.ts` (Prisma adapter on the shared `prisma` client, JWT sessions). Handlers at `src/app/api/auth/[...nextauth]/route.ts`. `src/proxy.ts` (`export const proxy = auth(...)`, matcher `/dashboard/:path*`) redirects signed-out requests to the default `/api/auth/signin` with a `callbackUrl`. `Session.user.id` typed in `src/types/next-auth.d.ts`. No migration: the Auth.js tables were in `20261206171513_init`. Verified `/dashboard` returns 307 to sign-in, and GitHub sign-in created a `users` row and a `github` `accounts` row on the Neon development branch. The dashboard still shows the demo user's data. `AUTH_SECRET`, `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET` must be in Vercel before the next production deploy. Commit `0fffee9`, merged to `main`.
+ - **2026-12-09 — Auth phase 2: Credentials (email/password)** (Completed): `src/auth.config.ts` adds an edge-safe Credentials placeholder; `src/auth.ts` swaps in the real check, `authorizeCredentials` in `src/lib/credentials.ts` (Zod `signInSchema`, user by email, `bcrypt.compare`, `null` for every failure and for OAuth-only users). `POST /api/auth/register` (`src/app/api/auth/register/route.ts`) validates with Zod `registerSchema` (`src/lib/validations/auth.ts`: trimmed lowercase email, password 8–72, passwords match), returns 409 for a duplicate email (P2002 race included), hashes with bcryptjs 12 rounds, and answers `{ success, data, error }`. From the security review (item 5): `withLowercaseEmail` (`src/lib/auth-adapter.ts`) wraps the Prisma adapter so OAuth emails are stored and looked up lowercase. Adds `zod@4.6.7` and Vitest 4 (`npm test`, `vitest.config.mts`; v5 needs `@types/node` 22+) with 31 unit tests, 100% line coverage on the new files. Verified on development: curl registration, credentials sign-in to `/dashboard`, generic `CredentialsSignin` for wrong password and unknown email, and a full GitHub round trip for an existing and a new user. Not addressed by decision: public demo password (`demo@devstash.io`) becomes a live login wherever seeded, including production; no email verification (never enable `allowDangerousEmailAccountLinking` before it exists); bcrypt 72-byte limit counts characters; no `Content-Type` check on register; no rate limiting. Commit `a2f0760`, merged to `main`.
