@@ -6,6 +6,7 @@ import { EMAIL_NOT_VERIFIED, INVALID_CREDENTIALS, SIGN_IN_FAILED } from "@/lib/a
 import { safeCallbackUrl } from "@/lib/auth-redirect";
 import { EMAIL_NOT_VERIFIED_CODE } from "@/lib/credentials";
 import { resendVerificationLink } from "@/lib/email-verification";
+import { isEmailVerificationEnabled } from "@/lib/flags";
 import { emailSchema, signInSchema } from "@/lib/validations/auth";
 
 export interface SignInState {
@@ -68,6 +69,10 @@ export async function resendVerificationEmail(
   _prevState: ResendVerificationState,
   formData: FormData,
 ): Promise<ResendVerificationState> {
+  if (!isEmailVerificationEnabled()) {
+    return { success: false, data: null, error: "Email verification is turned off. Sign in instead." };
+  }
+
   const parsed = emailSchema.safeParse(formData.get("email"));
   if (!parsed.success) return { success: false, data: null, error: "Enter a valid email address" };
 

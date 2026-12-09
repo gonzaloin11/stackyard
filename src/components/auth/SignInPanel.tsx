@@ -3,13 +3,21 @@ import { SignInForm } from "@/components/auth/SignInForm";
 import { signInErrorMessage } from "@/lib/auth-errors";
 import { safeCallbackUrl } from "@/lib/auth-redirect";
 
+// Success message for the redirects that land here: after verifying, or after registering
+// while email verification is turned off
+function signInNotice(registered: unknown, verified: unknown): string | null {
+  if (verified === "1") return "Email verified. Sign in to continue.";
+  if (registered === "1") return "Account created. Sign in to continue.";
+  return null;
+}
+
 interface SignInPanelProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 // Reads the query string, so it renders at request time inside the page's <Suspense>
 export async function SignInPanel({ searchParams }: SignInPanelProps) {
-  const { callbackUrl, error, verified } = await searchParams;
+  const { callbackUrl, error, registered, verified } = await searchParams;
   const safeUrl = safeCallbackUrl(callbackUrl);
 
   return (
@@ -17,7 +25,7 @@ export async function SignInPanel({ searchParams }: SignInPanelProps) {
       <SignInForm
         callbackUrl={safeUrl}
         initialError={signInErrorMessage(error)}
-        isEmailVerified={verified === "1"}
+        notice={signInNotice(registered, verified)}
       />
       <div className="flex items-center gap-3 text-xs text-muted-foreground">
         <span className="h-px flex-1 bg-border" />
