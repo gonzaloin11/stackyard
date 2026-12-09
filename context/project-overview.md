@@ -978,7 +978,7 @@ FEATURE_GATING_ENABLED="false"
 3. [x] Create the initial migration
 4. [x] Seed the system item types
 5. [x] Configure Auth.js: GitHub + credentials, JWT sessions, `proxy.ts`
-6. [ ] Email verification and password reset (Resend)
+6. [x] Email verification and password reset (Resend)
 
 ### Phase 2: Core Product
 

@@ -63,3 +63,28 @@ describe("sendVerificationEmail", () => {
     expect(mocks.send).not.toHaveBeenCalled();
   });
 });
+
+describe("sendPasswordResetEmail", () => {
+  const RESET_URL = "http://localhost:3000/reset-password?token=abc";
+
+  beforeEach(() => {
+    mocks.send.mockReset().mockResolvedValue({ data: { id: "email_2" }, error: null });
+    vi.stubEnv("RESEND_API_KEY", "re_test");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("sends the reset link in both bodies and says it expires in 1 hour", async () => {
+    const { sendPasswordResetEmail } = await loadEmail();
+
+    await sendPasswordResetEmail(RECIPIENT, RESET_URL);
+
+    const message = mocks.send.mock.calls[0][0];
+    expect(message).toMatchObject({ to: RECIPIENT, subject: "Reset your DevStash password" });
+    expect(message.text).toContain(RESET_URL);
+    expect(message.text).toContain("1 hour");
+    expect(message.html).toContain(`href="${RESET_URL}"`);
+  });
+});

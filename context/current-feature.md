@@ -1,16 +1,32 @@
-# Current Feature
+# Current Feature: Forgot Password
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- The sign-in form shows a "Forgot password?" link to a new `/forgot-password` page in the `src/app/(auth)/` route group.
+- `/forgot-password` takes an email and calls a server action that always answers with the same "If an account exists, we sent a reset link" message, whether or not the email is registered.
+- A reset link is sent only to credentials accounts (users with a `password`); unknown and OAuth-only emails get no email, and the same address gets at most one link per minute.
+- Reset tokens use the existing `VerificationToken` model: identifier `reset-password:<email>`, 32 random bytes in base64url, only the SHA-256 hash stored, 1 hour expiry, and a new link replaces any earlier one for that email. No migration.
+- The email goes through Resend (`sendPasswordResetEmail` in `src/lib/email.ts`) with a link to `/reset-password?token=...`, built from `getAppUrl()`.
+- `/reset-password` shows a new-password form (password and confirm, same 8–72 rules as `registerSchema`, validated with Zod on client and server). Opening the link does not use up the token, so email scanners that prefetch links can't break it.
+- Submitting the form checks the token, deletes it before updating so a link works once, hashes the new password with bcryptjs (12 rounds), and redirects to `/sign-in` with a "Password updated" notice.
+- Expired, invalid or already used links show a clear error on `/reset-password` with a link back to `/forgot-password`.
+- Verification tokens (`verify-email:`) are never accepted as reset tokens, and reset tokens are never accepted by `/api/auth/verify-email`.
+- From review (MEDIUM): `requestPasswordReset` answers in the same time for every email. It returns right after validating the email and runs the lookup, token and Resend call in `after()` from `next/server`, so response time no longer reveals which emails have accounts. The cooldown check and token insert run in one `Serializable` transaction, and a successful reset deletes every reset token for the email, so racing requests can't leave two live links.
+- Unit tests cover token creation, validation, expiry, single use, cooldown, the no-enumeration answer and the server actions; `npm test`, lint, types and `npm run build` pass.
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- Model it on `src/lib/email-verification.ts`: its comment already reserves the `VerificationToken` table for password reset, and its test checks that a `reset-password:` identifier is rejected. `hashToken` and `TOKEN_PATTERN` would be duplicated; extracting them to a shared helper is a small, in-scope refactor.
+- Password reset works whatever `EMAIL_VERIFICATION_ENABLED` is set to, but it needs `RESEND_API_KEY`. With the default `onboarding@resend.dev` sender, Resend delivers only to the account owner's address until a domain is verified.
+- Decided: a successful reset sets `emailVerified` when it is null, since clicking the link proves the user owns the inbox.
+- Sessions are JWT, so a reset does not sign out other devices. Out of scope unless asked.
+- `after()` is best-effort (no retry; stops at the route's `maxDuration`). The Next docs suggest a background job for email; DevStash has no job queue, so a lost send means the user asks again. Register's 409 still reveals existing emails, so the timing fix closes only the reset path.
+- No general rate limiting exists yet (left open in earlier auth phases); the per-email cooldown is the only throttle.
+- Completes roadmap step 6 in `context/project-overview.md` (email verification and password reset).
 
  ## History
  <!-- Keep this updated. Earliest to latest -->

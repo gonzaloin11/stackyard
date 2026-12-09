@@ -1,18 +1,39 @@
 import { CredentialsSignin } from "next-auth";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { signInMock, signOutMock, resendVerificationLink } = vi.hoisted(() => ({
-  signInMock: vi.fn(),
-  signOutMock: vi.fn(),
-  resendVerificationLink: vi.fn(),
-}));
+const {
+  signInMock,
+  signOutMock,
+  resendVerificationLink,
+  sendPasswordResetLink,
+  resetPasswordWithToken,
+  redirectMock,
+  afterMock,
+} =
+  vi.hoisted(() => ({
+    signInMock: vi.fn(),
+    signOutMock: vi.fn(),
+    resendVerificationLink: vi.fn(),
+    sendPasswordResetLink: vi.fn(),
+    resetPasswordWithToken: vi.fn(),
+    redirectMock: vi.fn(),
+    afterMock: vi.fn(),
+  }));
 
 vi.mock("@/auth", () => ({ signIn: signInMock, signOut: signOutMock }));
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 vi.mock("@/lib/email-verification", () => ({ resendVerificationLink }));
+vi.mock("@/lib/password-reset", () => ({ sendPasswordResetLink, resetPasswordWithToken }));
+vi.mock("next/navigation", () => ({ redirect: redirectMock }));
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: afterMock,
+}));
 
 import {
+  requestPasswordReset,
   resendVerificationEmail,
+  resetPassword,
   signInWithCredentials,
   signInWithGitHub,
   signOutUser,
@@ -169,5 +190,107 @@ describe("signOutUser", () => {
     await signOutUser();
 
     expect(signOutMock).toHaveBeenCalledWith({ redirectTo: "/sign-in" });
+  });
+});
+
+describe("requestPasswordReset", () => {
+  // Runs the work requestPasswordReset handed to after()
+  async function runAfter() {
+    await afterMock.mock.calls[0][0]();
+  }
+
+  beforeEach(() => {
+    sendPasswordResetLink.mockReset().mockResolvedValue(undefined);
+    afterMock.mockReset();
+  });
+
+  it("answers before looking anything up, then requests a link for the normalized email", async () => {
+    const result = await requestPasswordReset(INITIAL_STATE, form({ email: " Test@Test.com " }));
+
+    expect(result).toEqual({ success: true, data: null, error: null });
+    expect(sendPasswordResetLink).not.toHaveBeenCalled();
+    await runAfter();
+    expect(sendPasswordResetLink).toHaveBeenCalledWith("test@test.com");
+  });
+
+  it("works whether email verification is on or off", async () => {
+    vi.stubEnv("EMAIL_VERIFICATION_ENABLED", "false");
+    try {
+      const result = await requestPasswordReset(INITIAL_STATE, form({ email: "a@b.co" }));
+
+      expect(result.success).toBe(true);
+      expect(afterMock).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("rejects an invalid email without scheduling anything", async () => {
+    const result = await requestPasswordReset(INITIAL_STATE, form({ email: "nope" }));
+
+    expect(result).toEqual({ success: false, data: null, error: "Enter a valid email address" });
+    expect(afterMock).not.toHaveBeenCalled();
+  });
+
+  it("still answers success when the lookup fails, and logs the error", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    sendPasswordResetLink.mockRejectedValue(new Error("db down"));
+
+    const result = await requestPasswordReset(INITIAL_STATE, form({ email: "a@b.co" }));
+    await runAfter();
+
+    expect(result.success).toBe(true);
+    expect(consoleError).toHaveBeenCalledWith("Requesting a password reset failed", expect.any(Error));
+    consoleError.mockRestore();
+  });
+});
+
+describe("resetPassword", () => {
+  const TOKEN = "a".repeat(43);
+  const validForm = () => form({ token: TOKEN, password: "newpassword1", confirmPassword: "newpassword1" });
+
+  beforeEach(() => {
+    resetPasswordWithToken.mockReset();
+    redirectMock.mockReset();
+  });
+
+  it("resets the password and redirects to sign-in with a notice", async () => {
+    resetPasswordWithToken.mockResolvedValue({ status: "reset" });
+
+    await resetPassword(INITIAL_STATE, validForm());
+
+    expect(resetPasswordWithToken).toHaveBeenCalledWith(TOKEN, "newpassword1");
+    expect(redirectMock).toHaveBeenCalledWith("/sign-in?reset=1");
+  });
+
+  it("returns the first validation error without touching the token", async () => {
+    const result = await resetPassword(
+      INITIAL_STATE,
+      form({ token: TOKEN, password: "newpassword1", confirmPassword: "other-password" }),
+    );
+
+    expect(result).toEqual({ success: false, data: null, error: "Passwords do not match" });
+    expect(resetPasswordWithToken).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["expired", "This reset link has expired."],
+    ["invalid", "This reset link is invalid or was already used."],
+  ])("points to a new link when the token is %s", async (status, error) => {
+    resetPasswordWithToken.mockResolvedValue({ status });
+
+    const result = await resetPassword(INITIAL_STATE, validForm());
+
+    expect(result).toEqual({ success: false, data: { needsNewLink: true }, error });
+    expect(redirectMock).not.toHaveBeenCalled();
+  });
+
+  it("returns a retry message when the update fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    resetPasswordWithToken.mockRejectedValue(new Error("db down"));
+
+    const result = await resetPassword(INITIAL_STATE, validForm());
+
+    expect(result).toEqual({ success: false, data: null, error: "Couldn't reset your password. Try again." });
   });
 });

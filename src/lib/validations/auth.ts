@@ -7,6 +7,16 @@ const PASSWORD_MAX = 72;
 // Trim and lowercase before the format check so " A@B.co " matches the stored "a@b.co"
 export const emailSchema = z.string().trim().toLowerCase().pipe(z.email("Invalid email address"));
 
+const passwordSchema = z
+  .string()
+  .min(PASSWORD_MIN, `Password must be at least ${PASSWORD_MIN} characters`)
+  .max(PASSWORD_MAX, `Password must be at most ${PASSWORD_MAX} characters`);
+
+const PASSWORDS_MATCH = {
+  message: "Passwords do not match",
+  path: ["confirmPassword"],
+};
+
 export const signInSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, "Password is required").max(PASSWORD_MAX),
@@ -16,15 +26,16 @@ export const registerSchema = z
   .object({
     name: z.string().trim().min(1, "Name is required").max(100, "Name is too long"),
     email: emailSchema,
-    password: z
-      .string()
-      .min(PASSWORD_MIN, `Password must be at least ${PASSWORD_MIN} characters`)
-      .max(PASSWORD_MAX, `Password must be at most ${PASSWORD_MAX} characters`),
+    password: passwordSchema,
     confirmPassword: z.string(),
   })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords do not match",
-    path: ["confirmPassword"],
-  });
+  .refine((data) => data.password === data.confirmPassword, PASSWORDS_MATCH);
 
 export type RegisterInput = z.infer<typeof registerSchema>;
+
+export const resetPasswordSchema = z
+  .object({
+    password: passwordSchema,
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.password === data.confirmPassword, PASSWORDS_MATCH);
