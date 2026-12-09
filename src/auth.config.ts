@@ -14,6 +14,8 @@ export default {
     // Placeholder: src/auth.ts swaps in the real bcrypt check, which needs Prisma
     Credentials({ credentials: CREDENTIALS_FIELDS, authorize: () => null }),
   ],
+  // Auth.js sends its own sign-in redirects and errors (?error=...) here
+  pages: { signIn: "/sign-in" },
   callbacks: {
     session({ session, token }) {
       if (!token.sub) return session;

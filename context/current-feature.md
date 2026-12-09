@@ -1,16 +1,36 @@
-# Current Feature
+# Current Feature: Auth Phase 3 — Sign In, Register & Sign Out UI
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- Custom `/sign-in` page replaces the NextAuth default: email and password fields, "Sign in with GitHub" button, link to `/register`, form validation and error display
+- Custom `/register` page: name, email, password and confirm password fields, validation (passwords match, email format), submits to `POST /api/auth/register`, redirects to `/sign-in` on success
+- Signed-out requests to `/dashboard` redirect to `/sign-in` (with `callbackUrl`), not `/api/auth/signin`
+- Sidebar bottom shows the signed-in user: avatar (GitHub `image`, else initials from name, e.g. "Gonzalo Insua" → "GI") and name
+- Reusable avatar component handles both the image and the initials case
+- Clicking the avatar opens a dropdown (opens upward) with a "Profile" link (`/profile`) and a "Sign out" item that signs out and redirects
+- Manual test list from the spec passes: custom sign-in renders, GitHub flow, email/password flow, avatar shows, dropdown opens, sign out redirects, register redirects to sign-in
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- Spec: `context/features/auth-phase-3-spec.md`.
+- Existing pieces to reuse:
+  - `signInSchema` and `registerSchema` in `src/lib/validations/auth.ts`; `registerSchema` already has `name` and the passwords-match refine. Reuse them for client-side validation so client and server rules match.
+  - `POST /api/auth/register` answers `{ success, data, error }`, with 409 for a duplicate email.
+  - `signIn` / `signOut` from `src/auth.ts`.
+  - `src/proxy.ts` currently builds its redirect URL to `/api/auth/signin`; point it at `/sign-in`. Also set `pages.signIn` in `src/auth.config.ts` so Auth.js error redirects land on the custom page.
+  - `src/components/layout/SidebarUser.tsx` already renders shadcn `Avatar` with a local `getInitials`. It reads `currentUser` from `src/lib/mock-data.ts` via `AppSidebar.tsx`. Switch it to the session user (`auth()`), and move the avatar/initials logic into the reusable component.
+- Credentials sign-in errors must stay generic (`CredentialsSignin`): never say whether the email exists.
+- Session user needs `name`, `email` and `image`. Check what the JWT/session callback exposes today (`session.user.id` is typed in `src/types/next-auth.d.ts`).
+- With `cacheComponents`, reading the session in the sidebar is dynamic: keep it inside `<Suspense>`.
+- Spec inconsistencies, settled 2026-12-09:
+  - The avatar lives at the bottom of the sidebar (spec testing step 4 says "top bar"; the sidebar wins).
+  - The avatar opens the dropdown, and the dropdown holds a "Profile" link (`/profile`) and "Sign out". `/profile` does not exist yet; this feature only links to it.
+- Out of scope: email verification, password reset, rate limiting, the `/profile` page itself, and switching dashboard data from the demo user to the session user (`getCurrentUserId` still returns the demo user).
+- A dropdown needs the shadcn `dropdown-menu` component (not installed yet).
 
  ## History
  <!-- Keep this updated. Earliest to latest -->

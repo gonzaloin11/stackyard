@@ -96,6 +96,26 @@ _2026-12-08_
 - **Fix:** stopped it with `taskkill /PID 4072 /F`, then started a fresh dev server (`set -a && . ./src/.env && set +a && npm run dev`). Since 2026-12-09 the env files live at the project root, so plain `npm run dev` is enough.
 - **Rule:** restart `npm run dev` after any `npm install` or dependency update. If the dev server errors while `npm run build` passes, read `.next/dev/logs/next-development.log` before you debug the code.
 
+### Sourcing `.env` in bash prints secret values
+
+_2026-12-09_
+
+- **Symptom:** `set -a && . ./.env && set +a && npm run build` printed `./.env: line 6: <value>: command not found` for two lines, echoing the `AUTH_SECRET` and `AUTH_GITHUB_ID` values into the terminal.
+- **Cause:** those lines are written `KEY= "value"` (space after `=`). dotenv trims the space, but bash reads it as an empty assignment followed by a command named after the value.
+- **Fix:** the build itself passed, since it does not need those two variables. The exposed development `AUTH_SECRET` should be rotated (`npx auth secret`), and the lines rewritten as `KEY="value"`.
+- **Rule:** never `source` an env file in bash to override `.env.production`; pass only the variables a command needs (`DATABASE_URL=... npm run build`). Write env lines as `KEY="value"` with no spaces around `=`.
+
+## Testing (Vitest)
+
+### Vitest cannot import `next-auth`: `Cannot find module '.../next/server'`
+
+_2026-12-09_
+
+- **Symptom:** a test importing `CredentialsSignin` from `next-auth` failed to load: `Error: Cannot find module 'C:\Users\Hcins\devstash\node_modules\next\server' imported from ...\next-auth\lib\env.js`.
+- **Cause:** `next-auth` imports `next/server` without a file extension. Node's ESM resolver rejects that; Next's bundler accepts it.
+- **Fix:** `server: { deps: { inline: ["next-auth"] } }` in `vitest.config.mts`, so Vite resolves the import instead of Node.
+- **Rule:** when a test fails to import a Next-adjacent package with "Cannot find module", inline that package in `server.deps.inline` rather than mocking it away.
+
 ## Dependencies
 
 ### ESLint 10 breaks `eslint-config-next` peer dependencies
