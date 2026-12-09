@@ -1,36 +1,16 @@
-# Current Feature: Auth Phase 3 — Sign In, Register & Sign Out UI
+# Current Feature
 
 ## Status
 
-In Progress
+Not Started
 
 ## Goals
 
-- Custom `/sign-in` page replaces the NextAuth default: email and password fields, "Sign in with GitHub" button, link to `/register`, form validation and error display
-- Custom `/register` page: name, email, password and confirm password fields, validation (passwords match, email format), submits to `POST /api/auth/register`, redirects to `/sign-in` on success
-- Signed-out requests to `/dashboard` redirect to `/sign-in` (with `callbackUrl`), not `/api/auth/signin`
-- Sidebar bottom shows the signed-in user: avatar (GitHub `image`, else initials from name, e.g. "Gonzalo Insua" → "GI") and name
-- Reusable avatar component handles both the image and the initials case
-- Clicking the avatar opens a dropdown (opens upward) with a "Profile" link (`/profile`) and a "Sign out" item that signs out and redirects
-- Manual test list from the spec passes: custom sign-in renders, GitHub flow, email/password flow, avatar shows, dropdown opens, sign out redirects, register redirects to sign-in
+<!-- Bullet points of what success looks like -->
 
 ## Notes
 
-- Spec: `context/features/auth-phase-3-spec.md`.
-- Existing pieces to reuse:
-  - `signInSchema` and `registerSchema` in `src/lib/validations/auth.ts`; `registerSchema` already has `name` and the passwords-match refine. Reuse them for client-side validation so client and server rules match.
-  - `POST /api/auth/register` answers `{ success, data, error }`, with 409 for a duplicate email.
-  - `signIn` / `signOut` from `src/auth.ts`.
-  - `src/proxy.ts` currently builds its redirect URL to `/api/auth/signin`; point it at `/sign-in`. Also set `pages.signIn` in `src/auth.config.ts` so Auth.js error redirects land on the custom page.
-  - `src/components/layout/SidebarUser.tsx` already renders shadcn `Avatar` with a local `getInitials`. It reads `currentUser` from `src/lib/mock-data.ts` via `AppSidebar.tsx`. Switch it to the session user (`auth()`), and move the avatar/initials logic into the reusable component.
-- Credentials sign-in errors must stay generic (`CredentialsSignin`): never say whether the email exists.
-- Session user needs `name`, `email` and `image`. Check what the JWT/session callback exposes today (`session.user.id` is typed in `src/types/next-auth.d.ts`).
-- With `cacheComponents`, reading the session in the sidebar is dynamic: keep it inside `<Suspense>`.
-- Spec inconsistencies, settled 2026-12-09:
-  - The avatar lives at the bottom of the sidebar (spec testing step 4 says "top bar"; the sidebar wins).
-  - The avatar opens the dropdown, and the dropdown holds a "Profile" link (`/profile`) and "Sign out". `/profile` does not exist yet; this feature only links to it.
-- Out of scope: email verification, password reset, rate limiting, the `/profile` page itself, and switching dashboard data from the demo user to the session user (`getCurrentUserId` still returns the demo user).
-- A dropdown needs the shadcn `dropdown-menu` component (not installed yet).
+<!-- Additional context, constraints, or details from the spec -->
 
  ## History
  <!-- Keep this updated. Earliest to latest -->
@@ -56,3 +36,4 @@ In Progress
  - **2026-12-09 — Auth phase 1: NextAuth + GitHub** (Completed): `next-auth@5.0.0-beta.32` and `@auth/prisma-adapter@2.11.3`. Split config: `src/auth.config.ts` (GitHub provider and a `session` callback that copies `token.sub` to `session.user.id`, no adapter) and `src/auth.ts` (Prisma adapter on the shared `prisma` client, JWT sessions). Handlers at `src/app/api/auth/[...nextauth]/route.ts`. `src/proxy.ts` (`export const proxy = auth(...)`, matcher `/dashboard/:path*`) redirects signed-out requests to the default `/api/auth/signin` with a `callbackUrl`. `Session.user.id` typed in `src/types/next-auth.d.ts`. No migration: the Auth.js tables were in `20261206171513_init`. Verified `/dashboard` returns 307 to sign-in, and GitHub sign-in created a `users` row and a `github` `accounts` row on the Neon development branch. The dashboard still shows the demo user's data. `AUTH_SECRET`, `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET` must be in Vercel before the next production deploy. Commit `0fffee9`, merged to `main`.
  - **2026-12-09 — Auth phase 2: Credentials (email/password)** (Completed): `src/auth.config.ts` adds an edge-safe Credentials placeholder; `src/auth.ts` swaps in the real check, `authorizeCredentials` in `src/lib/credentials.ts` (Zod `signInSchema`, user by email, `bcrypt.compare`, `null` for every failure and for OAuth-only users). `POST /api/auth/register` (`src/app/api/auth/register/route.ts`) validates with Zod `registerSchema` (`src/lib/validations/auth.ts`: trimmed lowercase email, password 8–72, passwords match), returns 409 for a duplicate email (P2002 race included), hashes with bcryptjs 12 rounds, and answers `{ success, data, error }`. From the security review (item 5): `withLowercaseEmail` (`src/lib/auth-adapter.ts`) wraps the Prisma adapter so OAuth emails are stored and looked up lowercase. Adds `zod@4.6.7` and Vitest 4 (`npm test`, `vitest.config.mts`; v5 needs `@types/node` 22+) with 31 unit tests, 100% line coverage on the new files. Verified on development: curl registration, credentials sign-in to `/dashboard`, generic `CredentialsSignin` for wrong password and unknown email, and a full GitHub round trip for an existing and a new user. Not addressed by decision: public demo password (`demo@devstash.io`) becomes a live login wherever seeded, including production; no email verification (never enable `allowDangerousEmailAccountLinking` before it exists); bcrypt 72-byte limit counts characters; no `Content-Type` check on register; no rate limiting. Commit `a2f0760`, merged to `main`.
  - **2026-12-09 — Fix context drift (env paths, .env.example, roadmap)** (Completed): from `/cleanup` items 6a–6d. `context/lessons.md` keeps the `src/.env` build failure as history and adds a dated note that the env files now live at the project root (`.env`, `.env.production`), so the `set -a && . ./src/.env` workaround is gone; the dev-server lesson says plain `npm run dev` is enough. `.claude/agents/code-scanner.md` names the root env files. `.env.example` adds empty `AUTH_SECRET`, `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET`. `context/project-overview.md` checks roadmap steps 1–5, marks Open Decision #1 as decided (Auth.js v5, `next-auth@5.0.0-beta.32`) and sets the footer to December 2026. Docs and config only; no build run, since a local `npm run build` now loads `.env.production` and would read production values. Commit `32f803e`, merged to `main`.
+ - **2026-12-09 — Auth phase 3: sign-in, register & sign-out UI** (Completed): custom `/sign-in` and `/register` pages in the `src/app/(auth)/` route group. Sign-in posts to the `signInWithCredentials` server action (`src/actions/auth.ts`), which returns one generic "Invalid email or password" for every credentials failure; Auth.js `?error=` types map to fixed messages (`src/lib/auth-errors.ts`); the form dispatches through `startTransition` so a failed attempt keeps the email. "Sign in with GitHub" uses `signInWithGitHub`. Register validates with `registerSchema` on the client, posts to `/api/auth/register` and redirects to `/sign-in?registered=1`. `src/proxy.ts` and `pages.signIn` now point to `/sign-in`; `safeCallbackUrl` (`src/lib/auth-redirect.ts`) keeps `callbackUrl` to same-origin paths. The sidebar footer reads the session in `<Suspense>` (`SidebarUser.tsx`) and renders `UserMenu.tsx`: shared `UserAvatar` (GitHub image, else initials via `src/lib/initials.ts`), name and email, and an upward dropdown with Profile (`/profile`, not built yet) and Sign out (`signOutUser` to `/sign-in`). Adds shadcn `dropdown-menu` and `label`; `vitest.config.mts` inlines `next-auth`. 58 unit tests pass. Verified on development: signed-out redirect, register field errors and redirect, wrong-password error, credentials sign-in with initials, dropdown, sign out. The GitHub round trip after this change was not re-run by Claude. Left open from the review: `safeCallbackUrl` does not reject control characters (safe while Auth.js's default `redirect` callback is used), the account-menu `aria-label` hides the visible name, field errors are not announced to screen readers, a stale server error can show beside field errors, register's 409 reveals registered emails, signed-in users can still open `/sign-in`, and `currentUser` / `MockUser` in `src/lib/mock-data.ts` are now unused. Test account `phase3-test@devstash.test` exists on the Neon development branch. Commit `42ba93e`, merged to `main`.
