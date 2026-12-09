@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Prisma } from "@/generated/prisma/client";
 
 const mocks = vi.hoisted(() => ({
@@ -40,13 +40,17 @@ describe("POST /api/auth/register", () => {
     mocks.sendVerificationLink.mockResolvedValue(true);
   });
 
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it("creates the user with a hashed password, sends the verification link and returns 201", async () => {
     const response = await POST(request(validBody));
 
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual({
       success: true,
-      data: { id: "user_1", name: "Test", email: "test@test.com", emailSent: true },
+      data: { id: "user_1", name: "Test", email: "test@test.com", verificationRequired: true, emailSent: true },
       error: null,
     });
     expect(mocks.sendVerificationLink).toHaveBeenCalledWith("test@test.com");
@@ -65,6 +69,17 @@ describe("POST /api/auth/register", () => {
 
     expect(response.status).toBe(201);
     expect((await response.json()).data.emailSent).toBe(false);
+  });
+
+  it("creates the user without sending a link when email verification is turned off", async () => {
+    vi.stubEnv("EMAIL_VERIFICATION_ENABLED", "false");
+
+    const response = await POST(request(validBody));
+
+    expect(response.status).toBe(201);
+    expect((await response.json()).data).toMatchObject({ verificationRequired: false, emailSent: false });
+    expect(mocks.sendVerificationLink).not.toHaveBeenCalled();
+    expect(mocks.create.mock.calls[0][0].data).not.toHaveProperty("emailVerified");
   });
 
   it("does not send a verification link for a duplicate email", async () => {

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   findUnique: vi.fn(),
@@ -22,6 +22,10 @@ const storedUser = {
 describe("authorizeCredentials", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it("returns the user without the password hash when the password matches", async () => {
@@ -52,6 +56,16 @@ describe("authorizeCredentials", () => {
 
     await expect(result).rejects.toBeInstanceOf(EmailNotVerified);
     await expect(result).rejects.toMatchObject({ code: "email_not_verified" });
+  });
+
+  it("lets an unverified user sign in when email verification is turned off", async () => {
+    vi.stubEnv("EMAIL_VERIFICATION_ENABLED", "false");
+    mocks.findUnique.mockResolvedValue({ ...storedUser, emailVerified: null });
+    mocks.compare.mockResolvedValue(true);
+
+    const result = await authorizeCredentials({ email: "test@test.com", password: "password123" });
+
+    expect(result).toEqual({ id: "user_1", email: "test@test.com", name: "Test", image: null });
   });
 
   it("returns the generic null for a wrong password even when the email is unverified", async () => {

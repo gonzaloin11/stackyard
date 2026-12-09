@@ -15,10 +15,11 @@ interface SignInFormProps {
   callbackUrl: string;
   // Error passed back by Auth.js in the URL (?error=...)
   initialError: string | null;
-  isEmailVerified: boolean;
+  // Success message from the URL, e.g. after verifying the email
+  notice: string | null;
 }
 
-export function SignInForm({ callbackUrl, initialError, isEmailVerified }: SignInFormProps) {
+export function SignInForm({ callbackUrl, initialError, notice }: SignInFormProps) {
   const [state, formAction, isPending] = useActionState(signInWithCredentials, INITIAL_STATE);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
@@ -53,9 +54,7 @@ export function SignInForm({ callbackUrl, initialError, isEmailVerified }: SignI
           Send a new verification link
         </Link>
       )}
-      {!error && isEmailVerified && (
-        <FormAlert tone="success" message="Email verified. Sign in to continue." />
-      )}
+      {!error && notice && <FormAlert tone="success" message={notice} />}
       <input type="hidden" name="callbackUrl" value={callbackUrl} />
       <FormField
         name="email"

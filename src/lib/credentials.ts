@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { CredentialsSignin, type User } from "next-auth";
+import { isEmailVerificationEnabled } from "@/lib/flags";
 import { prisma } from "@/lib/prisma";
 import { signInSchema } from "@/lib/validations/auth";
 
@@ -26,7 +27,7 @@ export async function authorizeCredentials(input: unknown): Promise<User | null>
   const isValid = await bcrypt.compare(parsed.data.password, user.password);
   if (!isValid) return null;
 
-  if (!user.emailVerified) throw new EmailNotVerified();
+  if (!user.emailVerified && isEmailVerificationEnabled()) throw new EmailNotVerified();
 
   return { id: user.id, email: user.email, name: user.name, image: user.image };
 }

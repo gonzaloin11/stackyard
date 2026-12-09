@@ -1,5 +1,6 @@
 import { ResendVerificationForm } from "@/components/auth/ResendVerificationForm";
 import { CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { isEmailVerificationEnabled } from "@/lib/flags";
 import { emailSchema } from "@/lib/validations/auth";
 
 interface VerifyEmailPanelProps {
@@ -40,9 +41,23 @@ function sentCopy(email: string | null): PanelCopy {
   };
 }
 
+const VERIFICATION_OFF_COPY: PanelCopy = {
+  title: "Verification not required",
+  description: "Email verification is turned off. Sign in with your email and password.",
+};
+
 // Reads the query string, so it renders at request time inside the page's <Suspense>
 export async function VerifyEmailPanel({ searchParams }: VerifyEmailPanelProps) {
   const { email, error } = await searchParams;
+  if (!isEmailVerificationEnabled()) {
+    return (
+      <CardHeader>
+        <CardTitle>{VERIFICATION_OFF_COPY.title}</CardTitle>
+        <CardDescription>{VERIFICATION_OFF_COPY.description}</CardDescription>
+      </CardHeader>
+    );
+  }
+
   const parsedEmail = emailSchema.safeParse(email);
   const validEmail = parsedEmail.success ? parsedEmail.data : null;
   const copy = (typeof error === "string" && ERROR_COPY[error]) || sentCopy(validEmail);

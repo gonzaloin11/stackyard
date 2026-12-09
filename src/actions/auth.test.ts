@@ -1,5 +1,5 @@
 import { CredentialsSignin } from "next-auth";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { signInMock, signOutMock, resendVerificationLink } = vi.hoisted(() => ({
   signInMock: vi.fn(),
@@ -110,6 +110,23 @@ describe("signInWithCredentials", () => {
 describe("resendVerificationEmail", () => {
   beforeEach(() => {
     resendVerificationLink.mockReset().mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("sends nothing when email verification is turned off", async () => {
+    vi.stubEnv("EMAIL_VERIFICATION_ENABLED", "false");
+
+    const result = await resendVerificationEmail(INITIAL_STATE, form({ email: "a@b.co" }));
+
+    expect(result).toEqual({
+      success: false,
+      data: null,
+      error: "Email verification is turned off. Sign in instead.",
+    });
+    expect(resendVerificationLink).not.toHaveBeenCalled();
   });
 
   it("requests a new link for the normalized email and reports success", async () => {

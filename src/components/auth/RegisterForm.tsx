@@ -10,14 +10,15 @@ import { firstFieldErrors, type FieldErrors } from "@/lib/validations/field-erro
 
 const REQUEST_TIMEOUT_MS = 15_000;
 const REGISTER_FAILED = "Registration failed. Try again.";
+const SIGN_IN_AFTER_REGISTER = "/sign-in?registered=1";
 
 interface RegisterResponse {
   success: boolean;
-  data: { email: string; emailSent: boolean } | null;
+  data: { email: string; verificationRequired: boolean; emailSent: boolean } | null;
   error: string | null;
 }
 
-type RegisterResult = { ok: true; email: string; emailSent: boolean } | { ok: false; error: string };
+type RegisterResult = { ok: true; nextPath: string } | { ok: false; error: string };
 
 async function postRegistration(input: RegisterInput): Promise<RegisterResult> {
   const response = await fetch("/api/auth/register", {
@@ -28,7 +29,8 @@ async function postRegistration(input: RegisterInput): Promise<RegisterResult> {
   });
   const body = (await response.json().catch(() => null)) as RegisterResponse | null;
   if (response.ok && body?.success && body.data) {
-    return { ok: true, email: body.data.email, emailSent: body.data.emailSent };
+    const { email, verificationRequired, emailSent } = body.data;
+    return { ok: true, nextPath: verificationRequired ? verifyEmailPath(email, emailSent) : SIGN_IN_AFTER_REGISTER };
   }
   return { ok: false, error: body?.error ?? REGISTER_FAILED };
 }
@@ -59,7 +61,7 @@ export function RegisterForm() {
     try {
       const registration = await postRegistration(result.data);
       if (registration.ok) {
-        router.push(verifyEmailPath(registration.email, registration.emailSent));
+        router.push(registration.nextPath);
         return;
       }
       setError(registration.error);
