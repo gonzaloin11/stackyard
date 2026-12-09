@@ -5,12 +5,14 @@ const mocks = vi.hoisted(() => ({
   findUnique: vi.fn(),
   create: vi.fn(),
   hash: vi.fn(),
+  sendVerificationLink: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
   prisma: { user: { findUnique: mocks.findUnique, create: mocks.create } },
 }));
 vi.mock("bcryptjs", () => ({ default: { hash: mocks.hash } }));
+vi.mock("@/lib/email-verification", () => ({ sendVerificationLink: mocks.sendVerificationLink }));
 
 import { POST } from "@/app/api/auth/register/route";
 
@@ -35,23 +37,42 @@ describe("POST /api/auth/register", () => {
     mocks.findUnique.mockResolvedValue(null);
     mocks.hash.mockResolvedValue("$2b$12$hash");
     mocks.create.mockResolvedValue({ id: "user_1", name: "Test", email: "test@test.com" });
+    mocks.sendVerificationLink.mockResolvedValue(true);
   });
 
-  it("creates the user with a hashed password and returns 201", async () => {
+  it("creates the user with a hashed password, sends the verification link and returns 201", async () => {
     const response = await POST(request(validBody));
 
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual({
       success: true,
-      data: { id: "user_1", name: "Test", email: "test@test.com" },
+      data: { id: "user_1", name: "Test", email: "test@test.com", emailSent: true },
       error: null,
     });
+    expect(mocks.sendVerificationLink).toHaveBeenCalledWith("test@test.com");
     expect(mocks.hash).toHaveBeenCalledWith("password123", 12);
     expect(mocks.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: { name: "Test", email: "test@test.com", password: "$2b$12$hash" },
       }),
     );
+  });
+
+  it("still returns 201 when the verification email fails, so the user can ask for a new one", async () => {
+    mocks.sendVerificationLink.mockResolvedValue(false);
+
+    const response = await POST(request(validBody));
+
+    expect(response.status).toBe(201);
+    expect((await response.json()).data.emailSent).toBe(false);
+  });
+
+  it("does not send a verification link for a duplicate email", async () => {
+    mocks.findUnique.mockResolvedValue({ id: "user_1" });
+
+    await POST(request(validBody));
+
+    expect(mocks.sendVerificationLink).not.toHaveBeenCalled();
   });
 
   it("never returns the password hash", async () => {

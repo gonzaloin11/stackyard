@@ -1,14 +1,23 @@
 import { CredentialsSignin } from "next-auth";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { signInMock, signOutMock } = vi.hoisted(() => ({
+const { signInMock, signOutMock, resendVerificationLink } = vi.hoisted(() => ({
   signInMock: vi.fn(),
   signOutMock: vi.fn(),
+  resendVerificationLink: vi.fn(),
 }));
 
 vi.mock("@/auth", () => ({ signIn: signInMock, signOut: signOutMock }));
+vi.mock("@/lib/prisma", () => ({ prisma: {} }));
+vi.mock("@/lib/email-verification", () => ({ resendVerificationLink }));
 
-import { signInWithCredentials, signInWithGitHub, signOutUser } from "@/actions/auth";
+import {
+  resendVerificationEmail,
+  signInWithCredentials,
+  signInWithGitHub,
+  signOutUser,
+} from "@/actions/auth";
+import { EmailNotVerified } from "@/lib/credentials";
 
 const INITIAL_STATE = { success: false, data: null, error: null };
 
@@ -66,6 +75,18 @@ describe("signInWithCredentials", () => {
     expect(result.error).toBe("Invalid email or password");
   });
 
+  it("tells the user to verify and returns the email when the account is unverified", async () => {
+    signInMock.mockRejectedValue(new EmailNotVerified());
+
+    const result = await signInWithCredentials(INITIAL_STATE, form({ email: " A@B.co ", password: "right" }));
+
+    expect(result).toEqual({
+      success: false,
+      data: { unverifiedEmail: "a@b.co" },
+      error: "Verify your email before signing in. Check your inbox for the link.",
+    });
+  });
+
   it("returns a retry message for other Auth.js errors", async () => {
     const error = new CredentialsSignin();
     Object.defineProperty(error, "type", { value: "CallbackRouteError" });
@@ -83,6 +104,36 @@ describe("signInWithCredentials", () => {
     const result = await signInWithCredentials(INITIAL_STATE, form({ email: "a@b.co", password: "x" }));
 
     expect(result.error).toBe("Sign-in failed. Try again.");
+  });
+});
+
+describe("resendVerificationEmail", () => {
+  beforeEach(() => {
+    resendVerificationLink.mockReset().mockResolvedValue(undefined);
+  });
+
+  it("requests a new link for the normalized email and reports success", async () => {
+    const result = await resendVerificationEmail(INITIAL_STATE, form({ email: " Test@Test.com " }));
+
+    expect(resendVerificationLink).toHaveBeenCalledWith("test@test.com");
+    expect(result).toEqual({ success: true, data: null, error: null });
+  });
+
+  it("rejects an invalid email without looking anything up", async () => {
+    const result = await resendVerificationEmail(INITIAL_STATE, form({ email: "nope" }));
+
+    expect(result.success).toBe(false);
+    expect(result.error).toBe("Enter a valid email address");
+    expect(resendVerificationLink).not.toHaveBeenCalled();
+  });
+
+  it("returns a retry message when the lookup fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    resendVerificationLink.mockRejectedValue(new Error("db down"));
+
+    const result = await resendVerificationEmail(INITIAL_STATE, form({ email: "a@b.co" }));
+
+    expect(result).toEqual({ success: false, data: null, error: "Couldn't send the email. Try again." });
   });
 });
 
