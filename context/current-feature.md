@@ -1,16 +1,25 @@
-# Current Feature
+# Current Feature: Lighter Recent-Collections Query
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- `getRecentCollections` in `src/lib/db/collections.ts` gets `itemCount` from Prisma `_count: { select: { items: true } }` instead of `items.length`, so the count is done in the database
+- The join rows it still loads for the type ranking are filtered to system types in the query (`where: { item: { itemType: { isSystem: true } } }`) and select only `itemType.name`; the `isSystem` check in the `flatMap` goes away
+- `rankTypes` and the `CollectionSummary` shape stay unchanged; no consumer (`CollectionCard.tsx`, `SidebarCollections.tsx`) changes
+- Same output as before on the seeded data: each recent collection card and sidebar dot shows the same item count, the same main-type color and the same type icons in the same order
+- `npm run build` and `npm run lint` pass
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- From the code-scanner audit (2026-12-09), Medium finding "Recent-collections query loads every join row just to count and rank types". Today, for each of the 6 collections, every `ItemCollection` row is fetched with its `Item` and `ItemType`, only to count rows and count type names in JS.
+- Scope is the low-risk part only. `_count` counts the same rows `items.length` did (all join rows, custom types included), so `itemCount` keeps its meaning.
+- No raw SQL: queries use the Prisma Client API and the schema only (`$queryRaw` / `$queryRawUnsafe` are out). The audit's grouped `$queryRaw` suggestion is rejected.
+- Possible later Prisma-only step, if collections grow large: one `prisma.item.groupBy({ by: ["itemTypeId"], where: { userId, collections: { some: { collectionId } } }, _count: true })` per collection in `Promise.all`. It returns at most 7 rows per collection instead of one per item, at the cost of 6 extra round trips.
+- Out of scope: wrapping `getRecentCollections` in `cache()` to dedupe the sidebar and dashboard calls (separate audit finding).
+- Verify by comparing `/dashboard` before and after: counts, card border colors, type icons and sidebar dots.
 
  ## History
  <!-- Keep this updated. Earliest to latest -->
