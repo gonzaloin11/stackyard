@@ -1,25 +1,16 @@
-# Current Feature: Lighter Recent-Collections Query
+# Current Feature
 
 ## Status
 
-In Progress
+Not Started
 
 ## Goals
 
-- `getRecentCollections` in `src/lib/db/collections.ts` gets `itemCount` from Prisma `_count: { select: { items: true } }` instead of `items.length`, so the count is done in the database
-- The join rows it still loads for the type ranking are filtered to system types in the query (`where: { item: { itemType: { isSystem: true } } }`) and select only `itemType.name`; the `isSystem` check in the `flatMap` goes away
-- `rankTypes` and the `CollectionSummary` shape stay unchanged; no consumer (`CollectionCard.tsx`, `SidebarCollections.tsx`) changes
-- Same output as before on the seeded data: each recent collection card and sidebar dot shows the same item count, the same main-type color and the same type icons in the same order
-- `npm run build` and `npm run lint` pass
+<!-- Bullet points of what success looks like -->
 
 ## Notes
 
-- From the code-scanner audit (2026-12-09), Medium finding "Recent-collections query loads every join row just to count and rank types". Today, for each of the 6 collections, every `ItemCollection` row is fetched with its `Item` and `ItemType`, only to count rows and count type names in JS.
-- Scope is the low-risk part only. `_count` counts the same rows `items.length` did (all join rows, custom types included), so `itemCount` keeps its meaning.
-- No raw SQL: queries use the Prisma Client API and the schema only (`$queryRaw` / `$queryRawUnsafe` are out). The audit's grouped `$queryRaw` suggestion is rejected.
-- Possible later Prisma-only step, if collections grow large: one `prisma.item.groupBy({ by: ["itemTypeId"], where: { userId, collections: { some: { collectionId } } }, _count: true })` per collection in `Promise.all`. It returns at most 7 rows per collection instead of one per item, at the cost of 6 extra round trips.
-- Out of scope: wrapping `getRecentCollections` in `cache()` to dedupe the sidebar and dashboard calls (separate audit finding).
-- Verify by comparing `/dashboard` before and after: counts, card border colors, type icons and sidebar dots.
+<!-- Additional context, constraints, or details from the spec -->
 
  ## History
  <!-- Keep this updated. Earliest to latest -->
@@ -41,3 +32,4 @@ In Progress
  - **2026-12-09 — Add code-scanner subagent** (Completed): new project subagent `.claude/agents/code-scanner.md`, read-only (`Read`, `Grep`, `Glob`). It audits the codebase for security, performance, code quality and files or components worth splitting, and reports findings by severity with file, line and suggested fix. It does not report unimplemented features (such as auth) and knows `.env*` is gitignored. Commit `d1e109a`, merged to `main`.
  - **2026-12-09 — Rewrite code-scanner subagent** (Completed): `.claude/agents/code-scanner.md` now runs on `model: opus`, lists in-scope (`src/`, `prisma/`, `scripts/`, root config) and out-of-scope paths (generated client, shadcn `ui/`, docs), decides per feature whether it is built before reporting it (auth only once `src/auth.ts` or `src/proxy.ts` exists), follows a five-step load, inventory, read, verify and report process, and returns a fixed markdown report with severity definitions, evidence, fix risk, "Needs a human look", "Checked and clean" and "Not reported (by design)" sections. Commit `740268b`, merged to `main`.
  - **2026-12-09 — Add error boundaries** (Completed): from the code-scanner audit. `src/app/dashboard/error.tsx` catches dashboard page failures so the sidebar and top bar stay rendered; `src/app/error.tsx` catches failures in the dashboard layout (sidebar), which its own segment's `error.tsx` does not wrap. Both render the shared `src/components/shared/ErrorFallback.tsx`: generic message, `error.digest` when present (never `error.message`), and a "Try again" button that calls Next 16's `retry()`. Props are typed `error: unknown` per the Next 16 docs. Verified in the browser by throwing in `getPinnedItems` (page) and `getSystemItemTypes` (sidebar). Commit `a87efb4`, merged to `main`.
+ - **2026-12-09 — Lighter recent-collections query** (Completed): from the code-scanner audit. `getRecentCollections` in `src/lib/db/collections.ts` reads `itemCount` from Prisma `_count` (all join rows, custom types included) instead of `items.length`, and the join rows it still loads for `rankTypes` are filtered to system types in the query and select only `itemType.name`. No schema change or migration: existing `ItemCollection` indexes cover it. Verified identical `getRecentCollections` output on the seeded data (limits 6 and 5). Commit `c8773e0`, merged to `main`.
