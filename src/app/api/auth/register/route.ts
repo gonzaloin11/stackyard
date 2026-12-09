@@ -1,13 +1,10 @@
-import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
 import { sendVerificationLink } from "@/lib/email-verification";
 import { isEmailVerificationEnabled } from "@/lib/flags";
+import { hashPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
 import { registerSchema } from "@/lib/validations/auth";
-
-// Same cost as the seed's demo user
-const BCRYPT_ROUNDS = 12;
 
 function errorResponse(error: string, status: number) {
   return NextResponse.json({ success: false, data: null, error }, { status });
@@ -33,7 +30,7 @@ export async function POST(request: Request) {
     if (existing) return errorResponse("An account with this email already exists", 409);
 
     const user = await prisma.user.create({
-      data: { name, email, password: await bcrypt.hash(password, BCRYPT_ROUNDS) },
+      data: { name, email, password: await hashPassword(password) },
       select: { id: true, name: true, email: true },
     });
 

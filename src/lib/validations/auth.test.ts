@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { registerSchema, signInSchema } from "@/lib/validations/auth";
+import { registerSchema, resetPasswordSchema, signInSchema } from "@/lib/validations/auth";
 
 const validRegistration = {
   name: "Test",
@@ -78,5 +78,28 @@ describe("signInSchema", () => {
 
   it("rejects non-string credentials", () => {
     expect(signInSchema.safeParse({ email: ["a@b.co"], password: 123 }).success).toBe(false);
+  });
+});
+
+describe("resetPasswordSchema", () => {
+  it("accepts matching passwords of a valid length", () => {
+    expect(resetPasswordSchema.safeParse({ password: "password123", confirmPassword: "password123" }).success).toBe(
+      true,
+    );
+  });
+
+  it("rejects mismatched passwords on confirmPassword", () => {
+    const result = resetPasswordSchema.safeParse({ password: "password123", confirmPassword: "password124" });
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]).toMatchObject({ path: ["confirmPassword"], message: "Passwords do not match" });
+  });
+
+  it("applies the registration length rules", () => {
+    expect(resetPasswordSchema.safeParse({ password: "short", confirmPassword: "short" }).error?.issues[0]?.message).toBe(
+      "Password must be at least 8 characters",
+    );
+    const long = "a".repeat(73);
+    expect(resetPasswordSchema.safeParse({ password: long, confirmPassword: long }).success).toBe(false);
   });
 });

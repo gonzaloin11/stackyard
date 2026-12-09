@@ -40,3 +40,14 @@ export async function sendVerificationEmail(to: string, verifyUrl: string): Prom
 <p>The link expires in 24 hours. If you didn't create an account, ignore this email.</p>`,
   });
 }
+
+export async function sendPasswordResetEmail(to: string, resetUrl: string): Promise<void> {
+  await sendEmail({
+    to,
+    subject: "Reset your DevStash password",
+    text: `Someone asked to reset the password for your DevStash account. Choose a new password here:\n\n${resetUrl}\n\nThe link expires in 1 hour and works once. If you didn't ask for this, ignore this email; your password stays the same.`,
+    html: `<p>Someone asked to reset the password for your DevStash account.</p>
+<p><a href="${resetUrl}">Choose a new password</a></p>
+<p>The link expires in 1 hour and works once. If you didn't ask for this, ignore this email; your password stays the same.</p>`,
+  });
+}

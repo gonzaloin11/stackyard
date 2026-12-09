@@ -72,6 +72,12 @@ export function SignInForm({ callbackUrl, initialError, notice }: SignInFormProp
         required
         error={fieldErrors.password}
       />
+      <Link
+        href="/forgot-password"
+        className="justify-self-end text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+      >
+        Forgot password?
+      </Link>
       <Button type="submit" disabled={isPending} className="w-full">
         {isPending ? "Signing in..." : "Sign in"}
       </Button>
