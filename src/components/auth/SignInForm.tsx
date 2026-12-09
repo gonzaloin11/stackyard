@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { startTransition, useActionState, useState, type FormEvent } from "react";
 import { signInWithCredentials, type SignInState } from "@/actions/auth";
 import { FormAlert } from "@/components/auth/FormAlert";
@@ -14,10 +15,10 @@ interface SignInFormProps {
   callbackUrl: string;
   // Error passed back by Auth.js in the URL (?error=...)
   initialError: string | null;
-  isNewAccount: boolean;
+  isEmailVerified: boolean;
 }
 
-export function SignInForm({ callbackUrl, initialError, isNewAccount }: SignInFormProps) {
+export function SignInForm({ callbackUrl, initialError, isEmailVerified }: SignInFormProps) {
   const [state, formAction, isPending] = useActionState(signInWithCredentials, INITIAL_STATE);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
 
@@ -39,12 +40,21 @@ export function SignInForm({ callbackUrl, initialError, isNewAccount }: SignInFo
   }
 
   const error = state.error ?? initialError;
+  const unverifiedEmail = state.data?.unverifiedEmail;
 
   return (
     <form action={formAction} onSubmit={handleSubmit} noValidate className="grid gap-4">
       {error && <FormAlert message={error} />}
-      {!error && isNewAccount && (
-        <FormAlert tone="success" message="Account created. Sign in to continue." />
+      {unverifiedEmail && (
+        <Link
+          href={`/verify-email?${new URLSearchParams({ email: unverifiedEmail })}`}
+          className="text-sm font-medium underline-offset-4 hover:underline"
+        >
+          Send a new verification link
+        </Link>
+      )}
+      {!error && isEmailVerified && (
+        <FormAlert tone="success" message="Email verified. Sign in to continue." />
       )}
       <input type="hidden" name="callbackUrl" value={callbackUrl} />
       <FormField

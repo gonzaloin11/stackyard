@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
+import { sendVerificationLink } from "@/lib/email-verification";
 import { prisma } from "@/lib/prisma";
 import { registerSchema } from "@/lib/validations/auth";
 
@@ -35,7 +36,10 @@ export async function POST(request: Request) {
       select: { id: true, name: true, email: true },
     });
 
-    return NextResponse.json({ success: true, data: user, error: null }, { status: 201 });
+    // The account exists either way; if the email fails, the user asks for a new link
+    const emailSent = await sendVerificationLink(user.email);
+
+    return NextResponse.json({ success: true, data: { ...user, emailSent }, error: null }, { status: 201 });
   } catch (error) {
     // Two requests for the same email can both pass the check above
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {

@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique: mocks.findUnique } } }));
 vi.mock("bcryptjs", () => ({ default: { compare: mocks.compare } }));
 
-import { authorizeCredentials } from "@/lib/credentials";
+import { authorizeCredentials, EmailNotVerified } from "@/lib/credentials";
 
 const storedUser = {
   id: "user_1",
@@ -16,6 +16,7 @@ const storedUser = {
   name: "Test",
   image: null,
   password: "$2b$12$hash",
+  emailVerified: new Date("2026-12-09T00:00:00Z"),
 };
 
 describe("authorizeCredentials", () => {
@@ -41,6 +42,23 @@ describe("authorizeCredentials", () => {
     expect(mocks.findUnique).toHaveBeenCalledWith(
       expect.objectContaining({ where: { email: "test@test.com" } }),
     );
+  });
+
+  it("throws EmailNotVerified when the password matches but the email is unverified", async () => {
+    mocks.findUnique.mockResolvedValue({ ...storedUser, emailVerified: null });
+    mocks.compare.mockResolvedValue(true);
+
+    const result = authorizeCredentials({ email: "test@test.com", password: "password123" });
+
+    await expect(result).rejects.toBeInstanceOf(EmailNotVerified);
+    await expect(result).rejects.toMatchObject({ code: "email_not_verified" });
+  });
+
+  it("returns the generic null for a wrong password even when the email is unverified", async () => {
+    mocks.findUnique.mockResolvedValue({ ...storedUser, emailVerified: null });
+    mocks.compare.mockResolvedValue(false);
+
+    expect(await authorizeCredentials({ email: "test@test.com", password: "wrong" })).toBeNull();
   });
 
   it("returns null when the password is wrong", async () => {
