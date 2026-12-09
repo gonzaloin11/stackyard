@@ -106,6 +106,15 @@ _2026-12-08_
 - **Fix:** reverted to `eslint@^9`; the deprecation warning is harmless because ESLint is not part of the shipped app.
 - **Rule:** upgrade ESLint's major version only when `npm ls` shows no invalid peers under `eslint-config-next`. Run `npm ci` after any dependency change to catch peer errors before Vercel does.
 
+### `npm install -D vitest` fails with ERESOLVE on `@types/node`
+
+_2026-12-09_
+
+- **Symptom:** `npm install -D vitest @vitest/coverage-v8` failed: `npm error ERESOLVE could not resolve` with `peerOptional @types/node@"^22.0.0 || >=24.0.0" from vitest@5.1.2`.
+- **Cause:** the project pins `@types/node@^20`. Vitest 5 dropped 20 from its optional peer range; Vitest 4 (`^20.0.0 || ^22.0.0 || >=24.0.0`) still accepts it.
+- **Fix:** installed `vitest@^4.1.12` and `@vitest/coverage-v8@^4.1.12`; `npm ls` shows no invalid peers.
+- **Rule:** before installing a dev tool's latest major, check `npm view <pkg>@<major> peerDependencies` against `@types/node`. Move to Vitest 5 only together with a deliberate `@types/node` bump.
+
 ## Accounts & security
 
 ### Authenticator setup key exposed in a screenshot

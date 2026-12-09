@@ -1,16 +1,34 @@
-# Current Feature
+# Current Feature: Auth Phase 2 — Credentials (Email/Password)
 
 ## Status
 
-Not Started
+Complete
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- Credentials provider in `src/auth.config.ts` as a placeholder (`authorize: () => null`), keeping the config edge-safe for `src/proxy.ts`
+- `src/auth.ts` overrides that Credentials provider with real validation: look up the user by email, compare the password with bcryptjs
+- `POST /api/auth/register` accepts `name`, `email`, `password`, `confirmPassword`; validates input and that passwords match; rejects an existing email; hashes with bcryptjs; creates the user; returns a success or error response
+- Registering via curl creates a `users` row with a hashed password
+- Signing in with email/password at `/api/auth/signin` redirects to `/dashboard`
+- GitHub OAuth still works
+- Review fix (security item 5): OAuth users get the same lowercase email as credentials users. The Prisma adapter is wrapped so `createUser` and `getUserByEmail` lowercase the email; a GitHub profile email `Foo@x.com` is stored as `foo@x.com` and matches a credentials registration of `foo@x.com`
+- Unit tests cover the adapter wrapper (lowercases on create and lookup, passes other fields through)
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- Spec: `context/features/auth-phase-2-spec.md`. Reference: https://authjs.dev/getting-started/authentication/credentials
+- No migration needed: `User.password String?` already exists in `prisma/schema.prisma` (from `20261206171513_init`).
+- `bcryptjs` ^3.0.3 is installed; the seed uses 12 rounds, so match that.
+- Sessions are already JWT (`src/auth.ts`), which Credentials requires.
+- Zod 4.6.7 added at `start` (project rules require Zod for server input). Vitest 4 added at `test`.
+- Do not leak whether an email exists through sign-in errors; registration necessarily reports a duplicate email.
+- Rate limiting for sign-in and sign-up is a project rule but not in this spec; leave it out unless asked.
+- Test with the dev server on the Neon development branch only. The env file is now the root `.env` (`ep-bold-king-bbfsski5`, branch `development`), which Next loads by itself.
+- Security review decisions: keep the public demo password (`demo@devstash.io` / `12345678`) for now; only item 5 (email case) is fixed. Items 2 (pre-registration without email verification), 3 (bcrypt 72-byte limit) and 4 (no `Content-Type` check on register) are not addressed. Never set `allowDangerousEmailAccountLinking` before email verification exists.
+- Item 5 cause: Auth.js passes `profile.email` unchanged to the adapter (`@auth/core/lib/actions/callback/handle-login.js` lines 231, 260), and `@auth/prisma-adapter` matches it exactly with `findUnique({ where: { email } })`.
+- Development has 4 users, none with uppercase emails and no lowercase duplicates, so no data fix there. Production was not checked; any uppercase OAuth emails there would need a one-off lowercase update (run by hand, not through the MCP).
+- GitHub round trip verified in signed-in Chrome on development, twice: once with the existing user (account-link lookup), then after deleting that user (`cmxgc82d...`, approved) through the new-user path (`createUser` via the wrapper). The new user `cmxgi2yt...` has a lowercase email, one `github` account, `emailVerified` null, and no duplicate. The GitHub email was already lowercase, so the uppercase transform itself is covered by unit tests only.
 
  ## History
  <!-- Keep this updated. Earliest to latest -->
