@@ -8,9 +8,11 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.ts"],
+    // next-auth imports "next/server" without an extension, which Node's ESM resolver rejects
+    server: { deps: { inline: ["next-auth"] } },
     coverage: {
       provider: "v8",
-      include: ["src/lib/**/*.ts", "src/app/api/**/*.ts"],
+      include: ["src/lib/**/*.ts", "src/app/api/**/*.ts", "src/actions/**/*.ts"],
       exclude: ["src/lib/mock-data.ts"],
     },
   },

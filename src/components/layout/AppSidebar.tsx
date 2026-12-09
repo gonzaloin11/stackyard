@@ -13,7 +13,6 @@ import {
   SidebarSeparator,
 } from "@/components/ui/sidebar";
 import { SYSTEM_TYPE_SLUGS } from "@/lib/constants/item-types";
-import { currentUser } from "@/lib/mock-data";
 
 const COLLECTIONS_SKELETON_ROWS = 5;
 
@@ -46,7 +45,9 @@ export function AppSidebar() {
       </SidebarContent>
 
       <SidebarFooter className="border-t border-sidebar-border">
-        <SidebarUser user={currentUser} />
+        <Suspense fallback={<SidebarListSkeleton count={1} className="py-2" />}>
+          <SidebarUser />
+        </Suspense>
       </SidebarFooter>
     </Sidebar>
   );
