@@ -1,16 +1,27 @@
-# Current Feature
+# Current Feature: Add Error Boundaries
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- `src/app/dashboard/error.tsx`: when a dashboard page section fails (a Prisma read under the `<Suspense>` boundaries in `src/app/dashboard/page.tsx`), only the page area shows an error fallback; the sidebar and top bar stay rendered
+- `src/app/error.tsx`: catches errors thrown in `src/app/dashboard/layout.tsx` and its sidebar (`AppSidebar.tsx` DB reads), which `dashboard/error.tsx` does not wrap
+- Both fallbacks show a short user-friendly message and a "Try again" button that calls `retry()`
+- No change on the happy path: `/dashboard` renders exactly as before when every read succeeds
+- `npm run build` and `npm run lint` pass
+- Review fix: both `error.tsx` files type their props with a named interface, not an inline object type (coding standards: interfaces for all props)
+- Review fix: the Notes give the `error` prop type as `unknown`, matching the Next 16 docs and the code
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- From the code-scanner audit (2026-12-09), Medium finding "No error boundary". Today there is no `error.tsx` anywhere in `src/app/`, so one failed DB read replaces the whole page with the default error page. Known triggers: missing demo user (`src/lib/db/users.ts:15` throws), Neon cold-start `P1001` (see `context/lessons.md`).
+- Next 16 API (`node_modules/next/dist/docs/app/api-reference/file-conventions/error.md`): error files must be `'use client'`; props are `{ error: unknown, retry: () => void }`. Server Component errors arrive as `Error` instances; narrow with `instanceof Error` before reading `digest`. Prefer `retry()` (re-fetches and re-renders) over `reset()`.
+- `error.js` wraps `page.js` and nested layouts in its segment but **not** the `layout.js` of the same segment; that is why the root-level `src/app/error.tsx` is needed for sidebar failures.
+- In production, server error messages are masked; show a generic message, and optionally the `error.digest` for matching server logs. Never render `error.message` raw.
+- `global-error.tsx` (root layout failures) is out of scope.
+- New files only. Style with Tailwind + shadcn `Button`, dark-first; no inline styles.
 
  ## History
  <!-- Keep this updated. Earliest to latest -->
