@@ -1,25 +1,16 @@
-# Current Feature: Fix context drift (env paths, .env.example, roadmap)
+# Current Feature
 
 ## Status
 
-Complete
+Not Started
 
 ## Goals
 
-- `context/lessons.md`: the "Local `npm run build` fails with `DATABASE_URL is not set`" lesson (around lines 82–87) and the dev-server lesson (line 95) no longer tell you to load `src/.env`. The env files now live at the project root (`.env`, `.env.production`), where Next.js and `dotenv/config` load them on their own. Keep the original failure as history and add a dated note saying the files moved and the workaround is no longer needed.
-- `.claude/agents/code-scanner.md:31` says the real env files are `.env` and `.env.production` at the project root, not `src/.env` and `src/.env.production`.
-- `.env.example` lists `AUTH_SECRET`, `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET` with empty placeholders next to `DATABASE_URL` and `DIRECT_URL`, matching what `src/auth.ts` / `src/auth.config.ts` read.
-- `context/project-overview.md`:
-  - Roadmap: steps 1–5 checked (Next.js setup, Neon + Prisma, initial migration, seed, Auth.js GitHub + Credentials + JWT + `proxy.ts`). Step 6 (email verification / password reset) stays unchecked. Step 7 (app shell) stays unchecked because the item drawer does not exist yet.
-  - Open Decision #1 (Auth.js vs Better Auth) marked as decided: Auth.js v5 (`next-auth@5.0.0-beta.32`), shipped in auth phases 1 and 2.
-  - Footer "Last updated" set to December 2026.
+<!-- Bullet points of what success looks like -->
 
 ## Notes
 
-- From `/cleanup` items 6a–6d. Items 5a–5d, 6e and 7 are out of scope.
-- Docs and config only: no `src/` code changes, no migration, no database access.
-- Never copy real values into `.env.example`; placeholders stay `""`.
-- Out of scope, but worth knowing: with `.env.production` at the root, `next build` loads it over `.env`, so a local `npm run build` reads the production values. Check this before the next local build against a database.
+<!-- Additional context, constraints, or details from the spec -->
 
  ## History
  <!-- Keep this updated. Earliest to latest -->
@@ -44,3 +35,4 @@ Complete
  - **2026-12-09 — Lighter recent-collections query** (Completed): from the code-scanner audit. `getRecentCollections` in `src/lib/db/collections.ts` reads `itemCount` from Prisma `_count` (all join rows, custom types included) instead of `items.length`, and the join rows it still loads for `rankTypes` are filtered to system types in the query and select only `itemType.name`. No schema change or migration: existing `ItemCollection` indexes cover it. Verified identical `getRecentCollections` output on the seeded data (limits 6 and 5). Commit `c8773e0`, merged to `main`.
  - **2026-12-09 — Auth phase 1: NextAuth + GitHub** (Completed): `next-auth@5.0.0-beta.32` and `@auth/prisma-adapter@2.11.3`. Split config: `src/auth.config.ts` (GitHub provider and a `session` callback that copies `token.sub` to `session.user.id`, no adapter) and `src/auth.ts` (Prisma adapter on the shared `prisma` client, JWT sessions). Handlers at `src/app/api/auth/[...nextauth]/route.ts`. `src/proxy.ts` (`export const proxy = auth(...)`, matcher `/dashboard/:path*`) redirects signed-out requests to the default `/api/auth/signin` with a `callbackUrl`. `Session.user.id` typed in `src/types/next-auth.d.ts`. No migration: the Auth.js tables were in `20261206171513_init`. Verified `/dashboard` returns 307 to sign-in, and GitHub sign-in created a `users` row and a `github` `accounts` row on the Neon development branch. The dashboard still shows the demo user's data. `AUTH_SECRET`, `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET` must be in Vercel before the next production deploy. Commit `0fffee9`, merged to `main`.
  - **2026-12-09 — Auth phase 2: Credentials (email/password)** (Completed): `src/auth.config.ts` adds an edge-safe Credentials placeholder; `src/auth.ts` swaps in the real check, `authorizeCredentials` in `src/lib/credentials.ts` (Zod `signInSchema`, user by email, `bcrypt.compare`, `null` for every failure and for OAuth-only users). `POST /api/auth/register` (`src/app/api/auth/register/route.ts`) validates with Zod `registerSchema` (`src/lib/validations/auth.ts`: trimmed lowercase email, password 8–72, passwords match), returns 409 for a duplicate email (P2002 race included), hashes with bcryptjs 12 rounds, and answers `{ success, data, error }`. From the security review (item 5): `withLowercaseEmail` (`src/lib/auth-adapter.ts`) wraps the Prisma adapter so OAuth emails are stored and looked up lowercase. Adds `zod@4.6.7` and Vitest 4 (`npm test`, `vitest.config.mts`; v5 needs `@types/node` 22+) with 31 unit tests, 100% line coverage on the new files. Verified on development: curl registration, credentials sign-in to `/dashboard`, generic `CredentialsSignin` for wrong password and unknown email, and a full GitHub round trip for an existing and a new user. Not addressed by decision: public demo password (`demo@devstash.io`) becomes a live login wherever seeded, including production; no email verification (never enable `allowDangerousEmailAccountLinking` before it exists); bcrypt 72-byte limit counts characters; no `Content-Type` check on register; no rate limiting. Commit `a2f0760`, merged to `main`.
+ - **2026-12-09 — Fix context drift (env paths, .env.example, roadmap)** (Completed): from `/cleanup` items 6a–6d. `context/lessons.md` keeps the `src/.env` build failure as history and adds a dated note that the env files now live at the project root (`.env`, `.env.production`), so the `set -a && . ./src/.env` workaround is gone; the dev-server lesson says plain `npm run dev` is enough. `.claude/agents/code-scanner.md` names the root env files. `.env.example` adds empty `AUTH_SECRET`, `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET`. `context/project-overview.md` checks roadmap steps 1–5, marks Open Decision #1 as decided (Auth.js v5, `next-auth@5.0.0-beta.32`) and sets the footer to December 2026. Docs and config only; no build run, since a local `npm run build` now loads `.env.production` and would read production values. Commit `32f803e`, merged to `main`.
