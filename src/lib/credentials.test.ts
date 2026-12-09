@@ -1,0 +1,72 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  findUnique: vi.fn(),
+  compare: vi.fn(),
+}));
+
+vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique: mocks.findUnique } } }));
+vi.mock("bcryptjs", () => ({ default: { compare: mocks.compare } }));
+
+import { authorizeCredentials } from "@/lib/credentials";
+
+const storedUser = {
+  id: "user_1",
+  email: "test@test.com",
+  name: "Test",
+  image: null,
+  password: "$2b$12$hash",
+};
+
+describe("authorizeCredentials", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("returns the user without the password hash when the password matches", async () => {
+    mocks.findUnique.mockResolvedValue(storedUser);
+    mocks.compare.mockResolvedValue(true);
+
+    const result = await authorizeCredentials({ email: "test@test.com", password: "password123" });
+
+    expect(result).toEqual({ id: "user_1", email: "test@test.com", name: "Test", image: null });
+    expect(mocks.compare).toHaveBeenCalledWith("password123", "$2b$12$hash");
+  });
+
+  it("looks the user up by the normalized email", async () => {
+    mocks.findUnique.mockResolvedValue(null);
+
+    await authorizeCredentials({ email: " Test@Test.com ", password: "password123" });
+
+    expect(mocks.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { email: "test@test.com" } }),
+    );
+  });
+
+  it("returns null when the password is wrong", async () => {
+    mocks.findUnique.mockResolvedValue(storedUser);
+    mocks.compare.mockResolvedValue(false);
+
+    expect(await authorizeCredentials({ email: "test@test.com", password: "wrong" })).toBeNull();
+  });
+
+  it("returns null when no user has that email", async () => {
+    mocks.findUnique.mockResolvedValue(null);
+
+    expect(await authorizeCredentials({ email: "nobody@test.com", password: "x" })).toBeNull();
+    expect(mocks.compare).not.toHaveBeenCalled();
+  });
+
+  it("returns null for an OAuth-only user with no password", async () => {
+    mocks.findUnique.mockResolvedValue({ ...storedUser, password: null });
+
+    expect(await authorizeCredentials({ email: "test@test.com", password: "x" })).toBeNull();
+    expect(mocks.compare).not.toHaveBeenCalled();
+  });
+
+  it("returns null without querying the database when the input is invalid", async () => {
+    expect(await authorizeCredentials({ email: "nope", password: "x" })).toBeNull();
+    expect(await authorizeCredentials(undefined)).toBeNull();
+    expect(mocks.findUnique).not.toHaveBeenCalled();
+  });
+});

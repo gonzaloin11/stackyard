@@ -27,8 +27,10 @@ Read the following to get the full context of the project:
 - `npm run start` — serve the production build
 - `npm run lint` — ESLint (flat config, `eslint-config-next` core-web-vitals + typescript)
 - `npx tsc --noEmit` — type-check without building
+- `npm test` — Vitest unit tests (`src/**/*.test.ts`, node environment, config in `vitest.config.mts`)
+- `npm run test:coverage` — the same with v8 coverage
 
-No test runner is configured yet.
+Vitest is pinned to v4: v5 needs `@types/node` 22+, and the project is on `^20`. Tests mock `@/lib/prisma` and never touch the database.
 
 ## Stack
 
