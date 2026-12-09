@@ -1,27 +1,16 @@
-# Current Feature: Add Error Boundaries
+# Current Feature
 
 ## Status
 
-In Progress
+Not Started
 
 ## Goals
 
-- `src/app/dashboard/error.tsx`: when a dashboard page section fails (a Prisma read under the `<Suspense>` boundaries in `src/app/dashboard/page.tsx`), only the page area shows an error fallback; the sidebar and top bar stay rendered
-- `src/app/error.tsx`: catches errors thrown in `src/app/dashboard/layout.tsx` and its sidebar (`AppSidebar.tsx` DB reads), which `dashboard/error.tsx` does not wrap
-- Both fallbacks show a short user-friendly message and a "Try again" button that calls `retry()`
-- No change on the happy path: `/dashboard` renders exactly as before when every read succeeds
-- `npm run build` and `npm run lint` pass
-- Review fix: both `error.tsx` files type their props with a named interface, not an inline object type (coding standards: interfaces for all props)
-- Review fix: the Notes give the `error` prop type as `unknown`, matching the Next 16 docs and the code
+<!-- Bullet points of what success looks like -->
 
 ## Notes
 
-- From the code-scanner audit (2026-12-09), Medium finding "No error boundary". Today there is no `error.tsx` anywhere in `src/app/`, so one failed DB read replaces the whole page with the default error page. Known triggers: missing demo user (`src/lib/db/users.ts:15` throws), Neon cold-start `P1001` (see `context/lessons.md`).
-- Next 16 API (`node_modules/next/dist/docs/app/api-reference/file-conventions/error.md`): error files must be `'use client'`; props are `{ error: unknown, retry: () => void }`. Server Component errors arrive as `Error` instances; narrow with `instanceof Error` before reading `digest`. Prefer `retry()` (re-fetches and re-renders) over `reset()`.
-- `error.js` wraps `page.js` and nested layouts in its segment but **not** the `layout.js` of the same segment; that is why the root-level `src/app/error.tsx` is needed for sidebar failures.
-- In production, server error messages are masked; show a generic message, and optionally the `error.digest` for matching server logs. Never render `error.message` raw.
-- `global-error.tsx` (root layout failures) is out of scope.
-- New files only. Style with Tailwind + shadcn `Button`, dark-first; no inline styles.
+<!-- Additional context, constraints, or details from the spec -->
 
  ## History
  <!-- Keep this updated. Earliest to latest -->
@@ -42,3 +31,4 @@ In Progress
  - **2026-12-08 — Cleanup context drift and housekeeping** (Completed): from `/cleanup run`. `CLAUDE.md` now describes `globals.css` as it is (imports, `dark` variant, `@theme` type colors, shadcn tokens, `@layer base`) and notes that `@theme inline` maps Geist to `font-sans` / `font-mono`; `project-overview.md` uses `prisma7.config.ts`, the real `src/app/dashboard/` route and `context/Screenshots/` paths. Committed the skill swap (`/feature`, `/cleanup`, `/list-components` replace `/load-feature`, `/implement-feature`, `/ship-feature`), `.claude/settings.json` (empty attribution), the add-pro-badge spec and the `next dev` block in `AGENTS.md`. Commit `f9b54da`, merged to `main`.
  - **2026-12-09 — Add code-scanner subagent** (Completed): new project subagent `.claude/agents/code-scanner.md`, read-only (`Read`, `Grep`, `Glob`). It audits the codebase for security, performance, code quality and files or components worth splitting, and reports findings by severity with file, line and suggested fix. It does not report unimplemented features (such as auth) and knows `.env*` is gitignored. Commit `d1e109a`, merged to `main`.
  - **2026-12-09 — Rewrite code-scanner subagent** (Completed): `.claude/agents/code-scanner.md` now runs on `model: opus`, lists in-scope (`src/`, `prisma/`, `scripts/`, root config) and out-of-scope paths (generated client, shadcn `ui/`, docs), decides per feature whether it is built before reporting it (auth only once `src/auth.ts` or `src/proxy.ts` exists), follows a five-step load, inventory, read, verify and report process, and returns a fixed markdown report with severity definitions, evidence, fix risk, "Needs a human look", "Checked and clean" and "Not reported (by design)" sections. Commit `740268b`, merged to `main`.
+ - **2026-12-09 — Add error boundaries** (Completed): from the code-scanner audit. `src/app/dashboard/error.tsx` catches dashboard page failures so the sidebar and top bar stay rendered; `src/app/error.tsx` catches failures in the dashboard layout (sidebar), which its own segment's `error.tsx` does not wrap. Both render the shared `src/components/shared/ErrorFallback.tsx`: generic message, `error.digest` when present (never `error.message`), and a "Try again" button that calls Next 16's `retry()`. Props are typed `error: unknown` per the Next 16 docs. Verified in the browser by throwing in `getPinnedItems` (page) and `getSystemItemTypes` (sidebar). Commit `a87efb4`, merged to `main`.
