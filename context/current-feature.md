@@ -1,16 +1,25 @@
-# Current Feature
+# Current Feature: Fix context drift (env paths, .env.example, roadmap)
 
 ## Status
 
-Not Started
+Complete
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- `context/lessons.md`: the "Local `npm run build` fails with `DATABASE_URL is not set`" lesson (around lines 82–87) and the dev-server lesson (line 95) no longer tell you to load `src/.env`. The env files now live at the project root (`.env`, `.env.production`), where Next.js and `dotenv/config` load them on their own. Keep the original failure as history and add a dated note saying the files moved and the workaround is no longer needed.
+- `.claude/agents/code-scanner.md:31` says the real env files are `.env` and `.env.production` at the project root, not `src/.env` and `src/.env.production`.
+- `.env.example` lists `AUTH_SECRET`, `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET` with empty placeholders next to `DATABASE_URL` and `DIRECT_URL`, matching what `src/auth.ts` / `src/auth.config.ts` read.
+- `context/project-overview.md`:
+  - Roadmap: steps 1–5 checked (Next.js setup, Neon + Prisma, initial migration, seed, Auth.js GitHub + Credentials + JWT + `proxy.ts`). Step 6 (email verification / password reset) stays unchecked. Step 7 (app shell) stays unchecked because the item drawer does not exist yet.
+  - Open Decision #1 (Auth.js vs Better Auth) marked as decided: Auth.js v5 (`next-auth@5.0.0-beta.32`), shipped in auth phases 1 and 2.
+  - Footer "Last updated" set to December 2026.
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- From `/cleanup` items 6a–6d. Items 5a–5d, 6e and 7 are out of scope.
+- Docs and config only: no `src/` code changes, no migration, no database access.
+- Never copy real values into `.env.example`; placeholders stay `""`.
+- Out of scope, but worth knowing: with `.env.production` at the root, `next build` loads it over `.env`, so a local `npm run build` reads the production values. Check this before the next local build against a database.
 
  ## History
  <!-- Keep this updated. Earliest to latest -->

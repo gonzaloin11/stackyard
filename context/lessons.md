@@ -85,6 +85,7 @@ _2026-12-08_
 - **Cause:** the env files live in `src/` (`src/.env`, `src/.env.production`). Next.js and `dotenv/config` load `.env` files from the project root only.
 - **Fix:** loaded the file into the shell first: `set -a && . ./src/.env && set +a && npm run build` (Git Bash).
 - **Rule:** load `src/.env` into the shell before any local build, seed or Prisma command that needs the database.
+- **Update (2026-12-09):** the env files moved to the project root (`.env`, `.env.production`), where Next.js and `dotenv/config` load them on their own. The `set -a && . ./src/.env && set +a` workaround is no longer needed; run `npm run build`, `npx prisma db seed` and other Prisma commands directly. Keep env files at the root.
 
 ### Old dev server returns `Internal Server Error` after a dependency update
 
@@ -92,7 +93,7 @@ _2026-12-08_
 
 - **Symptom:** `npm run dev` exited with `Another next dev server is already running` (port 3000, PID 4072), and that server answered `/dashboard` with `Internal Server Error`. Its log (`.next/dev/logs/next-development.log`) showed `Incompatible React versions: ... react: 19.3.0 / react-dom: 19.3.1` and `Cannot find module '...\node_modules\@tailwindcss\turbopack\dist\index.js'`. `npm run build` passed.
 - **Cause:** the dev server was started before the dependency update. `npm install` replaced `node_modules` under it, so it kept old modules in memory and could no longer resolve the new ones.
-- **Fix:** stopped it with `taskkill /PID 4072 /F`, then started a fresh dev server (`set -a && . ./src/.env && set +a && npm run dev`).
+- **Fix:** stopped it with `taskkill /PID 4072 /F`, then started a fresh dev server (`set -a && . ./src/.env && set +a && npm run dev`). Since 2026-12-09 the env files live at the project root, so plain `npm run dev` is enough.
 - **Rule:** restart `npm run dev` after any `npm install` or dependency update. If the dev server errors while `npm run build` passes, read `.next/dev/logs/next-development.log` before you debug the code.
 
 ## Dependencies

@@ -28,7 +28,7 @@ Out of scope:
 
 ## Two facts this project gets misreported on
 
-**Env files are gitignored.** `.gitignore` has `.env*` with `!.env.example`. The real env files live in `src/.env` and `src/.env.production`, and the pattern covers them. Read `.gitignore` yourself at the start. A secret is exposed only when a literal value sits in a tracked source file; `process.env.X` is the correct pattern, and `.env.example` holds empty placeholders.
+**Env files are gitignored.** `.gitignore` has `.env*` with `!.env.example`. The real env files live at the project root as `.env` and `.env.production`, and the pattern covers them. Read `.gitignore` yourself at the start. A secret is exposed only when a literal value sits in a tracked source file; `process.env.X` is the correct pattern, and `.env.example` holds empty placeholders.
 
 **Unbuilt features are not findings.** The roadmap in `context/project-overview.md` lists what DevStash will have; most of it is not built yet. A feature is implemented only when its code exists. Decide per feature by looking:
 
