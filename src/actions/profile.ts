@@ -7,6 +7,7 @@ import {
   type ChangePasswordResult,
   type DeleteAccountResult,
 } from "@/lib/account";
+import { checkRateLimit, rateLimitMessage } from "@/lib/rate-limit";
 import { changePasswordSchema, deleteAccountSchema } from "@/lib/validations/auth";
 
 export interface ChangePasswordState {
@@ -56,6 +57,9 @@ export async function changePassword(formData: FormData): Promise<ChangePassword
     return { success: false, data: null, error: parsed.error.issues[0]?.message ?? "Invalid password" };
   }
 
+  const limit = await checkRateLimit("changePassword", userId);
+  if (!limit.success) return { success: false, data: null, error: rateLimitMessage(limit.reset) };
+
   let result: ChangePasswordResult;
   try {
     result = await changeUserPassword(userId, parsed.data.currentPassword, parsed.data.password);
@@ -82,6 +86,9 @@ export async function deleteAccount(formData: FormData): Promise<DeleteAccountSt
   if (!parsed.success) {
     return { success: false, data: null, error: parsed.error.issues[0]?.message ?? "Confirm to delete" };
   }
+
+  const limit = await checkRateLimit("deleteAccount", userId);
+  if (!limit.success) return { success: false, data: null, error: rateLimitMessage(limit.reset) };
 
   try {
     const result = await deleteUserAccount(userId, parsed.data);

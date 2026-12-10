@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   create: vi.fn(),
   hash: vi.fn(),
   sendVerificationLink: vi.fn(),
+  checkRateLimit: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -13,6 +14,10 @@ vi.mock("@/lib/prisma", () => ({
 }));
 vi.mock("bcryptjs", () => ({ default: { hash: mocks.hash } }));
 vi.mock("@/lib/email-verification", () => ({ sendVerificationLink: mocks.sendVerificationLink }));
+vi.mock("@/lib/rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/rate-limit")>()),
+  checkRateLimit: mocks.checkRateLimit,
+}));
 
 import { POST } from "@/app/api/auth/register/route";
 
@@ -26,7 +31,7 @@ const validBody = {
 function request(body: unknown) {
   return new Request("http://localhost/api/auth/register", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "x-forwarded-for": "203.0.113.7, 10.0.0.1" },
     body: typeof body === "string" ? body : JSON.stringify(body),
   });
 }
@@ -38,6 +43,7 @@ describe("POST /api/auth/register", () => {
     mocks.hash.mockResolvedValue("$2b$12$hash");
     mocks.create.mockResolvedValue({ id: "user_1", name: "Test", email: "test@test.com" });
     mocks.sendVerificationLink.mockResolvedValue(true);
+    mocks.checkRateLimit.mockResolvedValue({ success: true, remaining: 2, reset: 0 });
   });
 
   afterEach(() => {
@@ -60,6 +66,28 @@ describe("POST /api/auth/register", () => {
         data: { name: "Test", email: "test@test.com", password: "$2b$12$hash" },
       }),
     );
+  });
+
+  it("limits registrations by the client IP", async () => {
+    await POST(request(validBody));
+
+    expect(mocks.checkRateLimit).toHaveBeenCalledWith("register", "203.0.113.7");
+  });
+
+  it("returns 429 with Retry-After and creates nothing when over the limit", async () => {
+    mocks.checkRateLimit.mockResolvedValue({ success: false, remaining: 0, reset: Date.now() + 30 * 60_000 });
+
+    const response = await POST(request(validBody));
+
+    expect(response.status).toBe(429);
+    expect(Number(response.headers.get("Retry-After"))).toBeGreaterThan(29 * 60);
+    expect(await response.json()).toEqual({
+      success: false,
+      data: null,
+      error: "Too many attempts. Please try again in 30 minutes.",
+    });
+    expect(mocks.findUnique).not.toHaveBeenCalled();
+    expect(mocks.create).not.toHaveBeenCalled();
   });
 
   it("still returns 201 when the verification email fails, so the user can ask for a new one", async () => {

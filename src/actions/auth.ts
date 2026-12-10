@@ -10,6 +10,7 @@ import { EMAIL_NOT_VERIFIED_CODE } from "@/lib/credentials";
 import { resendVerificationLink } from "@/lib/email-verification";
 import { isEmailVerificationEnabled } from "@/lib/flags";
 import { resetPasswordWithToken, sendPasswordResetLink, type ResetPasswordResult } from "@/lib/password-reset";
+import { checkRateLimit, getClientIp, rateLimitMessage } from "@/lib/rate-limit";
 import { emailSchema, resetPasswordSchema, signInSchema } from "@/lib/validations/auth";
 
 export interface SignInState {
@@ -55,6 +56,9 @@ export async function signInWithCredentials(
   });
   if (!parsed.success) return failure(INVALID_CREDENTIALS);
 
+  const limit = await checkRateLimit("signIn", await getClientIp(), parsed.data.email);
+  if (!limit.success) return failure(rateLimitMessage(limit.reset));
+
   try {
     // Throws Next's redirect on success, so nothing after this line runs
     await signIn("credentials", {
@@ -93,6 +97,9 @@ export async function resendVerificationEmail(
   const parsed = emailSchema.safeParse(formData.get("email"));
   if (!parsed.success) return { success: false, data: null, error: "Enter a valid email address" };
 
+  const limit = await checkRateLimit("resendVerification", await getClientIp(), parsed.data);
+  if (!limit.success) return { success: false, data: null, error: rateLimitMessage(limit.reset) };
+
   try {
     await resendVerificationLink(parsed.data);
   } catch (error) {
@@ -110,6 +117,10 @@ export async function requestPasswordReset(
 ): Promise<ForgotPasswordState> {
   const email = emailSchema.safeParse(formData.get("email"));
   if (!email.success) return { success: false, data: null, error: "Enter a valid email address" };
+
+  // By IP only, so a blocked answer says nothing about the email
+  const limit = await checkRateLimit("forgotPassword", await getClientIp());
+  if (!limit.success) return { success: false, data: null, error: rateLimitMessage(limit.reset) };
 
   after(async () => {
     try {
@@ -132,6 +143,9 @@ export async function resetPassword(
   if (!parsed.success) {
     return { success: false, data: null, error: parsed.error.issues[0]?.message ?? "Invalid password" };
   }
+
+  const limit = await checkRateLimit("resetPassword", await getClientIp());
+  if (!limit.success) return { success: false, data: null, error: rateLimitMessage(limit.reset) };
 
   let result: ResetPasswordResult;
   try {
