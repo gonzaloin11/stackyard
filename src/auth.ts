@@ -5,6 +5,7 @@ import authConfig, { CREDENTIALS_FIELDS } from "@/auth.config";
 import { withLowercaseEmail } from "@/lib/auth-adapter";
 import { authorizeCredentials } from "@/lib/credentials";
 import { prisma } from "@/lib/prisma";
+import { keepTokenIfUserExists } from "@/lib/session-user";
 
 const credentials = Credentials({
   credentials: CREDENTIALS_FIELDS,
@@ -22,4 +23,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   session: { strategy: "jwt" },
   ...authConfig,
   providers,
+  callbacks: {
+    ...authConfig.callbacks,
+    // Not in auth.config.ts: the proxy runs that config without a database.
+    // On sign-in `user` was just loaded or created, so only later reads are checked.
+    jwt: ({ token, user }) => (user ? token : keepTokenIfUserExists(token)),
+  },
 });

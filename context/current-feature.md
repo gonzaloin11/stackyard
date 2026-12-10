@@ -1,16 +1,28 @@
-# Current Feature
+# Current Feature: Fix stale JWT session
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- A session whose user no longer exists in `users` is treated as signed out: `auth()` returns `null`.
+- A `jwt` callback in `src/auth.ts` (Node runtime, has Prisma) looks up `token.sub` and returns `null` when the user is gone; it merges with the `session` callback from `src/auth.config.ts` instead of replacing it.
+- The check runs at most once every N minutes per token (a `checkedAt` claim), not on every `auth()` call; a database error does not sign the user out (fails open, logged).
+- `/dashboard` redirects to `/sign-in` when `auth()` returns `null`, since the edge proxy (`src/proxy.ts`, no database) still lets a stale cookie through. `/profile` already does (`ProfileContent.tsx`).
+- The sidebar shows no user for a stale session (`SidebarUser.tsx` already returns `null` without one).
+- Unit tests for the callback: user exists, user deleted, check skipped inside the interval, database error.
+- Verified on development: sign in with GitHub, delete the user with a script, reload `/dashboard`, land on `/sign-in`.
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- Found while debugging GitHub sign-in (2026-12-10): after deleting `gonzalo.insua11@gmail.com` from the development branch, the browser stayed signed in. JWT sessions (`session: { strategy: "jwt" }`) are self-contained; nothing compared `token.sub` to the database, and the sidebar reads name and email straight from the token.
+- The dashboard's data still comes from the demo user (`getCurrentUserId` in `src/lib/db/users.ts`), which is why it rendered for a user that doesn't exist. Scoping the dashboard to the session user is out of scope here.
+- Keep `src/auth.config.ts` edge-safe: no Prisma import there; the database check lives only in `src/auth.ts`.
+- Confirm against the installed `next-auth@5.0.0-beta.32` that returning `null` from `jwt` invalidates the session (and clears the cookie in route handlers), and when `jwt` runs for `auth()` in server components.
+- Same gap as the open item from forgot password ("JWT sessions are not revoked on reset"); revoking sessions on password change or reset is out of scope unless it falls out of the same check.
+- Branch: `fix/stale-jwt-session`.
+- Decided at start: no `checkedAt` throttle. In server components `auth()` runs the `jwt` callback but throws away the cookies it would set (`next-auth/lib/index.js`), so a refreshed `checkedAt` would never be saved and the check would run on every request after the first N minutes anyway. Instead `userExists` in `src/lib/session-user.ts` is wrapped in React `cache()`: one primary-key lookup per server render, shared by `SidebarUser`, `RequireSession` and `ProfileContent`. Confirmed in `@auth/core@0.41.3` (`lib/actions/session.js`): a `null` from `jwt` gives a `null` session and clears the cookie where cookies can be written.
 
  ## History
  <!-- Keep this updated. Earliest to latest -->
