@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { FolderOpen } from "lucide-react";
+import { RequireSession } from "@/components/auth/RequireSession";
 import { CardGridSkeleton } from "@/components/dashboard/CardGridSkeleton";
 import { DashboardItems } from "@/components/dashboard/DashboardItems";
 import { DashboardSection } from "@/components/dashboard/DashboardSection";
@@ -10,6 +11,10 @@ export default function DashboardPage() {
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-8">
       <h1 className="sr-only">Dashboard</h1>
+
+      <Suspense fallback={null}>
+        <RequireSession callbackUrl="/dashboard" />
+      </Suspense>
 
       {/* Database reads stream in at request time; the rest ships in the static shell */}
       <Suspense
