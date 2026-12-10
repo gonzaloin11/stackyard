@@ -45,6 +45,20 @@ export const changePasswordSchema = z
     path: ["password"],
   });
 
+// The server picks which field it checks from the stored account: the current password for
+// credentials accounts, the typed account email for GitHub-only ones
+export const deleteAccountSchema = z
+  .object({
+    password: z.string().max(PASSWORD_MAX).optional(),
+    // Not format-checked: anything that isn't the account email is simply a mismatch
+    email: z.string().trim().toLowerCase().max(254).optional(),
+  })
+  .refine((data) => Boolean(data.password || data.email), {
+    message: "Enter your password or email to confirm",
+  });
+
+export type DeleteAccountConfirmation = z.infer<typeof deleteAccountSchema>;
+
 export const resetPasswordSchema = z
   .object({
     password: passwordSchema,

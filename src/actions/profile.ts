@@ -1,8 +1,13 @@
 "use server";
 
 import { auth, signOut } from "@/auth";
-import { changeUserPassword, deleteUserAccount, type ChangePasswordResult } from "@/lib/account";
-import { changePasswordSchema } from "@/lib/validations/auth";
+import {
+  changeUserPassword,
+  deleteUserAccount,
+  type ChangePasswordResult,
+  type DeleteAccountResult,
+} from "@/lib/account";
+import { changePasswordSchema, deleteAccountSchema } from "@/lib/validations/auth";
 
 export interface ChangePasswordState {
   success: boolean;
@@ -24,6 +29,12 @@ const DEMO_LOCKED = "The demo account is shared, so it can't be changed or delet
 const CHANGE_PASSWORD_ERRORS: Record<Exclude<ChangePasswordResult, "changed" | "not-found">, string> = {
   "wrong-password": "Current password is incorrect",
   "no-password": "This account signs in with GitHub and has no password to change.",
+  demo: DEMO_LOCKED,
+};
+
+const DELETE_ACCOUNT_ERRORS: Record<Exclude<DeleteAccountResult, "deleted" | "not-found">, string> = {
+  "wrong-password": "Password is incorrect",
+  "wrong-email": "That isn't your account email",
   demo: DEMO_LOCKED,
 };
 
@@ -59,13 +70,24 @@ export async function changePassword(formData: FormData): Promise<ChangePassword
   return { success: true, data: null, error: null };
 }
 
-export async function deleteAccount(): Promise<DeleteAccountState> {
+export async function deleteAccount(formData: FormData): Promise<DeleteAccountState> {
   const userId = await currentUserId();
   if (!userId) return { success: false, data: null, error: SIGNED_OUT };
 
+  // FormData.get returns null for a missing field; the schema treats absent as undefined
+  const parsed = deleteAccountSchema.safeParse({
+    password: formData.get("password") ?? undefined,
+    email: formData.get("email") ?? undefined,
+  });
+  if (!parsed.success) {
+    return { success: false, data: null, error: parsed.error.issues[0]?.message ?? "Confirm to delete" };
+  }
+
   try {
-    const result = await deleteUserAccount(userId);
-    if (result === "demo") return { success: false, data: null, error: DEMO_LOCKED };
+    const result = await deleteUserAccount(userId, parsed.data);
+    if (result !== "deleted" && result !== "not-found") {
+      return { success: false, data: null, error: DELETE_ACCOUNT_ERRORS[result] };
+    }
   } catch (error) {
     console.error("Deleting the account failed", error);
     return { success: false, data: null, error: "Couldn't delete your account. Try again." };

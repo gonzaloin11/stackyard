@@ -63,7 +63,11 @@ export async function ProfileContent() {
               </CardDescription>
             </CardHeader>
             <CardContent className="grid">
-              <DeleteAccountDialog items={itemStats.items} collections={collectionStats.collections} />
+              <DeleteAccountDialog
+                items={itemStats.items}
+                collections={collectionStats.collections}
+                hasPassword={user.hasPassword}
+              />
             </CardContent>
           </Card>
         </>

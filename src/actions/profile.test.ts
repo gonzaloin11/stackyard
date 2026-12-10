@@ -88,21 +88,32 @@ describe("profile actions", () => {
   });
 
   describe("deleteAccount", () => {
+    const PASSWORD_FORM = { password: "mypassword" };
+
     it("deletes the signed-in user, then signs out to the sign-in page", async () => {
       const redirect = new Error("NEXT_REDIRECT");
       mocks.deleteUserAccount.mockResolvedValue("deleted");
       mocks.signOut.mockRejectedValue(redirect);
 
-      await expect(deleteAccount()).rejects.toBe(redirect);
-      expect(mocks.deleteUserAccount).toHaveBeenCalledWith("user_1");
+      await expect(deleteAccount(form(PASSWORD_FORM))).rejects.toBe(redirect);
+      expect(mocks.deleteUserAccount).toHaveBeenCalledWith("user_1", { password: "mypassword" });
       expect(mocks.signOut).toHaveBeenCalledWith({ redirectTo: "/sign-in?deleted=1" });
+    });
+
+    it("passes a typed email trimmed and lowercased", async () => {
+      mocks.deleteUserAccount.mockResolvedValue("deleted");
+      mocks.signOut.mockResolvedValue(undefined);
+
+      await deleteAccount(form({ email: "  Test@Test.COM " }));
+
+      expect(mocks.deleteUserAccount).toHaveBeenCalledWith("user_1", { email: "test@test.com" });
     });
 
     it("signs out a stale session whose user is already gone", async () => {
       mocks.deleteUserAccount.mockResolvedValue("not-found");
       mocks.signOut.mockResolvedValue(undefined);
 
-      await deleteAccount();
+      await deleteAccount(form(PASSWORD_FORM));
 
       expect(mocks.signOut).toHaveBeenCalledWith({ redirectTo: "/sign-in?deleted=1" });
     });
@@ -110,25 +121,34 @@ describe("profile actions", () => {
     it("refuses without a session", async () => {
       mocks.auth.mockResolvedValue(null);
 
-      const result = await deleteAccount();
+      const result = await deleteAccount(form(PASSWORD_FORM));
 
       expect(result.error).toBe("Your session has ended. Sign in again.");
       expect(mocks.deleteUserAccount).not.toHaveBeenCalled();
     });
 
-    it("keeps the demo account and stays signed in", async () => {
-      mocks.deleteUserAccount.mockResolvedValue("demo");
+    it("refuses an empty confirmation on the server", async () => {
+      const result = await deleteAccount(form({ password: "", email: "  " }));
 
-      const result = await deleteAccount();
+      expect(result).toEqual({ success: false, data: null, error: "Enter your password or email to confirm" });
+      expect(mocks.deleteUserAccount).not.toHaveBeenCalled();
+    });
 
-      expect(result.error).toBe("The demo account is shared, so it can't be changed or deleted.");
+    it.each([
+      ["wrong-password", "Password is incorrect"],
+      ["wrong-email", "That isn't your account email"],
+      ["demo", "The demo account is shared, so it can't be changed or deleted."],
+    ])("maps %s to a message and stays signed in", async (status, message) => {
+      mocks.deleteUserAccount.mockResolvedValue(status);
+
+      expect(await deleteAccount(form(PASSWORD_FORM))).toEqual({ success: false, data: null, error: message });
       expect(mocks.signOut).not.toHaveBeenCalled();
     });
 
     it("answers with a generic error and stays signed in when deletion throws", async () => {
       mocks.deleteUserAccount.mockRejectedValue(new Error("db down"));
 
-      const result = await deleteAccount();
+      const result = await deleteAccount(form(PASSWORD_FORM));
 
       expect(result.error).toBe("Couldn't delete your account. Try again.");
       expect(mocks.signOut).not.toHaveBeenCalled();

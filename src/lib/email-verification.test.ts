@@ -28,6 +28,7 @@ vi.mock("@/lib/email", () => ({ sendVerificationEmail: mocks.sendVerificationEma
 
 import {
   createVerificationToken,
+  issueResendVerificationToken,
   resendVerificationLink,
   sendVerificationLink,
   verifyEmailToken,
@@ -44,7 +45,13 @@ describe("email verification", () => {
     vi.clearAllMocks();
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
-    mocks.transaction.mockResolvedValue([]);
+    // An interactive transaction gets the same mocked client; an array one runs its operations
+    mocks.transaction.mockImplementation((arg: unknown) =>
+      typeof arg === "function"
+        ? arg({ verificationToken: { findFirst: mocks.tokenFindFirst, deleteMany: mocks.tokenDeleteMany, create: mocks.tokenCreate } })
+        : Promise.all(arg as unknown[]),
+    );
+    mocks.tokenCreate.mockResolvedValue({});
     mocks.tokenDeleteMany.mockResolvedValue({ count: 1 });
     mocks.userUpdateMany.mockResolvedValue({ count: 1 });
   });
@@ -153,6 +160,53 @@ describe("email verification", () => {
       expect(consoleError).toHaveBeenCalled();
       consoleError.mockRestore();
     });
+
+    it("returns false and logs when the token can't be stored", async () => {
+      const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      mocks.transaction.mockRejectedValue(new Error("db down"));
+
+      expect(await sendVerificationLink("test@test.com")).toBe(false);
+      expect(mocks.sendVerificationEmail).not.toHaveBeenCalled();
+      expect(consoleError).toHaveBeenCalled();
+      consoleError.mockRestore();
+    });
+
+    it("ignores the resend cooldown, so registration always gets its first link", async () => {
+      await sendVerificationLink("test@test.com");
+
+      expect(mocks.tokenFindFirst).not.toHaveBeenCalled();
+      expect(mocks.sendVerificationEmail).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe("issueResendVerificationToken", () => {
+    it("checks the cooldown, replaces earlier tokens and stores a hash in one serializable transaction", async () => {
+      mocks.tokenFindFirst.mockResolvedValue(null);
+
+      const token = await issueResendVerificationToken("test@test.com");
+
+      expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+      expect(mocks.transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "Serializable" });
+      expect(mocks.tokenFindFirst).toHaveBeenCalledWith({
+        where: { identifier: IDENTIFIER },
+        select: { expires: true },
+        orderBy: { expires: "desc" },
+      });
+      expect(mocks.tokenDeleteMany).toHaveBeenCalledWith({ where: { identifier: IDENTIFIER } });
+      expect(mocks.tokenCreate.mock.calls[0][0].data).toEqual({
+        identifier: IDENTIFIER,
+        token: createHash("sha256").update(token!).digest("hex"),
+        expires: new Date(NOW.getTime() + DAY_MS),
+      });
+    });
+
+    it("returns null without writing within a minute of the last link", async () => {
+      mocks.tokenFindFirst.mockResolvedValue({ expires: new Date(NOW.getTime() + DAY_MS - 30_000) });
+
+      expect(await issueResendVerificationToken("test@test.com")).toBeNull();
+      expect(mocks.tokenDeleteMany).not.toHaveBeenCalled();
+      expect(mocks.tokenCreate).not.toHaveBeenCalled();
+    });
   });
 
   describe("resendVerificationLink", () => {
@@ -162,7 +216,30 @@ describe("email verification", () => {
 
       await resendVerificationLink("test@test.com");
 
-      expect(mocks.sendVerificationEmail).toHaveBeenCalledOnce();
+      expect(mocks.transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "Serializable" });
+      const [to, url] = mocks.sendVerificationEmail.mock.calls[0];
+      expect(to).toBe("test@test.com");
+      expect(url).toMatch(/^http:\/\/localhost:3000\/api\/auth\/verify-email\?token=[A-Za-z0-9_-]{43}$/);
+    });
+
+    it("sends nothing and throws when Postgres aborts a racing transaction", async () => {
+      const conflict = new Error("Transaction failed due to a write conflict or a deadlock");
+      mocks.userFindUnique.mockResolvedValue({ password: "hash", emailVerified: null });
+      mocks.transaction.mockRejectedValue(conflict);
+
+      await expect(resendVerificationLink("test@test.com")).rejects.toBe(conflict);
+      expect(mocks.sendVerificationEmail).not.toHaveBeenCalled();
+    });
+
+    it("logs a failed send without throwing", async () => {
+      const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      mocks.userFindUnique.mockResolvedValue({ password: "hash", emailVerified: null });
+      mocks.tokenFindFirst.mockResolvedValue(null);
+      mocks.sendVerificationEmail.mockRejectedValue(new Error("Resend down"));
+
+      await expect(resendVerificationLink("test@test.com")).resolves.toBeUndefined();
+      expect(consoleError).toHaveBeenCalled();
+      consoleError.mockRestore();
     });
 
     it("sends again once the cooldown has passed", async () => {

@@ -84,6 +84,15 @@ _2026-12-09_
 - **Fix:** `issuePasswordResetToken` in `src/lib/password-reset.ts` runs the read, delete and create in one interactive `prisma.$transaction(..., { isolationLevel: "Serializable" })`. Postgres aborts one of two racing transactions ("Transaction failed due to a write conflict or a deadlock"), which the caller logs. A successful reset also deletes every `reset-password:` row for the email. Re-run left 1 row.
 - **Rule:** a "check, then insert" guard (cooldowns, limits, uniqueness not backed by a constraint) needs a constraint or a `Serializable` transaction. Re-check such guards whenever work moves off the request path (`after()`, queues), since the UI no longer serializes it.
 
+### A race test against Neon passes on the buggy code
+
+_2026-12-10_
+
+- **Symptom:** a script firing 8 parallel `resendVerificationLink` calls on the development branch reported `1 token row(s), 1 send(s), 0 aborted` for the new `Serializable` code and also for the old unguarded code, which should have sent 8.
+- **Cause:** the script's first queries opened the `pg` pool against a cold Neon compute. While connections were being opened, the 8 calls effectively ran one after another, so no two of them overlapped between the cooldown read and the insert.
+- **Fix:** opened 8 connections first (8 parallel `prisma.$transaction(async (tx) => { await tx.user.count(); await sleep(300) })`), then fired the calls. Old code: `8 token row(s), 8 send(s)`; new code: `1 token row(s), 1 send(s), 7 aborted`.
+- **Rule:** before trusting a concurrency check, run it against the old code and see it fail. Against Neon, open the pool's connections before firing the parallel calls.
+
 ## Local environment
 
 ### Local `npm run build` fails with `DATABASE_URL is not set`
