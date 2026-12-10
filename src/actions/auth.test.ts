@@ -9,6 +9,8 @@ const {
   resetPasswordWithToken,
   redirectMock,
   afterMock,
+  checkRateLimit,
+  getClientIp,
 } =
   vi.hoisted(() => ({
     signInMock: vi.fn(),
@@ -18,6 +20,8 @@ const {
     resetPasswordWithToken: vi.fn(),
     redirectMock: vi.fn(),
     afterMock: vi.fn(),
+    checkRateLimit: vi.fn(),
+    getClientIp: vi.fn(),
   }));
 
 vi.mock("@/auth", () => ({ signIn: signInMock, signOut: signOutMock }));
@@ -28,6 +32,11 @@ vi.mock("next/navigation", () => ({ redirect: redirectMock }));
 vi.mock("next/server", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/server")>()),
   after: afterMock,
+}));
+vi.mock("@/lib/rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/rate-limit")>()),
+  checkRateLimit,
+  getClientIp,
 }));
 
 import {
@@ -41,6 +50,18 @@ import {
 import { EmailNotVerified } from "@/lib/credentials";
 
 const INITIAL_STATE = { success: false, data: null, error: null };
+const IP = "203.0.113.7";
+const RESET_IN_10_MIN = () => Date.now() + 10 * 60_000;
+const RATE_LIMITED_IN_10_MIN = "Too many attempts. Please try again in 10 minutes.";
+
+beforeEach(() => {
+  getClientIp.mockReset().mockResolvedValue(IP);
+  checkRateLimit.mockReset().mockResolvedValue({ success: true, remaining: 1, reset: 0 });
+});
+
+function blockNextCheck() {
+  checkRateLimit.mockResolvedValueOnce({ success: false, remaining: 0, reset: RESET_IN_10_MIN() });
+}
 
 function form(fields: Record<string, string>): FormData {
   const formData = new FormData();
@@ -85,6 +106,24 @@ describe("signInWithCredentials", () => {
     const result = await signInWithCredentials(INITIAL_STATE, form({ email: "not-an-email", password: "" }));
 
     expect(result).toEqual({ success: false, data: null, error: "Invalid email or password" });
+    expect(signInMock).not.toHaveBeenCalled();
+    expect(checkRateLimit).not.toHaveBeenCalled();
+  });
+
+  it("limits attempts by IP and normalized email", async () => {
+    signInMock.mockRejectedValue(new CredentialsSignin());
+
+    await signInWithCredentials(INITIAL_STATE, form({ email: " A@B.co ", password: "x" }));
+
+    expect(checkRateLimit).toHaveBeenCalledWith("signIn", IP, "a@b.co");
+  });
+
+  it("returns the rate-limit message without checking the password when over the limit", async () => {
+    blockNextCheck();
+
+    const result = await signInWithCredentials(INITIAL_STATE, form({ email: "a@b.co", password: "x" }));
+
+    expect(result).toEqual({ success: false, data: null, error: RATE_LIMITED_IN_10_MIN });
     expect(signInMock).not.toHaveBeenCalled();
   });
 
@@ -155,6 +194,16 @@ describe("resendVerificationEmail", () => {
 
     expect(resendVerificationLink).toHaveBeenCalledWith("test@test.com");
     expect(result).toEqual({ success: true, data: null, error: null });
+    expect(checkRateLimit).toHaveBeenCalledWith("resendVerification", IP, "test@test.com");
+  });
+
+  it("returns the rate-limit message without sending when over the limit", async () => {
+    blockNextCheck();
+
+    const result = await resendVerificationEmail(INITIAL_STATE, form({ email: "a@b.co" }));
+
+    expect(result).toEqual({ success: false, data: null, error: RATE_LIMITED_IN_10_MIN });
+    expect(resendVerificationLink).not.toHaveBeenCalled();
   });
 
   it("rejects an invalid email without looking anything up", async () => {
@@ -213,6 +262,21 @@ describe("requestPasswordReset", () => {
     expect(sendPasswordResetLink).toHaveBeenCalledWith("test@test.com");
   });
 
+  it("limits requests by IP only, so the answer doesn't depend on the email", async () => {
+    await requestPasswordReset(INITIAL_STATE, form({ email: "a@b.co" }));
+
+    expect(checkRateLimit).toHaveBeenCalledWith("forgotPassword", IP);
+  });
+
+  it("returns the rate-limit message without scheduling anything when over the limit", async () => {
+    blockNextCheck();
+
+    const result = await requestPasswordReset(INITIAL_STATE, form({ email: "a@b.co" }));
+
+    expect(result).toEqual({ success: false, data: null, error: RATE_LIMITED_IN_10_MIN });
+    expect(afterMock).not.toHaveBeenCalled();
+  });
+
   it("works whether email verification is on or off", async () => {
     vi.stubEnv("EMAIL_VERIFICATION_ENABLED", "false");
     try {
@@ -261,6 +325,16 @@ describe("resetPassword", () => {
 
     expect(resetPasswordWithToken).toHaveBeenCalledWith(TOKEN, "newpassword1");
     expect(redirectMock).toHaveBeenCalledWith("/sign-in?reset=1");
+    expect(checkRateLimit).toHaveBeenCalledWith("resetPassword", IP);
+  });
+
+  it("returns the rate-limit message without touching the token when over the limit", async () => {
+    blockNextCheck();
+
+    const result = await resetPassword(INITIAL_STATE, validForm());
+
+    expect(result).toEqual({ success: false, data: null, error: RATE_LIMITED_IN_10_MIN });
+    expect(resetPasswordWithToken).not.toHaveBeenCalled();
   });
 
   it("returns the first validation error without touching the token", async () => {

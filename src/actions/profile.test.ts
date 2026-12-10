@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   signOut: vi.fn(),
   changeUserPassword: vi.fn(),
   deleteUserAccount: vi.fn(),
+  checkRateLimit: vi.fn(),
 }));
 
 vi.mock("@/auth", () => ({ auth: mocks.auth, signOut: mocks.signOut }));
@@ -12,10 +13,15 @@ vi.mock("@/lib/account", () => ({
   changeUserPassword: mocks.changeUserPassword,
   deleteUserAccount: mocks.deleteUserAccount,
 }));
+vi.mock("@/lib/rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/rate-limit")>()),
+  checkRateLimit: mocks.checkRateLimit,
+}));
 
 import { changePassword, deleteAccount } from "@/actions/profile";
 
 const SESSION = { user: { id: "user_1" } };
+const RATE_LIMITED_IN_10_MIN = "Too many attempts. Please try again in 10 minutes.";
 const VALID_FIELDS = { currentPassword: "oldpassword", password: "newpassword", confirmPassword: "newpassword" };
 
 function form(fields: Record<string, string>): FormData {
@@ -29,7 +35,12 @@ describe("profile actions", () => {
     vi.clearAllMocks();
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     mocks.auth.mockResolvedValue(SESSION);
+    mocks.checkRateLimit.mockResolvedValue({ success: true, remaining: 1, reset: 0 });
   });
+
+  function blockNextCheck() {
+    mocks.checkRateLimit.mockResolvedValueOnce({ success: false, remaining: 0, reset: Date.now() + 10 * 60_000 });
+  }
 
   describe("changePassword", () => {
     it("changes the signed-in user's password", async () => {
@@ -39,6 +50,16 @@ describe("profile actions", () => {
 
       expect(result).toEqual({ success: true, data: null, error: null });
       expect(mocks.changeUserPassword).toHaveBeenCalledWith("user_1", "oldpassword", "newpassword");
+      expect(mocks.checkRateLimit).toHaveBeenCalledWith("changePassword", "user_1");
+    });
+
+    it("returns the rate-limit message without checking the password when over the limit", async () => {
+      blockNextCheck();
+
+      const result = await changePassword(form(VALID_FIELDS));
+
+      expect(result).toEqual({ success: false, data: null, error: RATE_LIMITED_IN_10_MIN });
+      expect(mocks.changeUserPassword).not.toHaveBeenCalled();
     });
 
     it("refuses without a session", async () => {
@@ -98,6 +119,17 @@ describe("profile actions", () => {
       await expect(deleteAccount(form(PASSWORD_FORM))).rejects.toBe(redirect);
       expect(mocks.deleteUserAccount).toHaveBeenCalledWith("user_1", { password: "mypassword" });
       expect(mocks.signOut).toHaveBeenCalledWith({ redirectTo: "/sign-in?deleted=1" });
+      expect(mocks.checkRateLimit).toHaveBeenCalledWith("deleteAccount", "user_1");
+    });
+
+    it("returns the rate-limit message without deleting when over the limit", async () => {
+      blockNextCheck();
+
+      const result = await deleteAccount(form(PASSWORD_FORM));
+
+      expect(result).toEqual({ success: false, data: null, error: RATE_LIMITED_IN_10_MIN });
+      expect(mocks.deleteUserAccount).not.toHaveBeenCalled();
+      expect(mocks.signOut).not.toHaveBeenCalled();
     });
 
     it("passes a typed email trimmed and lowercased", async () => {
