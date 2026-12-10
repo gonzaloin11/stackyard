@@ -51,13 +51,39 @@ export async function verifyEmailToken(token: unknown): Promise<VerifyEmailResul
   return updated.count > 0 ? { status: "verified", email } : INVALID;
 }
 
-// Returns false instead of throwing: a failed send must not fail the caller (e.g. registration),
-// because the user can always ask for a new link
-export async function sendVerificationLink(email: string): Promise<boolean> {
+// Like createVerificationToken, but returns null when a link was issued less than a cooldown ago.
+// Serializable, so two requests at once can't both pass the cooldown check and send two emails:
+// Postgres aborts one of them instead.
+export async function issueResendVerificationToken(email: string): Promise<string | null> {
+  const identifier = emailVerificationIdentifier(email);
+  const token = generateToken();
+
+  const isIssued = await prisma.$transaction(
+    async (tx) => {
+      const latest = await tx.verificationToken.findFirst({
+        where: { identifier },
+        select: { expires: true },
+        orderBy: { expires: "desc" },
+      });
+      // A token's creation time is its expiry minus the TTL
+      if (latest && latest.expires.getTime() - TOKEN_TTL_MS > Date.now() - RESEND_COOLDOWN_MS) return false;
+
+      await tx.verificationToken.deleteMany({ where: { identifier } });
+      await tx.verificationToken.create({
+        data: { identifier, token: hashToken(token), expires: new Date(Date.now() + TOKEN_TTL_MS) },
+      });
+      return true;
+    },
+    { isolationLevel: "Serializable" },
+  );
+  return isIssued ? token : null;
+}
+
+// Returns false instead of throwing: a failed send must not fail the caller, because the user
+// can always ask for a new link
+async function emailVerificationLink(email: string, token: string): Promise<boolean> {
   try {
-    const token = await createVerificationToken(email);
-    const url = `${getAppUrl()}/api/auth/verify-email?token=${token}`;
-    await sendVerificationEmail(email, url);
+    await sendVerificationEmail(email, `${getAppUrl()}/api/auth/verify-email?token=${token}`);
     return true;
   } catch (error) {
     console.error("Sending the verification email failed", error);
@@ -65,8 +91,19 @@ export async function sendVerificationLink(email: string): Promise<boolean> {
   }
 }
 
+// For registration's first link: no cooldown. Never throws, so a failure can't fail registration.
+export async function sendVerificationLink(email: string): Promise<boolean> {
+  try {
+    return await emailVerificationLink(email, await createVerificationToken(email));
+  } catch (error) {
+    console.error("Creating the verification token failed", error);
+    return false;
+  }
+}
+
 // For "send me a new link". Does nothing for unknown, OAuth-only or already verified
 // accounts, and at most one email per cooldown, so it can't be used to spam an address.
+// Throws when Postgres aborts a racing transaction; the caller logs it, and nothing is sent.
 export async function resendVerificationLink(email: string): Promise<void> {
   const user = await prisma.user.findUnique({
     where: { email },
@@ -74,12 +111,7 @@ export async function resendVerificationLink(email: string): Promise<void> {
   });
   if (!user?.password || user.emailVerified) return;
 
-  const latest = await prisma.verificationToken.findFirst({
-    where: { identifier: emailVerificationIdentifier(email) },
-    select: { expires: true },
-  });
-  // A token's creation time is its expiry minus the TTL
-  if (latest && latest.expires.getTime() - TOKEN_TTL_MS > Date.now() - RESEND_COOLDOWN_MS) return;
-
-  await sendVerificationLink(email);
+  const token = await issueResendVerificationToken(email);
+  if (!token) return;
+  await emailVerificationLink(email, token);
 }

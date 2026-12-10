@@ -4,10 +4,11 @@ import { emailVerificationIdentifier } from "@/lib/email-verification";
 import { hashPassword } from "@/lib/password";
 import { passwordResetIdentifier } from "@/lib/password-reset";
 import { prisma } from "@/lib/prisma";
+import type { DeleteAccountConfirmation } from "@/lib/validations/auth";
 
 // "demo": the seeded demo account is a shared public login, so nobody may lock others out of it
 export type ChangePasswordResult = "changed" | "wrong-password" | "no-password" | "demo" | "not-found";
-export type DeleteAccountResult = "deleted" | "demo" | "not-found";
+export type DeleteAccountResult = "deleted" | "wrong-password" | "wrong-email" | "demo" | "not-found";
 
 export async function changeUserPassword(
   userId: string,
@@ -31,10 +32,22 @@ export async function changeUserPassword(
   return "changed";
 }
 
-export async function deleteUserAccount(userId: string): Promise<DeleteAccountResult> {
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
+// A session alone is not enough to delete: whoever holds it must also prove they own the account.
+// Credentials accounts give their current password; GitHub-only accounts type their email.
+export async function deleteUserAccount(
+  userId: string,
+  confirmation: DeleteAccountConfirmation,
+): Promise<DeleteAccountResult> {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true, password: true } });
   if (!user) return "not-found";
   if (user.email === DEMO_USER_EMAIL) return "demo";
+
+  if (user.password) {
+    const isValid = confirmation.password ? await bcrypt.compare(confirmation.password, user.password) : false;
+    if (!isValid) return "wrong-password";
+  } else if (confirmation.email !== user.email) {
+    return "wrong-email";
+  }
 
   await prisma.$transaction([
     // Tokens link to users by email, not by foreign key, so the cascade misses them

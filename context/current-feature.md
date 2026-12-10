@@ -1,16 +1,39 @@
-# Current Feature
+# Current Feature: Auth audit fixes (resend race, delete confirmation)
 
 ## Status
 
-Not Started
+Complete
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+**Item 2: verification resend cooldown holds under concurrent requests**
+
+- `resendVerificationLink` (`src/lib/email-verification.ts`) checks the cooldown, deletes old tokens and creates the new one inside one interactive `prisma.$transaction(async (tx) => ..., { isolationLevel: "Serializable" })`, the same shape as `issuePasswordResetToken` in `src/lib/password-reset.ts`.
+- The email is sent only after the transaction returns a token, never from inside it; a transaction Postgres aborts sends nothing and its error is logged by the existing `try/catch` in the `resendVerificationEmail` action, with the same generic answer to the user.
+- Registration's first link (`sendVerificationLink` → `createVerificationToken`) keeps working with no cooldown.
+- Several parallel resend requests for one unverified email leave exactly 1 `verify-email:` token row and send 1 email.
+
+**Item 3: account deletion requires a server-checked confirmation**
+
+- `deleteAccount` (`src/actions/profile.ts`) takes form input validated with a new Zod schema in `src/lib/validations/auth.ts`, still calling `auth()` and using `session.user.id` only.
+- Credentials accounts must enter their current password; `deleteUserAccount` (`src/lib/account.ts`) checks it with `bcrypt.compare` and returns `"wrong-password"` without deleting anything.
+- GitHub-only accounts (no password) must type their account email; the server compares it (trimmed, lowercase) with the stored email and returns a mismatch result without deleting anything.
+- `DeleteAccountDialog` shows the matching field (password or email), keeps the delete button disabled until it is filled, shows the server error in the dialog and clears it on close.
+- The demo-account guard, token cleanup, items-first delete and sign-out to `/sign-in?deleted=1` stay as they are.
+
+**Both**
+
+- Unit tests cover the new paths (cooldown inside the transaction, aborted transaction, wrong password, wrong email, GitHub-only success, credentials success); `npm test`, `npm run lint`, `npx tsc --noEmit` and `npm run build` pass.
+- Verified on the Neon development branch: parallel resends leave one token; delete with a wrong password or email keeps the account; delete with the right one removes it.
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- Source: `docs/audit-results/AUTH_SECURITY_REVIEW.md` (2026-12-10, auth-auditor subagent), Medium findings 2 and 3. Finding 1 (sign-in timing) is not in this feature.
+- `context/lessons.md` "Moving work into `after()` opens a check-then-insert race" is the same bug class as item 2.
+- `ProfileContent.tsx` already knows `user.hasPassword`; pass it to `DeleteAccountDialog` to pick the field. Never pass the hash.
+- Keep the `{ success, data, error }` action shape. Error messages are fixed strings, never `error.message`.
+- No schema change, no migration.
+- The `.claude/agents/auth-auditor.md` agent and the audit report are on the current branch `feature/auth-auditor`, uncommitted; commit them before or with this feature.
 
  ## History
  <!-- Keep this updated. Earliest to latest -->

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { changePasswordSchema, registerSchema, resetPasswordSchema, signInSchema } from "@/lib/validations/auth";
+import {
+  changePasswordSchema,
+  deleteAccountSchema,
+  registerSchema,
+  resetPasswordSchema,
+  signInSchema,
+} from "@/lib/validations/auth";
 
 const validRegistration = {
   name: "Test",
@@ -140,5 +146,28 @@ describe("changePasswordSchema", () => {
     const issue = changeError({ currentPassword: "samepassword", password: "samepassword", confirmPassword: "samepassword" });
     expect(issue?.message).toBe("New password must be different from the current one");
     expect(issue?.path).toEqual(["password"]);
+  });
+});
+
+describe("deleteAccountSchema", () => {
+  it("accepts a password as is, without trimming it", () => {
+    expect(deleteAccountSchema.parse({ password: " my password " })).toEqual({ password: " my password " });
+  });
+
+  it("trims and lowercases a typed email", () => {
+    expect(deleteAccountSchema.parse({ email: "  Test@Test.COM " })).toEqual({ email: "test@test.com" });
+  });
+
+  it.each([
+    ["nothing", {}],
+    ["empty fields", { password: "", email: "" }],
+    ["a blank email", { email: "   " }],
+  ])("rejects %s", (_label, input) => {
+    const result = deleteAccountSchema.safeParse(input);
+    expect(result.success ? null : result.error.issues[0]?.message).toBe("Enter your password or email to confirm");
+  });
+
+  it("rejects a password longer than bcrypt can check", () => {
+    expect(deleteAccountSchema.safeParse({ password: "a".repeat(73) }).success).toBe(false);
   });
 });
