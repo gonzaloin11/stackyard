@@ -7,7 +7,7 @@ interface RootErrorProps {
   retry: () => void;
 }
 
-// Catches errors in segment layouts (e.g. the dashboard sidebar), which their own error.tsx does not wrap
+// Catches errors in segment layouts (e.g. the (app) sidebar), which their own error.tsx does not wrap
 export default function RootError({ error, retry }: RootErrorProps) {
   return (
     <main className="flex min-h-dvh items-center justify-center p-6">

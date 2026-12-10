@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { registerSchema, resetPasswordSchema, signInSchema } from "@/lib/validations/auth";
+import { changePasswordSchema, registerSchema, resetPasswordSchema, signInSchema } from "@/lib/validations/auth";
 
 const validRegistration = {
   name: "Test",
@@ -101,5 +101,44 @@ describe("resetPasswordSchema", () => {
     );
     const long = "a".repeat(73);
     expect(resetPasswordSchema.safeParse({ password: long, confirmPassword: long }).success).toBe(false);
+  });
+});
+
+describe("changePasswordSchema", () => {
+  const valid = { currentPassword: "oldpassword", password: "newpassword", confirmPassword: "newpassword" };
+
+  function changeError(input: unknown) {
+    const result = changePasswordSchema.safeParse(input);
+    return result.success ? null : result.error.issues[0];
+  }
+
+  it("accepts a new password that matches its confirmation", () => {
+    expect(changePasswordSchema.safeParse(valid).success).toBe(true);
+  });
+
+  it("requires the current password", () => {
+    expect(changeError({ ...valid, currentPassword: "" })?.message).toBe("Current password is required");
+  });
+
+  it("applies the register length rules to the new password", () => {
+    expect(changeError({ ...valid, password: "short", confirmPassword: "short" })?.message).toBe(
+      "Password must be at least 8 characters",
+    );
+    const long = "a".repeat(73);
+    expect(changeError({ ...valid, password: long, confirmPassword: long })?.message).toBe(
+      "Password must be at most 72 characters",
+    );
+  });
+
+  it("rejects a confirmation that doesn't match", () => {
+    const issue = changeError({ ...valid, confirmPassword: "different1" });
+    expect(issue?.message).toBe("Passwords do not match");
+    expect(issue?.path).toEqual(["confirmPassword"]);
+  });
+
+  it("rejects a new password equal to the current one", () => {
+    const issue = changeError({ currentPassword: "samepassword", password: "samepassword", confirmPassword: "samepassword" });
+    expect(issue?.message).toBe("New password must be different from the current one");
+    expect(issue?.path).toEqual(["password"]);
   });
 });

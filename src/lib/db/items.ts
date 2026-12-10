@@ -1,4 +1,4 @@
-import { isSystemTypeSlug, type SystemTypeSlug } from "@/lib/constants/item-types";
+import { isSystemTypeSlug, SYSTEM_TYPE_SLUGS, type SystemTypeSlug } from "@/lib/constants/item-types";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 
@@ -65,6 +65,27 @@ export async function getItemStats(userId: string): Promise<ItemStats> {
   ]);
 
   return { items, favoriteItems };
+}
+
+// Item count per system type, 0 for types the user has no items of. Custom types are left out.
+export async function getItemCountsByType(userId: string): Promise<Record<SystemTypeSlug, number>> {
+  const groups = await prisma.item.groupBy({
+    by: ["itemTypeId"],
+    where: { userId, itemType: { isSystem: true } },
+    _count: { _all: true },
+  });
+  const types = await prisma.itemType.findMany({
+    where: { id: { in: groups.map((group) => group.itemTypeId) } },
+    select: { id: true, name: true },
+  });
+  const typeNames = new Map(types.map((type) => [type.id, type.name]));
+
+  const counts = Object.fromEntries(SYSTEM_TYPE_SLUGS.map((slug) => [slug, 0])) as Record<SystemTypeSlug, number>;
+  for (const group of groups) {
+    const name = typeNames.get(group.itemTypeId);
+    if (name && isSystemTypeSlug(name)) counts[name] += group._count._all;
+  }
+  return counts;
 }
 
 function toItemSummary({ itemType, tags, ...item }: ItemSummaryRow): ItemSummary {

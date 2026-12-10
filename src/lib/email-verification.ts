@@ -15,13 +15,13 @@ export type VerifyEmailResult =
 
 const INVALID: VerifyEmailResult = { status: "invalid" };
 
-function identifierFor(email: string): string {
+export function emailVerificationIdentifier(email: string): string {
   return `${IDENTIFIER_PREFIX}${email}`;
 }
 
 // Replaces any earlier token for this email, so only the newest link works
 export async function createVerificationToken(email: string): Promise<string> {
-  const identifier = identifierFor(email);
+  const identifier = emailVerificationIdentifier(email);
   const token = generateToken();
 
   await prisma.$transaction([
@@ -75,7 +75,7 @@ export async function resendVerificationLink(email: string): Promise<void> {
   if (!user?.password || user.emailVerified) return;
 
   const latest = await prisma.verificationToken.findFirst({
-    where: { identifier: identifierFor(email) },
+    where: { identifier: emailVerificationIdentifier(email) },
     select: { expires: true },
   });
   // A token's creation time is its expiry minus the TTL
