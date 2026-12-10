@@ -1,16 +1,24 @@
-# Current Feature
+# Current Feature: Keep Sidebar State Across Dashboard and Profile
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- Collapsing or expanding the sidebar on `/dashboard` keeps that state after navigating to `/profile`, and the reverse
+- The state survives a full page reload
+- One shared layout: `/dashboard` and `/profile` move into the `src/app/(app)/` route group (URLs unchanged) under one `(app)/layout.tsx`, so the sidebar stays mounted between them
+- No flash of the wrong sidebar width on load (the server renders the saved state)
+- `npm run build`, lint, types and tests pass
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- Problem: `/dashboard` and `/profile` have separate layouts, so moving between them unmounts the `SidebarProvider` and its open state resets to the default (`defaultOpen = true`).
+- Workaround: the shadcn `SidebarProvider` (`src/components/ui/sidebar.tsx`) already writes a `sidebar_state` cookie on every toggle (line 86) but nothing reads it. Each layout reads that cookie and passes it as `defaultOpen`, the pattern shadcn documents for persisted sidebar state.
+- Cache Components: `cookies()` is request data, so it must be read inside `<Suspense>` (or the build fails with uncached data outside Suspense). Decide where the boundary goes without losing the static shell.
+- Decision (2026-12-10): a real shared layout (route group `(app)`) instead of two layouts reading the same cookie. The cookie read lives in `src/components/layout/AppShell.tsx` behind one `<Suspense>` in `(app)/layout.tsx`, whose fallback is a neutral top-bar frame (no sidebar, so never the wrong width). Moving between pages no longer refetches the sidebar's item types and collections.
+- Builds on the uncommitted Profile Page work on this branch (spec `context/features/profile-spec.md`: `/profile` with account info, usage stats, change password, delete account). Both ship together.
 
  ## History
  <!-- Keep this updated. Earliest to latest -->

@@ -878,13 +878,13 @@ devstash/
 │   │   │   ├── register/
 │   │   │   ├── verify-email/
 │   │   │   └── reset-password/
-│   │   ├── dashboard/
-│   │   │   ├── layout.tsx             # app shell: sidebar + topbar
-│   │   │   └── page.tsx               # dashboard home (/dashboard)
-│   │   ├── (dashboard)/               # planned: no URL segment
-│   │   │   ├── items/[type]/          # /items/snippets, /items/prompts…
-│   │   │   ├── collections/[id]/
-│   │   │   └── settings/              # profile, billing, export
+│   │   ├── (app)/                     # route group: no URL segment
+│   │   │   ├── layout.tsx             # shared app shell: sidebar + topbar
+│   │   │   ├── dashboard/             # dashboard home (/dashboard)
+│   │   │   ├── profile/               # account info, stats, password, delete (/profile)
+│   │   │   ├── items/[type]/          # planned: /items/snippets, /items/prompts…
+│   │   │   ├── collections/[id]/      # planned
+│   │   │   └── settings/              # planned: billing, export
 │   │   ├── api/
 │   │   │   ├── auth/[...nextauth]/
 │   │   │   ├── upload/                # presigned URLs

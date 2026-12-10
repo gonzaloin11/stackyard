@@ -33,6 +33,18 @@ export const registerSchema = z
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Current password is required").max(PASSWORD_MAX),
+    password: passwordSchema,
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.password === data.confirmPassword, PASSWORDS_MATCH)
+  .refine((data) => data.password !== data.currentPassword, {
+    message: "New password must be different from the current one",
+    path: ["password"],
+  });
+
 export const resetPasswordSchema = z
   .object({
     password: passwordSchema,

@@ -19,7 +19,7 @@ interface ResetTokenRecord {
   expires: Date;
 }
 
-function identifierFor(email: string): string {
+export function passwordResetIdentifier(email: string): string {
   return `${IDENTIFIER_PREFIX}${email}`;
 }
 
@@ -37,7 +37,7 @@ async function findResetToken(token: unknown): Promise<ResetTokenRecord | null> 
 // link was issued less than a cooldown ago. Serializable, so two requests at once can't both pass
 // the cooldown check and leave two live tokens: Postgres aborts one of them instead.
 export async function issuePasswordResetToken(email: string): Promise<string | null> {
-  const identifier = identifierFor(email);
+  const identifier = passwordResetIdentifier(email);
   const token = generateToken();
 
   const isIssued = await prisma.$transaction(
