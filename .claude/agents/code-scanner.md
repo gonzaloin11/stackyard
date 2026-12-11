@@ -34,7 +34,7 @@ Out of scope:
 
 - Authentication is implemented only if `src/auth.ts` or `src/proxy.ts` exists. While they are absent, missing auth checks, sessions, CSRF protection and rate limiting are out of scope. Once those files exist, auth is in scope and the "Security & Data Rules" in `context/project-overview.md` apply in full.
 - Apply the same test to server actions, route handlers, Zod validation, uploads, Stripe, AI and search: with no code for it, there is nothing to report.
-- What *is* reportable today is a defect in code that exists. Example: a query that fetches a user-owned row without filtering by `userId` is a real finding even before auth, because the demo user id is already threaded through `src/lib/db/`.
+- What *is* reportable today is a defect in code that exists. Example: a query that fetches a user-owned row without filtering by `userId` is a real finding, because `getCurrentUserId()` threads the signed-in user's id from the session through `src/lib/db/`.
 
 ## Process
 
