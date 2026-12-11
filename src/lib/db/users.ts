@@ -1,7 +1,9 @@
+import { redirect } from "next/navigation";
 import { cache } from "react";
+import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 
-// Placeholder until Auth.js: the dashboard reads the seeded demo user's data.
+// The shared seeded demo account: its password can't be changed and it can't be deleted.
 export const DEMO_USER_EMAIL = "demo@devstash.io";
 
 export interface ProfileUser {
@@ -26,16 +28,11 @@ export async function getProfileUser(userId: string): Promise<ProfileUser | null
   return { ...profile, hasPassword: password !== null, isDemo: user.email === DEMO_USER_EMAIL };
 }
 
-// cache() dedupes the lookup across every component in one request
+// cache() dedupes the session read across every component in one request. auth() already returns
+// null when the user was deleted, so no lookup is needed here. Callers render in the (app) layout,
+// which doesn't know the current path, so the redirect carries no callbackUrl.
 export const getCurrentUserId = cache(async (): Promise<string> => {
-  const user = await prisma.user.findUnique({
-    where: { email: DEMO_USER_EMAIL },
-    select: { id: true },
-  });
-
-  if (!user) {
-    throw new Error(`Demo user ${DEMO_USER_EMAIL} not found. Run \`npx prisma db seed\`.`);
-  }
-
-  return user.id;
+  const session = await auth();
+  if (!session?.user?.id) redirect("/sign-in");
+  return session.user.id;
 });
