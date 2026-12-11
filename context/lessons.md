@@ -45,6 +45,7 @@ _2026-12-08_
 - **Cause:** the freshly migrated production database was empty. `getCurrentUserId()` in `src/lib/db/users.ts` throws `Demo user demo@devstash.io not found` until auth replaces the demo-user lookup.
 - **Fix:** ran `npx prisma db seed` with `DIRECT_URL` set to the production direct URL: 7 system item types, the demo user, 5 collections, 18 items. `/dashboard` returned HTTP 200.
 - **Rule:** a new database (or Neon branch) needs the seed before the dashboard works. The demo user's password is the public dev one (`prisma/seed-data.ts`), so delete or rotate it in production before Auth.js ships.
+- **Update (2026-12-11):** auth has replaced the demo-user lookup. `getCurrentUserId()` now returns the signed-in user's id from the session and redirects to `/sign-in` without one, so an empty database no longer throws there. A new database still needs the seed for the 7 system item types.
 
 ### Vercel blocks the deploy: commit author email is not valid
 
