@@ -1,16 +1,29 @@
-# Current Feature
+# Current Feature: Session User Data
 
 ## Status
 
-Not Started
+Complete
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- `getCurrentUserId()` in `src/lib/db/users.ts` returns the signed-in user's id from `auth()` (`session.user.id`) instead of looking up `demo@devstash.io`
+- It stays wrapped in React `cache()`, so one request still resolves the user once across every component
+- With no session (or a session whose user is gone, which `auth()` already returns as `null`), it never falls back to the demo user: it redirects to `/sign-in`
+- The dashboard (`StatsOverview`, `RecentCollections`, `DashboardItems`), the sidebar collections (`SidebarCollections`) and the sidebar type counts (`SidebarTypes`) show the signed-in user's data, with no edit to those components
+- On `/profile`, the sidebar counts match the profile stats for every account
+- A new account with no items or collections renders every empty state (stats at 0, counts at 0, no collections, no pinned or recent items) with no error
+- Signed in as `demo@devstash.io`, the dashboard and sidebar show the same 18 items and 5 collections as before
+- Unit tests for `getCurrentUserId()`: session user id returned, redirect when signed out, no demo fallback
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- Inline feature from the sidebar-type-counts review: the dashboard and sidebar read the demo user through `getCurrentUserId()`, while `/profile` (`ProfileContent.tsx`) reads `session.user.id`, so their numbers differ for any account but the demo one
+- Callers today: `StatsOverview.tsx`, `RecentCollections.tsx`, `DashboardItems.tsx`, `SidebarCollections.tsx`, `SidebarTypes.tsx`. All render inside `<Suspense>`, so reading the session cookie there keeps `/dashboard` and `/profile` partial prerender
+- `auth()` runs the `jwt` callback (`keepTokenIfUserExists`), so a deleted user's session is already `null`; no extra user lookup is needed
+- The sidebar lives in the `(app)` layout and doesn't know the current path, so its redirect can't carry a `callbackUrl`; decide at start whether a plain `/sign-in` is enough (the page's `RequireSession` already sends `/dashboard` with one)
+- `DEMO_USER_EMAIL` stays: `src/lib/account.ts` and `getProfileUser` use it to block password change and delete on the shared demo account. Its "Placeholder until Auth.js" comment needs updating
+- Out of scope: removing the now-redundant `RequireSession` on `/dashboard`, the unused `currentUser` / `MockUser` in `src/lib/mock-data.ts`, revoking sessions on password change
+- To verify with a non-demo account, register a test user on the Neon development branch and delete it afterwards (`scripts/delete-non-demo-users.ts`)
 
  ## History
  <!-- Keep this updated. Earliest to latest -->
