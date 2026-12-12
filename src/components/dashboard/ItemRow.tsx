@@ -1,4 +1,5 @@
 import { File } from "lucide-react";
+import { ItemDrawerTrigger } from "@/components/items/ItemDrawerTrigger";
 import { Badge } from "@/components/ui/badge";
 import { ITEM_TYPE_META } from "@/lib/constants/item-types";
 import { shortDateFormat } from "@/lib/date-format";
@@ -18,7 +19,7 @@ export function ItemRow({ item }: ItemRowProps) {
   return (
     <li
       className={cn(
-        "flex items-center gap-3 border-l-2 px-4 py-3 transition-colors duration-150 hover:bg-muted/40",
+        "relative flex items-center gap-3 border-l-2 px-4 py-3 transition-colors duration-150 hover:bg-muted/40",
         meta?.borderClass ?? "border-l-border"
       )}
     >
@@ -27,7 +28,9 @@ export function ItemRow({ item }: ItemRowProps) {
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <p className="truncate text-sm font-medium">{item.title}</p>
+          <ItemDrawerTrigger item={item} className="text-sm font-medium">
+            {item.title}
+          </ItemDrawerTrigger>
           {meta && (
             <span className={cn("shrink-0 text-xs font-medium", meta.textClass)}>
               {meta.singularLabel}

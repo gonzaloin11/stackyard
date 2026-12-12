@@ -1,16 +1,28 @@
-# Current Feature
+# Current Feature: Item Drawer
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- Clicking an item opens a right-side shadcn `Sheet` with that item's full details; there is no separate item page
+- Works on `/dashboard` (pinned and recently used items) and on `/items/[type]` (item cards)
+- A client wrapper component owns the drawer state (open item id), since the pages are server components
+- On click, the drawer fetches the full item from `GET /api/items/[id]`, with no page navigation, and shows a skeleton while loading
+- `GET /api/items/[id]` checks auth and calls a new query function in `src/lib/db/items.ts`, scoped by `id` and `userId`; another user's item or an unknown id answers 404
+- The drawer shows content, collections, language, tags, description, type and dates
+- Action bar: Favorite (star icon, yellow when active), Pin, Copy, Edit (pencil icon) and Delete (trash icon, right-aligned)
+- Unit tests for the new query function and the route handler (success, unauthenticated, not found, error)
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- Spec: `context/features/item-drawer-spec.md`. Visual reference: `context/Screenshots/dashboard-ui-drawer.png` (the spec's `context/screenshots/` path is lowercase; the folder is `Screenshots`).
+- The screenshot shows a header with the type label (icon + name in type color), a "Saved to your stash" eyebrow, title, description, a "Content" block with a language badge, "Last used" and "Updated" cards, then Collections and Tags. Its actions differ from the spec (Pinned / Add to favorites at the bottom, copy and menu in the header); follow the spec's action bar.
+- Display only for now: the code editor and type-specific extras come later. Decided at start: Copy works (clipboard, client only); Favorite, Pin, Edit and Delete show the item's state but stay disabled until items CRUD exists.
+- Card data (title, description, tags, etc.) stays fetched by the server components as before; only the full detail is fetched on click.
+- `src/components/ui/sheet.tsx` is already installed. The dashboard renders items with `ItemRow` (`src/components/dashboard/`), the list page with `ItemCard` (`src/components/items/`); both need to open the drawer.
+- Route handlers and their query are covered by the Testing rules in `context/coding-standards.md` (mock `@/lib/prisma` and the session).
 
  ## History
  <!-- Keep this updated. Earliest to latest -->

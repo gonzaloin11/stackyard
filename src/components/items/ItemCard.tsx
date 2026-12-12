@@ -1,4 +1,5 @@
 import { File } from "lucide-react";
+import { ItemDrawerTrigger } from "@/components/items/ItemDrawerTrigger";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ITEM_TYPE_META } from "@/lib/constants/item-types";
@@ -19,14 +20,16 @@ export function ItemCard({ item }: ItemCardProps) {
   return (
     <Card
       className={cn(
-        "h-full border-l-4 transition-colors duration-150 hover:bg-muted/40",
+        "relative h-full border-l-4 transition-colors duration-150 hover:bg-muted/40",
         meta?.borderClass ?? "border-l-border"
       )}
     >
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Icon aria-hidden className={cn("size-4 shrink-0", meta?.textClass ?? "text-muted-foreground")} />
-          <span className="truncate">{item.title}</span>
+          <ItemDrawerTrigger item={item} className="after:rounded-xl">
+            {item.title}
+          </ItemDrawerTrigger>
         </CardTitle>
         <CardDescription className="line-clamp-2">{item.description}</CardDescription>
       </CardHeader>
