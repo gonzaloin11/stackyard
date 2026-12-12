@@ -1,0 +1,77 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ItemDrawer } from "@/components/items/ItemDrawer";
+import { Sheet } from "@/components/ui/sheet";
+import type { ItemSummary } from "@/lib/db/items";
+import { fetchItemDetail, type ItemDetailState } from "@/lib/fetch-item-detail";
+
+interface ItemDrawerContextValue {
+  openItem: (item: ItemSummary) => void;
+}
+
+const ItemDrawerContext = createContext<ItemDrawerContextValue | null>(null);
+
+export function useItemDrawer(): ItemDrawerContextValue {
+  const context = useContext(ItemDrawerContext);
+  if (!context) throw new Error("useItemDrawer must be used inside ItemDrawerProvider");
+  return context;
+}
+
+interface ItemDrawerProviderProps {
+  children: ReactNode;
+}
+
+// Owns the one item drawer for the app's pages, which are server components. Opening an item
+// shows its card data at once and fetches the rest; closing or opening another item aborts
+// the request in flight.
+export function ItemDrawerProvider({ children }: ItemDrawerProviderProps) {
+  // Kept after closing, so the drawer still has content while it slides out
+  const [summary, setSummary] = useState<ItemSummary | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const [detail, setDetail] = useState<ItemDetailState>({ status: "loading" });
+  const requestRef = useRef<AbortController | null>(null);
+
+  // The provider outlives page changes, so a route change (browser Back, a link) closes the drawer.
+  // Adjusted during render rather than in an effect, so the old drawer never paints on the new page.
+  const pathname = usePathname();
+  const [drawerPathname, setDrawerPathname] = useState(pathname);
+  if (pathname !== drawerPathname) {
+    setDrawerPathname(pathname);
+    setIsOpen(false);
+  }
+
+  useEffect(() => () => requestRef.current?.abort(), []);
+
+  const openItem = useCallback((item: ItemSummary) => {
+    requestRef.current?.abort();
+    const controller = new AbortController();
+    requestRef.current = controller;
+
+    setSummary(item);
+    setIsOpen(true);
+    setDetail({ status: "loading" });
+
+    void fetchItemDetail(item.id, controller.signal).then((state) => {
+      if (state && !controller.signal.aborted) setDetail(state);
+    });
+  }, []);
+
+  function handleOpenChange(open: boolean) {
+    if (open) return;
+    requestRef.current?.abort();
+    setIsOpen(false);
+  }
+
+  const value = useMemo(() => ({ openItem }), [openItem]);
+
+  return (
+    <ItemDrawerContext value={value}>
+      {children}
+      <Sheet open={isOpen} onOpenChange={handleOpenChange}>
+        {summary && <ItemDrawer summary={summary} detail={detail} onRetry={() => openItem(summary)} />}
+      </Sheet>
+    </ItemDrawerContext>
+  );
+}

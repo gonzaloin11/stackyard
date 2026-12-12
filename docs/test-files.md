@@ -17,6 +17,7 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | --- | --- |
 | `src/app/api/auth/register/route.test.ts` | `src/app/api/auth/register/route.ts` |
 | `src/app/api/auth/verify-email/route.test.ts` | `src/app/api/auth/verify-email/route.ts` |
+| `src/app/api/items/[id]/route.test.ts` | `src/app/api/items/[id]/route.ts` |
 
 ## Utilities: `src/lib/`
 
@@ -30,11 +31,13 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/lib/credentials.test.ts` | `src/lib/credentials.ts` |
 | `src/lib/email.test.ts` | `src/lib/email.ts` |
 | `src/lib/email-verification.test.ts` | `src/lib/email-verification.ts` |
+| `src/lib/fetch-item-detail.test.ts` | `src/lib/fetch-item-detail.ts` |
 | `src/lib/flags.test.ts` | `src/lib/flags.ts` |
 | `src/lib/initials.test.ts` | `src/lib/initials.ts` |
 | `src/lib/password.test.ts` | `src/lib/password.ts` |
 | `src/lib/password-reset.test.ts` | `src/lib/password-reset.ts` |
 | `src/lib/rate-limit.test.ts` | `src/lib/rate-limit.ts` |
+| `src/lib/safe-url.test.ts` | `src/lib/safe-url.ts` |
 | `src/lib/session.test.ts` | `src/lib/session.ts` |
 | `src/lib/session-user.test.ts` | `src/lib/session-user.ts` |
 | `src/lib/tokens.test.ts` | `src/lib/tokens.ts` |
@@ -44,11 +47,12 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 
 ## Database queries: `src/lib/db/`
 
-These three files are named by topic, not after the file they cover.
+These four files are named by topic, not after the file they cover.
 
 | Test file | Covers |
 | --- | --- |
 | `src/lib/db/current-user.test.ts` | `getCurrentUserId()` in `src/lib/db/users.ts` |
+| `src/lib/db/item-detail.test.ts` | `getItemDetail` in `src/lib/db/items.ts` |
 | `src/lib/db/items-by-type.test.ts` | `getItemsByType` in `src/lib/db/items.ts` |
 | `src/lib/db/profile-queries.test.ts` | profile queries in `src/lib/db/items.ts` and `src/lib/db/users.ts` |
 

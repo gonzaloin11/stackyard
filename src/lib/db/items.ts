@@ -15,6 +15,18 @@ export interface ItemSummary {
   updatedAt: Date;
 }
 
+// Everything the item drawer shows, fetched when an item is opened
+export interface ItemDetail extends ItemSummary {
+  content: string | null;
+  url: string | null;
+  fileName: string | null;
+  language: string | null;
+  isFavorite: boolean;
+  isPinned: boolean;
+  createdAt: Date;
+  collections: { id: string; name: string }[];
+}
+
 export interface ItemStats {
   items: number;
   favoriteItems: number;
@@ -31,6 +43,21 @@ const itemSummarySelect = {
 } satisfies Prisma.ItemSelect;
 
 type ItemSummaryRow = Prisma.ItemGetPayload<{ select: typeof itemSummarySelect }>;
+
+const itemDetailSelect = {
+  ...itemSummarySelect,
+  content: true,
+  url: true,
+  fileName: true,
+  language: true,
+  isFavorite: true,
+  isPinned: true,
+  createdAt: true,
+  collections: {
+    select: { collection: { select: { id: true, name: true } } },
+    orderBy: { collection: { name: "asc" } },
+  },
+} satisfies Prisma.ItemSelect;
 
 export async function getPinnedItems(userId: string): Promise<ItemSummary[]> {
   const items = await prisma.item.findMany({
@@ -67,6 +94,28 @@ export async function getItemsByType(userId: string, type: SystemTypeSlug): Prom
   });
 
   return items.map(toItemSummary);
+}
+
+// One of the user's items with everything the drawer shows; null when it doesn't exist or isn't theirs
+export async function getItemDetail(userId: string, id: string): Promise<ItemDetail | null> {
+  const item = await prisma.item.findFirst({
+    where: { id, userId },
+    select: itemDetailSelect,
+  });
+  if (!item) return null;
+
+  const { collections, ...rest } = item;
+  return {
+    ...toItemSummary(rest),
+    content: rest.content,
+    url: rest.url,
+    fileName: rest.fileName,
+    language: rest.language,
+    isFavorite: rest.isFavorite,
+    isPinned: rest.isPinned,
+    createdAt: rest.createdAt,
+    collections: collections.map(({ collection }) => collection),
+  };
 }
 
 export async function getItemStats(userId: string): Promise<ItemStats> {
