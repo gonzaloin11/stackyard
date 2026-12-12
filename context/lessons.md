@@ -154,6 +154,15 @@ _2026-12-09_
 - **Fix:** ran `npx next typegen`, then `npx tsc --noEmit` passed.
 - **Rule:** after adding a route that uses `PageProps` or `LayoutProps`, run `npx next typegen` before `npx tsc --noEmit`. `npm run build` regenerates the types itself.
 
+### Awaiting `params` in a dynamic page breaks instant navigation
+
+_2026-12-12_
+
+- **Symptom:** `/items/[type]` built and rendered, but `next dev` logged on the first visit to a type: `Error: Route "/items/[type]": Next.js encountered URL data during prerendering or a navigation.` with "`params` or `searchParams` accessed outside of `<Suspense>`".
+- **Cause:** the page did `const { type } = await params` at its top level. With `cacheComponents` and partial prefetching, every link to a route shares one prefetched shell, so URL data read above any `<Suspense>` boundary can't be part of it. `generateStaticParams` does not help: a static param is still specific to one URL.
+- **Fix:** the page no longer awaits `params`; it passes the promise to `ItemsByTypeContent`, which awaits it inside the page's `<Suspense>` (fallback: heading and grid skeletons) and calls `notFound()` for unknown types. Fresh loads and client navigation logged no URL-data error afterwards.
+- **Rule:** in a dynamic route, never `await params` or `searchParams` in the page or layout body. Pass the promise down to the component that needs it and await it there, inside `<Suspense>` (`node_modules/next/dist/docs/messages/instant-shell-url-data.md`).
+
 ## Auth (Auth.js)
 
 ### GitHub sign-in fails with `OAuthAccountNotLinked`
