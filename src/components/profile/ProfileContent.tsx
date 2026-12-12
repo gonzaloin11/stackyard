@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { auth } from "@/auth";
 import { ChangePasswordForm } from "@/components/profile/ChangePasswordForm";
 import { DeleteAccountDialog } from "@/components/profile/DeleteAccountDialog";
 import { ProfileInfo } from "@/components/profile/ProfileInfo";
@@ -8,13 +7,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { getCollectionStats } from "@/lib/db/collections";
 import { getItemCountsByType, getItemStats } from "@/lib/db/items";
 import { getProfileUser } from "@/lib/db/users";
+import { getSession } from "@/lib/session";
 
 const SIGN_IN_TO_PROFILE = "/sign-in?callbackUrl=%2Fprofile";
 
 // Reads the session cookie, so it renders at request time inside the page's <Suspense>.
 // Unlike the dashboard, it shows the signed-in user's own account, not the demo user's.
 export async function ProfileContent() {
-  const session = await auth();
+  const session = await getSession();
   const userId = session?.user?.id;
   // The proxy already redirects signed-out requests; this covers a session without an id
   if (!userId) redirect(SIGN_IN_TO_PROFILE);
