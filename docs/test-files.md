@@ -35,6 +35,7 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/lib/password.test.ts` | `src/lib/password.ts` |
 | `src/lib/password-reset.test.ts` | `src/lib/password-reset.ts` |
 | `src/lib/rate-limit.test.ts` | `src/lib/rate-limit.ts` |
+| `src/lib/session.test.ts` | `src/lib/session.ts` |
 | `src/lib/session-user.test.ts` | `src/lib/session-user.ts` |
 | `src/lib/tokens.test.ts` | `src/lib/tokens.ts` |
 | `src/lib/constants/item-types.test.ts` | `src/lib/constants/item-types.ts` |
