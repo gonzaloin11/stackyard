@@ -90,6 +90,15 @@ Example v4 configuration:
 - Return `{ success, data, error }` pattern from actions
 - Display user-friendly error messages via toast
 
+## Testing
+
+- Vitest 4 unit tests, run with `npm test` (`npm run test:coverage` for v8 coverage); config in `vitest.config.mts`
+- Test server actions (`src/actions/`), utilities (`src/lib/`) and route handlers (`src/app/api/`) only. No component tests: UI is checked in the browser
+- Put the test next to the file it covers, named `<file>.test.ts` (`.tsx` test files are not picked up)
+- Tests run in the node environment and never touch the database: mock `@/lib/prisma`, `@/auth` and other external services (Resend, Upstash) with `vi.mock`
+- Every new or changed action, utility or route handler gets tests for its success path, its validation failures and its error handling
+- Keep the coverage of `src/lib/`, `src/actions/` and `src/app/api/` at 80% or more
+
 ## Code Quality
 
 - No commented-out code unless specified

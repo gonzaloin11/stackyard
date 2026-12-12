@@ -1,0 +1,54 @@
+# Test Files
+
+Where DevStash's Vitest unit tests live and what each one covers. For how to write tests, see "Testing" in `context/coding-standards.md`.
+
+Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest picks up only `src/**/*.test.ts` (`vitest.config.mts`), so components (`.tsx`) have no unit tests. Run them with `npm test`, or `npm run test:coverage` for v8 coverage.
+
+## Server actions: `src/actions/`
+
+| Test file | Covers |
+| --- | --- |
+| `src/actions/auth.test.ts` | `src/actions/auth.ts` |
+| `src/actions/profile.test.ts` | `src/actions/profile.ts` |
+
+## Route handlers: `src/app/api/`
+
+| Test file | Covers |
+| --- | --- |
+| `src/app/api/auth/register/route.test.ts` | `src/app/api/auth/register/route.ts` |
+| `src/app/api/auth/verify-email/route.test.ts` | `src/app/api/auth/verify-email/route.ts` |
+
+## Utilities: `src/lib/`
+
+| Test file | Covers |
+| --- | --- |
+| `src/lib/account.test.ts` | `src/lib/account.ts` |
+| `src/lib/app-url.test.ts` | `src/lib/app-url.ts` |
+| `src/lib/auth-adapter.test.ts` | `src/lib/auth-adapter.ts` |
+| `src/lib/auth-errors.test.ts` | `src/lib/auth-errors.ts` |
+| `src/lib/auth-redirect.test.ts` | `src/lib/auth-redirect.ts` |
+| `src/lib/credentials.test.ts` | `src/lib/credentials.ts` |
+| `src/lib/email.test.ts` | `src/lib/email.ts` |
+| `src/lib/email-verification.test.ts` | `src/lib/email-verification.ts` |
+| `src/lib/flags.test.ts` | `src/lib/flags.ts` |
+| `src/lib/initials.test.ts` | `src/lib/initials.ts` |
+| `src/lib/password.test.ts` | `src/lib/password.ts` |
+| `src/lib/password-reset.test.ts` | `src/lib/password-reset.ts` |
+| `src/lib/rate-limit.test.ts` | `src/lib/rate-limit.ts` |
+| `src/lib/session-user.test.ts` | `src/lib/session-user.ts` |
+| `src/lib/tokens.test.ts` | `src/lib/tokens.ts` |
+| `src/lib/constants/item-types.test.ts` | `src/lib/constants/item-types.ts` |
+| `src/lib/validations/auth.test.ts` | `src/lib/validations/auth.ts` |
+| `src/lib/validations/field-errors.test.ts` | `src/lib/validations/field-errors.ts` |
+
+## Database queries: `src/lib/db/`
+
+These three files are named by topic, not after the file they cover.
+
+| Test file | Covers |
+| --- | --- |
+| `src/lib/db/current-user.test.ts` | `getCurrentUserId()` in `src/lib/db/users.ts` |
+| `src/lib/db/items-by-type.test.ts` | `getItemsByType` in `src/lib/db/items.ts` |
+| `src/lib/db/profile-queries.test.ts` | profile queries in `src/lib/db/items.ts` and `src/lib/db/users.ts` |
+
+Update this file when you add, rename or remove a test file.

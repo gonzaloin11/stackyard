@@ -7,6 +7,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    // Server actions, utilities and route handlers only; components (.tsx) are not unit tested
     include: ["src/**/*.test.ts"],
     // next-auth imports "next/server" without an extension, which Node's ESM resolver rejects
     server: { deps: { inline: ["next-auth"] } },
