@@ -164,6 +164,17 @@ _2026-12-12_
 - **Fix:** the page no longer awaits `params`; it passes the promise to `ItemsByTypeContent`, which awaits it inside the page's `<Suspense>` (fallback: heading and grid skeletons) and calls `notFound()` for unknown types. Fresh loads and client navigation logged no URL-data error afterwards.
 - **Rule:** in a dynamic route, never `await params` or `searchParams` in the page or layout body. Pass the promise down to the component that needs it and await it there, inside `<Suspense>` (`node_modules/next/dist/docs/messages/instant-shell-url-data.md`).
 
+## React state
+
+### A drawer in the shared app layout stays open after browser Back
+
+_2026-12-12_
+
+- **Symptom:** the item drawer opened on `/items/snippets` was still open, showing the same snippet, after browser Back loaded `/dashboard`.
+- **Cause:** `ItemDrawerProvider` renders in `AppShell`, inside the `(app)` layout, which stays mounted between pages so the sidebar keeps its state. Its `isOpen` state survived the route change too.
+- **Fix:** the provider reads `usePathname()` and, during render, closes the drawer when the path differs from the one it stored (React's "adjust state when a prop changes" pattern, no effect). Back then closed it.
+- **Rule:** client state kept in `src/app/(app)/layout.tsx` or `AppShell` outlives page changes. Anything that belongs to one page (open dialogs, drawers, selections) must reset on a `usePathname()` change.
+
 ## Auth (Auth.js)
 
 ### GitHub sign-in fails with `OAuthAccountNotLinked`
