@@ -1,0 +1,50 @@
+import { File } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ITEM_TYPE_META } from "@/lib/constants/item-types";
+import { shortDateFormat } from "@/lib/date-format";
+import type { ItemSummary } from "@/lib/db/items";
+import { cn } from "@/lib/utils";
+
+interface ItemCardProps {
+  item: ItemSummary;
+}
+
+export function ItemCard({ item }: ItemCardProps) {
+  const date = item.lastUsedAt ?? item.updatedAt;
+  // Custom types have no icon or color yet: they fall back to a neutral look
+  const meta = item.type ? ITEM_TYPE_META[item.type] : undefined;
+  const Icon = meta?.icon ?? File;
+
+  return (
+    <Card
+      className={cn(
+        "h-full border-l-4 transition-colors duration-150 hover:bg-muted/40",
+        meta?.borderClass ?? "border-l-border"
+      )}
+    >
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Icon aria-hidden className={cn("size-4 shrink-0", meta?.textClass ?? "text-muted-foreground")} />
+          <span className="truncate">{item.title}</span>
+        </CardTitle>
+        <CardDescription className="line-clamp-2">{item.description}</CardDescription>
+      </CardHeader>
+      <div className="mt-auto flex items-end justify-between gap-2 px-4">
+        <ul className="flex min-w-0 flex-wrap gap-1">
+          {item.tags.map((tag) => (
+            <li key={tag}>
+              <Badge variant="outline">{tag}</Badge>
+            </li>
+          ))}
+        </ul>
+        <time
+          dateTime={date.toISOString()}
+          className="shrink-0 text-xs text-muted-foreground tabular-nums"
+        >
+          {shortDateFormat.format(date)}
+        </time>
+      </div>
+    </Card>
+  );
+}

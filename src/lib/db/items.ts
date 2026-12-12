@@ -58,6 +58,17 @@ export async function getRecentItems(
   return items.map(toItemSummary);
 }
 
+// Every item of one system type, newest edit first. Free users hold at most 50 items in total.
+export async function getItemsByType(userId: string, type: SystemTypeSlug): Promise<ItemSummary[]> {
+  const items = await prisma.item.findMany({
+    where: { userId, itemType: { name: type, isSystem: true } },
+    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+    select: itemSummarySelect,
+  });
+
+  return items.map(toItemSummary);
+}
+
 export async function getItemStats(userId: string): Promise<ItemStats> {
   const [items, favoriteItems] = await Promise.all([
     prisma.item.count({ where: { userId } }),

@@ -48,3 +48,14 @@ export const ITEM_TYPE_META: Record<SystemTypeSlug, ItemTypeMeta> = {
   file: { label: "Files", singularLabel: "File", icon: File, textClass: "text-file", ringClass: "ring-file/60", borderClass: "border-l-file", bgClass: "bg-file", route: "/items/files", proOnly: true },
   image: { label: "Images", singularLabel: "Image", icon: Image, textClass: "text-image", ringClass: "ring-image/60", borderClass: "border-l-image", bgClass: "bg-image", route: "/items/images", proOnly: true },
 };
+
+const ITEMS_ROUTE_PREFIX = "/items/";
+
+// The [type] segment of /items/[type] is the plural route slug ("snippets"), not the type name
+export const ITEM_TYPE_ROUTE_SEGMENTS = SYSTEM_TYPE_SLUGS.map((slug) =>
+  ITEM_TYPE_META[slug].route.slice(ITEMS_ROUTE_PREFIX.length)
+);
+
+export function typeFromRouteSegment(segment: string): SystemTypeSlug | null {
+  return SYSTEM_TYPE_SLUGS.find((slug) => ITEM_TYPE_META[slug].route === ITEMS_ROUTE_PREFIX + segment) ?? null;
+}
