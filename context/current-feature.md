@@ -1,16 +1,27 @@
-# Current Feature
+# Current Feature: Items List View
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- Dynamic route `/items/[type]` (e.g. `/items/snippets`, `/items/notes`)
+- Fetch and display the signed-in user's items filtered by that type
+- Responsive grid of `ItemCard` components: one column on small screens, two columns from `md` up
+- Each card has a left border colored by its item type
+- Follow existing codebase patterns
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- Spec: `context/features/item-list-view-spec.md`.
+- The URL segment is the plural route slug (`snippets`), while `ITEM_TYPE_META` in `src/lib/constants/item-types.ts` is keyed by the singular slug (`snippet`) and already holds `route`, `label`, `icon`, `textClass` and `borderClass` (`border-l-snippet` …). An unknown `[type]` should `notFound()`.
+- The sidebar type links (`SidebarTypes.tsx`) already point to these routes.
+- Existing item display: `ItemRow.tsx` in `src/components/dashboard/` uses `border-l-2` plus `meta.borderClass`; item queries and `ItemSummary` live in `src/lib/db/items.ts` (`getPinnedItems`, `getRecentItems`, `getItemCountsByType`), all scoped by `userId`.
+- The user id comes from `getCurrentUserId()` (`src/lib/db/users.ts`, session user, redirects to `/sign-in` without one). Every query filters by `userId`.
+- The page belongs in the `src/app/(app)/` route group so it shares the sidebar layout. With Cache Components, the data access sits inside `<Suspense>`.
+- `src/proxy.ts` matcher covers only `/dashboard/:path*` and `/profile/:path*`; `/items/:path*` needs adding.
+- Every list has an empty state (`EmptyState.tsx`). File and image types are Pro, but feature gating is off in development.
 
  ## History
  <!-- Keep this updated. Earliest to latest -->
