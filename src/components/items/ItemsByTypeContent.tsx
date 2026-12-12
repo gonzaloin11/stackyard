@@ -38,5 +38,5 @@ export async function ItemsByTypeContent({ params }: ItemsByTypeContentProps) {
 }
 
 export function ItemGridSkeleton() {
-  return <CardGridSkeleton count={4} className={ITEM_GRID_CLASS} cardClassName="h-32 rounded-xl" />;
+  return <CardGridSkeleton count={6} className={ITEM_GRID_CLASS} cardClassName="h-32 rounded-xl" />;
 }
