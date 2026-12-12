@@ -1,19 +1,13 @@
 import { File } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ITEM_TYPE_META } from "@/lib/constants/item-types";
+import { shortDateFormat } from "@/lib/date-format";
 import type { ItemSummary } from "@/lib/db/items";
 import { cn } from "@/lib/utils";
 
 interface ItemRowProps {
   item: ItemSummary;
 }
-
-// Fixed locale and UTC so server output never depends on the host machine
-const dateFormat = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  timeZone: "UTC",
-});
 
 export function ItemRow({ item }: ItemRowProps) {
   const date = item.lastUsedAt ?? item.updatedAt;
@@ -53,7 +47,7 @@ export function ItemRow({ item }: ItemRowProps) {
         dateTime={date.toISOString()}
         className="w-12 shrink-0 text-right text-xs text-muted-foreground tabular-nums"
       >
-        {dateFormat.format(date)}
+        {shortDateFormat.format(date)}
       </time>
     </li>
   );
