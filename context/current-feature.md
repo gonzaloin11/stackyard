@@ -1,16 +1,23 @@
-# Current Feature
+# Current Feature: Items list three columns
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- `/items/[type]` renders item cards in three columns on wide screens, instead of the current maximum of two
+- Stays responsive: one column on mobile, two from `md`, three from the wide breakpoint
+- The loading skeleton uses the same grid, so the layout doesn't jump when the items load
+- No horizontal overflow at any width; card title, description and tags stay readable in the narrower columns
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- Inline feature, no spec file.
+- The grid is one constant: `ITEM_GRID_CLASS = "grid gap-4 md:grid-cols-2"` in `src/components/items/TypeItems.tsx`, used by `TypeItems` and by the skeleton in `ItemsByTypeContent.tsx`. Changing it updates both.
+- Breakpoint to confirm at start: `lg` (1024 px) or `xl` (1280 px). At 1024 px the expanded sidebar leaves roughly 720 px of content, so three cards would be about 230 px wide each; `xl` keeps them near 300 px. Default proposal: `md:grid-cols-2 xl:grid-cols-3`. Decided at start: `xl`.
+- Verify in the browser at 390, 1040 and 1280+ px, with the sidebar expanded and collapsed.
+- Pure styling change: no new logic, so no unit test.
 
  ## History
  <!-- Keep this updated. Earliest to latest -->

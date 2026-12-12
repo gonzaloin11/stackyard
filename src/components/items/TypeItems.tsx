@@ -4,7 +4,7 @@ import { ITEM_TYPE_META, type SystemTypeSlug } from "@/lib/constants/item-types"
 import { getItemsByType } from "@/lib/db/items";
 import { getCurrentUserId } from "@/lib/db/users";
 
-export const ITEM_GRID_CLASS = "grid gap-4 md:grid-cols-2";
+export const ITEM_GRID_CLASS = "grid gap-4 md:grid-cols-2 xl:grid-cols-3";
 
 interface TypeItemsProps {
   type: SystemTypeSlug;
