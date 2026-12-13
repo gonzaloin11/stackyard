@@ -1,16 +1,31 @@
-# Current Feature
+# Current Feature: Markdown Editor
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- New `MarkdownEditor` component (`src/components/items/MarkdownEditor.tsx`) with Write and Preview tabs
+- Notes and prompts use `MarkdownEditor` instead of `Textarea` for content; snippets and commands keep `CodeEditor` unchanged
+- Preview renders GitHub Flavored Markdown with `react-markdown` + `remark-gfm`
+- Display (read-only) mode shows only the Preview tab; edit mode opens on Write with Preview available
+- Header with a copy button in the same style as `CodeEditor`
+- Dark styling matches `CodeEditor` (decided at start, prototype B): container `bg-[#0a0a0a]` with `border-border`, header `bg-neutral-900`
+- `.markdown-preview` CSS class styles headings h1–h6 (distinct size and weight), code blocks (dark background, monospace), inline code (subtle background), ordered and unordered lists (indentation, bullets), blockquotes (left border accent), links (blue, hover state) and tables (borders, header background)
+- Fluid height capped at 400 px, then it scrolls, matching `CodeEditor`
+- Integrated in `NewItemDialog` (note and prompt content), `ItemEditForm` in the drawer (note and prompt content) and the drawer's view mode (read-only, note and prompt content)
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- Spec: `context/features/markdown-editor-spec.md`.
+- Integration points today: `ItemEditForm.tsx` (`Textarea` at lines 103 and 133) and `NewItemDialog.tsx` (lines 151 and 198); one of each is likely the description field, which stays a `Textarea`. View mode lives in `ItemDrawer.tsx`.
+- Which types get which editor already follows `itemEditFields(type).language` in `src/lib/item-fields.ts` (language means `CodeEditor`); content without language means `MarkdownEditor`.
+- Decided at start: the app's tokens (prototype B: `#0a0a0a`, `border-border`, `bg-neutral-900` header), not the spec's `#1e1e1e` / `#2d2d2d`, so both editors match. A side-by-side HTML prototype of both showed no visible gain from the spec's colors.
+- Security: `react-markdown` escapes raw HTML by default; do not add `rehype-raw` (project rule 8: sanitize Markdown output, no raw HTML from user content). Links from user Markdown should only allow `http`/`https`/`mailto` (`react-markdown`'s default `urlTransform` already strips `javascript:`), and should open in a new tab with `rel="noopener noreferrer"`.
+- Reuse `useCopyToClipboard` (`src/hooks/use-copy-to-clipboard.ts`) and the `clampEditorHeight` idea from `src/lib/code-editor.ts`; keep the `ITEM_LIMITS.content` cap in edit mode.
+- New dependencies: `react-markdown` and `remark-gfm` (check peer ranges against React 19.3 before installing). Tailwind typography is not installed; styles go in `globals.css` under `.markdown-preview`.
+- Testable logic (if any is extracted to `src/lib/`) gets unit tests; the component itself is checked in the browser.
 
  ## History
  <!-- Keep this updated. Earliest to latest -->

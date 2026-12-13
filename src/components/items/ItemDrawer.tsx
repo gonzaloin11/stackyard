@@ -6,6 +6,7 @@ import { CodeEditor } from "@/components/items/CodeEditor";
 import { ItemDrawerActions } from "@/components/items/ItemDrawerActions";
 import { BadgeList, DateCard, DrawerSection } from "@/components/items/ItemDrawerParts";
 import { ItemEditForm } from "@/components/items/ItemEditForm";
+import { MarkdownEditor } from "@/components/items/MarkdownEditor";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -85,8 +86,11 @@ export function ItemDrawer({ summary, detail, onRetry, onSaved, onDeleted, onDir
 }
 
 function ItemDetailBody({ item }: { item: ItemDetail }) {
-  // Snippets and commands show their code in the editor, whose header carries the language
-  const code = itemEditFields(item.type).language ? item.content : null;
+  const fields = itemEditFields(item.type);
+  // Snippets and commands show their code in the editor, whose header carries the language;
+  // notes and prompts show their Markdown rendered
+  const code = fields.language ? item.content : null;
+  const markdown = fields.content && !fields.language ? item.content : null;
 
   return (
     <>
@@ -96,6 +100,8 @@ function ItemDetailBody({ item }: { item: ItemDetail }) {
       >
         {code ? (
           <CodeEditor value={code} language={item.language} readOnly ariaLabel="Content" />
+        ) : markdown ? (
+          <MarkdownEditor value={markdown} readOnly ariaLabel="Content" />
         ) : (
           <ItemContent item={item} />
         )}
