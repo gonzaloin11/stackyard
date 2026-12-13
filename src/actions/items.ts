@@ -4,11 +4,17 @@ import { auth } from "@/auth";
 import {
   createItem as addItem,
   deleteItem as removeItem,
+  getItemFile,
+  isFileKeyInUse,
   updateItem as saveItem,
   type ItemDetail,
+  type ItemFile,
 } from "@/lib/db/items";
+import { isFileItemType, type FileItemType } from "@/lib/files";
+import { deleteFileQuietly } from "@/lib/r2";
+import { isUserFileKey, verifyUploadedFile } from "@/lib/uploads";
 import { firstFieldErrors, type FieldErrors } from "@/lib/validations/field-errors";
-import { createItemSchema, itemIdSchema, updateItemSchema } from "@/lib/validations/items";
+import { createItemSchema, fileKeySchema, itemIdSchema, updateItemSchema } from "@/lib/validations/items";
 
 export interface UpdateItemState {
   success: boolean;
@@ -25,6 +31,19 @@ function failure(error: string, fieldErrors: FieldErrors | null = null): UpdateI
   return { success: false, data: null, error, fieldErrors };
 }
 
+type UploadCheck = { file: ItemFile; failure: null } | { file: null; failure: UpdateItemState };
+
+const UPLOAD_AGAIN = "Upload the file again.";
+
+// The verified upload, or a failure with the reason under the file field. A key another item
+// already holds is refused: deleting either item would delete the other's file.
+async function checkUpload(userId: string, type: FileItemType, key: string, name: string): Promise<UploadCheck> {
+  if (await isFileKeyInUse(userId, key)) return { file: null, failure: failure(UPLOAD_AGAIN, { file: UPLOAD_AGAIN }) };
+  const verified = await verifyUploadedFile(userId, type, key, name);
+  if (verified.ok) return { file: verified.file, failure: null };
+  return { file: null, failure: failure(verified.error, { file: verified.error }) };
+}
+
 export async function updateItem(itemId: string, data: unknown): Promise<UpdateItemState> {
   const session = await auth();
   const userId = session?.user?.id;
@@ -38,10 +57,28 @@ export async function updateItem(itemId: string, data: unknown): Promise<UpdateI
     return failure(parsed.error.issues[0]?.message ?? "Check the highlighted fields", firstFieldErrors(parsed.error));
   }
 
+  const { fileKey, fileName } = parsed.data;
+  let file: ItemFile | undefined;
+  let previousFileKey: string | null = null;
+
   try {
-    // Scoped by userId: another user's item answers the same as a missing one
-    const item = await saveItem(userId, id.data, parsed.data);
+    // A replacement upload: checked against the item's own type, the old file deleted after saving
+    if (fileKey && fileName) {
+      const existing = await getItemFile(userId, id.data);
+      if (!existing) return failure(NOT_FOUND);
+      if (!isFileItemType(existing.type)) return failure("This item can't hold a file.", { file: "This item can't hold a file." });
+
+      const upload = await checkUpload(userId, existing.type, fileKey, fileName);
+      if (upload.failure) return upload.failure;
+      file = upload.file;
+      previousFileKey = existing.fileKey;
+    }
+
+    // Scoped by userId: another user's item answers the same as a missing one. A failed save
+    // keeps the new upload: the form still holds it for a retry, and discards it when it closes.
+    const item = await saveItem(userId, id.data, parsed.data, file);
     if (!item) return failure(NOT_FOUND);
+    if (file && previousFileKey) await deleteFileQuietly(previousFileKey);
     return { success: true, data: item, error: null, fieldErrors: null };
   } catch (error) {
     console.error("Updating the item failed", error);
@@ -62,10 +99,20 @@ export async function createItem(data: unknown): Promise<CreateItemState> {
     return failure(parsed.error.issues[0]?.message ?? "Check the highlighted fields", firstFieldErrors(parsed.error));
   }
 
+  const { type, fileKey, fileName } = parsed.data;
+  let file: ItemFile | undefined;
+
   try {
-    const item = await addItem(userId, parsed.data);
+    if (isFileItemType(type) && fileKey && fileName) {
+      const upload = await checkUpload(userId, type, fileKey, fileName);
+      if (upload.failure) return upload.failure;
+      file = upload.file;
+    }
+
+    const item = await addItem(userId, parsed.data, file);
     return { success: true, data: item, error: null, fieldErrors: null };
   } catch (error) {
+    // The upload is kept for a retry; the form discards it if it closes unsaved
     console.error("Creating the item failed", error);
     return failure("Couldn't create the item. Try again.");
   }
@@ -95,9 +142,30 @@ export async function deleteItem(itemId: string): Promise<DeleteItemState> {
     // Scoped by userId: another user's item answers the same as a missing one
     const deleted = await removeItem(userId, id.data);
     if (!deleted) return deleteFailure(NOT_FOUND, true);
+    // After the row is gone: a failed R2 delete leaves an orphaned object, never a broken item
+    if (deleted.fileKey) await deleteFileQuietly(deleted.fileKey);
     return { success: true, data: { id: id.data }, error: null, notFound: false };
   } catch (error) {
     console.error("Deleting the item failed", error);
     return deleteFailure("Couldn't delete the item. Try again.");
+  }
+}
+
+// Deletes an upload the user abandoned (the form closed, the file was removed or replaced before
+// saving). Best-effort and silent: only the user's own keys, and never one an item points at, so
+// a call that races a save can't delete the saved file.
+export async function discardUpload(fileKey: string): Promise<void> {
+  const session = await auth();
+  const userId = session?.user?.id;
+  if (!userId) return;
+
+  const key = fileKeySchema.safeParse(fileKey);
+  if (!key.success || !isUserFileKey(userId, key.data)) return;
+
+  try {
+    if (await isFileKeyInUse(userId, key.data)) return;
+    await deleteFileQuietly(key.data);
+  } catch (error) {
+    console.error("Discarding the upload failed", error);
   }
 }

@@ -4,6 +4,8 @@ import { emailVerificationIdentifier } from "@/lib/email-verification";
 import { hashPassword } from "@/lib/password";
 import { passwordResetIdentifier } from "@/lib/password-reset";
 import { prisma } from "@/lib/prisma";
+import { deleteFilesWithPrefix } from "@/lib/r2";
+import { userFilePrefix } from "@/lib/uploads";
 import type { DeleteAccountConfirmation } from "@/lib/validations/auth";
 
 // "demo": the seeded demo account is a shared public login, so nobody may lock others out of it
@@ -64,5 +66,13 @@ export async function deleteUserAccount(
     // Cascades to accounts, sessions, collections, tags and custom item types
     prisma.user.delete({ where: { id: userId } }),
   ]);
+
+  // After the rows are gone. By prefix, so uploads no item kept (abandoned forms) go too.
+  // A failure leaves orphaned objects, never a half-deleted account.
+  try {
+    await deleteFilesWithPrefix(userFilePrefix(userId));
+  } catch (error) {
+    console.error("Deleting the account's files from R2 failed", error);
+  }
   return "deleted";
 }

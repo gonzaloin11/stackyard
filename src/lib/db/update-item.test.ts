@@ -18,6 +18,7 @@ import type { UpdateItemInput } from "@/lib/validations/items";
 
 const CREATED_AT = new Date("2026-12-01T10:00:00Z");
 const UPDATED_AT = new Date("2026-12-12T10:00:00Z");
+const FILE = { key: "user_1/0b6f2c1e-1d2a-4c3b-9e8f-7a6b5c4d3e2f-Report.pdf", name: "Report.pdf", size: 2048, mimeType: "application/pdf" };
 
 const INPUT: UpdateItemInput = {
   title: "Clean merged branches",
@@ -35,6 +36,8 @@ const UPDATED_ROW = {
   content: "git fetch --prune",
   url: null,
   fileName: null,
+  fileSize: null,
+  mimeType: null,
   language: "bash",
   isFavorite: false,
   isPinned: true,
@@ -142,6 +145,35 @@ describe("updateItem", () => {
     expect(updateData(0)).toEqual({ title: INPUT.title, description: INPUT.description, tags: { set: [] } });
   });
 
+  it("replaces an image item's file with the verified upload", async () => {
+    existingType("image");
+
+    await updateItem("user_1", "item_1", INPUT, FILE);
+
+    expect(updateData(0)).toEqual({
+      title: INPUT.title,
+      description: INPUT.description,
+      ...{ fileKey: FILE.key, fileName: "Report.pdf", fileSize: 2048, mimeType: "application/pdf" },
+      tags: { set: [] },
+    });
+  });
+
+  it("keeps a file item's file when no upload is passed", async () => {
+    existingType("file");
+
+    await updateItem("user_1", "item_1", INPUT);
+
+    expect(updateData(0)).toEqual({ title: INPUT.title, description: INPUT.description, tags: { set: [] } });
+  });
+
+  it("ignores an upload passed for a text item", async () => {
+    existingType("command");
+
+    await updateItem("user_1", "item_1", INPUT, FILE);
+
+    expect(updateData(0)).not.toHaveProperty("fileKey");
+  });
+
   it("clears a field saved as null", async () => {
     existingType("snippet");
 
@@ -162,6 +194,8 @@ describe("updateItem", () => {
       content: "git fetch --prune",
       url: null,
       fileName: null,
+      fileSize: null,
+      mimeType: null,
       language: "bash",
       isFavorite: false,
       isPinned: true,

@@ -22,11 +22,21 @@ export interface ItemDetail extends ItemSummary {
   content: string | null;
   url: string | null;
   fileName: string | null;
+  fileSize: number | null;
+  mimeType: string | null;
   language: string | null;
   isFavorite: boolean;
   isPinned: boolean;
   createdAt: Date;
   collections: { id: string; name: string }[];
+}
+
+// An uploaded file as an item stores it: the R2 key (never a URL), original name, size and type
+export interface ItemFile {
+  key: string;
+  name: string;
+  size: number;
+  mimeType: string;
 }
 
 export interface ItemStats {
@@ -51,6 +61,8 @@ const itemDetailSelect = {
   content: true,
   url: true,
   fileName: true,
+  fileSize: true,
+  mimeType: true,
   language: true,
   isFavorite: true,
   isPinned: true,
@@ -109,11 +121,40 @@ export async function getItemDetail(userId: string, id: string): Promise<ItemDet
   return item ? toItemDetail(item) : null;
 }
 
+// The type and stored file of one of the user's items; null when it doesn't exist or isn't theirs
+export async function getItemFile(
+  userId: string,
+  id: string,
+): Promise<{ type: SystemTypeSlug | null; fileKey: string | null } | null> {
+  const item = await prisma.item.findFirst({
+    where: { id, userId },
+    select: { fileKey: true, itemType: { select: { name: true, isSystem: true } } },
+  });
+  return item ? { type: systemType(item.itemType), fileKey: item.fileKey } : null;
+}
+
+// Whether one of the user's items points at this object, so a discarded upload never deletes a
+// saved file and two items never share one. Keys start with their owner's id, so no other user's
+// item can hold it.
+export async function isFileKeyInUse(userId: string, fileKey: string): Promise<boolean> {
+  return (await prisma.item.count({ where: { userId, fileKey } })) > 0;
+}
+
+function fileData(file: ItemFile | undefined) {
+  return file && { fileKey: file.key, fileName: file.name, fileSize: file.size, mimeType: file.mimeType };
+}
+
 // Saves an edit to one of the user's items and returns it as the drawer shows it; null when it
 // doesn't exist or isn't theirs. Fields the item's type doesn't use (a link's content) are left
-// alone. Tags are replaced: all are disconnected, then each name is connected or created for this
-// user. Tags no item uses any more are kept.
-export async function updateItem(userId: string, id: string, input: UpdateItemInput): Promise<ItemDetail | null> {
+// alone; `file`, an already verified upload, replaces a file or image item's file. Tags are
+// replaced: all are disconnected, then each name is connected or created for this user. Tags no
+// item uses any more are kept.
+export async function updateItem(
+  userId: string,
+  id: string,
+  input: UpdateItemInput,
+  file?: ItemFile,
+): Promise<ItemDetail | null> {
   const existing = await prisma.item.findFirst({
     where: { id, userId },
     select: { itemType: { select: { name: true, isSystem: true } } },
@@ -133,6 +174,7 @@ export async function updateItem(userId: string, id: string, input: UpdateItemIn
         ...(fields.content && { content: input.content }),
         ...(fields.language && { language: input.language }),
         ...(fields.url && { url: input.url }),
+        ...(fields.file && fileData(file)),
         tags: { set: [] },
       },
       select: { id: true },
@@ -156,8 +198,9 @@ export async function updateItem(userId: string, id: string, input: UpdateItemIn
 
 // Creates an item of a system type for the user and returns it as the drawer shows it. The type
 // is looked up by name, never taken as an id from the client. Fields the type doesn't use (a
-// link's content) are not written. Each tag name is connected or created for this user.
-export async function createItem(userId: string, input: CreateItemInput): Promise<ItemDetail> {
+// link's content) are not written; `file`, an already verified upload, is stored for file and
+// image items. Each tag name is connected or created for this user.
+export async function createItem(userId: string, input: CreateItemInput, file?: ItemFile): Promise<ItemDetail> {
   const itemType = await prisma.itemType.findFirst({
     where: { name: input.type, isSystem: true, userId: null },
     select: { id: true },
@@ -174,6 +217,7 @@ export async function createItem(userId: string, input: CreateItemInput): Promis
       ...(fields.content && { content: input.content }),
       ...(fields.language && { language: input.language }),
       ...(fields.url && { url: input.url }),
+      ...(fields.file && fileData(file)),
       tags: {
         connectOrCreate: input.tags.map((name) => ({
           where: { userId_name: { userId, name } },
@@ -187,11 +231,15 @@ export async function createItem(userId: string, input: CreateItemInput): Promis
   return toItemDetail(item);
 }
 
-// Deletes one of the user's items; false when it doesn't exist or isn't theirs. deleteMany keeps
-// the owner check in the same statement. Collection links cascade; tags are kept.
-export async function deleteItem(userId: string, id: string): Promise<boolean> {
+// Deletes one of the user's items and returns the R2 key of its file, if any, for the caller to
+// delete; null when it doesn't exist or isn't theirs. deleteMany keeps the owner check in the
+// delete statement itself. Collection links cascade; tags are kept.
+export async function deleteItem(userId: string, id: string): Promise<{ fileKey: string | null } | null> {
+  const item = await prisma.item.findFirst({ where: { id, userId }, select: { fileKey: true } });
+  if (!item) return null;
+
   const { count } = await prisma.item.deleteMany({ where: { id, userId } });
-  return count > 0;
+  return count > 0 ? { fileKey: item.fileKey } : null;
 }
 
 export async function getItemStats(userId: string): Promise<ItemStats> {
@@ -242,6 +290,8 @@ function toItemDetail({ collections, ...rest }: ItemDetailRow): ItemDetail {
     content: rest.content,
     url: rest.url,
     fileName: rest.fileName,
+    fileSize: rest.fileSize,
+    mimeType: rest.mimeType,
     language: rest.language,
     isFavorite: rest.isFavorite,
     isPinned: rest.isPinned,

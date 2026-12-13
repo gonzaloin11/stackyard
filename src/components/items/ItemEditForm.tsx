@@ -2,10 +2,12 @@
 
 import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent } from "react";
+import { useRef, useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
 import { updateItem } from "@/actions/items";
 import { CODE_EDITOR_KEYBOARD_HINT, CodeEditor } from "@/components/items/CodeEditor";
+import { FilePreview } from "@/components/items/FilePreview";
+import { FileUpload } from "@/components/items/FileUpload";
 import { BadgeList, DateCard, DrawerSection } from "@/components/items/ItemDrawerParts";
 import { ItemFormField } from "@/components/items/ItemFormField";
 import { MarkdownEditor } from "@/components/items/MarkdownEditor";
@@ -14,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { SheetFooter } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import type { ItemDetail } from "@/lib/db/items";
+import { isFileItemType, itemFileUrl } from "@/lib/files";
 import {
   hasFormChanges,
   itemEditFields,
@@ -21,6 +24,7 @@ import {
   parseTagInput,
   type ItemFormValues,
 } from "@/lib/item-fields";
+import type { UploadedFile } from "@/lib/upload-file";
 import type { FieldErrors } from "@/lib/validations/field-errors";
 import { ITEM_LIMITS } from "@/lib/validations/items";
 
@@ -33,7 +37,9 @@ interface ItemEditFormProps {
 }
 
 // The drawer's edit mode: controlled inputs seeded from the item. Type, collections and dates
-// stay read-only. The server action validates everything; the client only blocks an empty title.
+// stay read-only. A file or image item shows its file and can replace it with a new upload, which
+// takes over only on Save. The server action validates everything; the client only blocks an
+// empty title.
 export function ItemEditForm({ item, onCancel, onSaved, onDirtyChange }: ItemEditFormProps) {
   const router = useRouter();
   const fields = itemEditFields(item.type);
@@ -41,12 +47,24 @@ export function ItemEditForm({ item, onCancel, onSaved, onDirtyChange }: ItemEdi
   const [initialValues] = useState(() => itemFormValues(item));
   const [values, setValues] = useState(initialValues);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  // A new upload that replaces the item's file on Save; FileUpload discards it if the form closes
+  const [replacement, setReplacement] = useState<UploadedFile | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
   const [isPending, startTransition] = useTransition();
+  // The latest values for handleReplacementChange, which runs when an upload finishes and would
+  // otherwise see the values from when it started
+  const valuesRef = useRef(initialValues);
 
   function setField(field: keyof ItemFormValues, value: string) {
     const next = { ...values, [field]: value };
+    valuesRef.current = next;
     setValues(next);
-    onDirtyChange(hasFormChanges(next, initialValues));
+    onDirtyChange(hasFormChanges(next, initialValues) || replacement !== null);
+  }
+
+  function handleReplacementChange(file: UploadedFile | null) {
+    setReplacement(file);
+    onDirtyChange(hasFormChanges(valuesRef.current, initialValues) || file !== null);
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -59,6 +77,7 @@ export function ItemEditForm({ item, onCancel, onSaved, onDirtyChange }: ItemEdi
       ...(fields.content && { content: values.content }),
       ...(fields.language && { language: values.language }),
       ...(fields.url && { url: values.url }),
+      ...(fields.file && replacement && { fileKey: replacement.key, fileName: replacement.name }),
     };
 
     startTransition(async () => {
@@ -111,6 +130,32 @@ export function ItemEditForm({ item, onCancel, onSaved, onDirtyChange }: ItemEdi
             aria-describedby={fieldErrors.description ? "item-description-error" : undefined}
           />
         </ItemFormField>
+
+        {fields.file && isFileItemType(item.type) && (
+          <ItemFormField id="item-file" label={item.type === "image" ? "Image" : "File"} error={fieldErrors.file}>
+            <div className="space-y-2">
+              {!replacement && !isUploading && item.fileName && (
+                <FilePreview
+                  name={item.fileName}
+                  size={item.fileSize}
+                  mimeType={item.mimeType}
+                  imageSrc={item.type === "image" ? itemFileUrl(item.id) : null}
+                />
+              )}
+              <FileUpload
+                id="item-file"
+                type={item.type}
+                value={replacement}
+                onChange={handleReplacementChange}
+                onUploadingChange={setIsUploading}
+                prompt={item.fileName ? "Drag a new file here to replace it, or browse" : undefined}
+                disabled={isPending}
+                describedById={fieldErrors.file ? "item-file-error" : undefined}
+                isInvalid={Boolean(fieldErrors.file)}
+              />
+            </div>
+          </ItemFormField>
+        )}
 
         {fields.content && (
           <ItemFormField
@@ -200,7 +245,7 @@ export function ItemEditForm({ item, onCancel, onSaved, onDirtyChange }: ItemEdi
         <Button type="button" variant="ghost" size="sm" onClick={onCancel} disabled={isPending}>
           Cancel
         </Button>
-        <Button type="submit" size="sm" disabled={isPending || values.title.trim() === ""}>
+        <Button type="submit" size="sm" disabled={isPending || isUploading || values.title.trim() === ""}>
           {isPending && <Loader2 aria-hidden className="animate-spin" />}
           {isPending ? "Saving" : "Save"}
         </Button>

@@ -3,24 +3,27 @@ import { hasFormChanges, itemEditFields, itemFormValues, parseTagInput, visibleF
 
 describe("itemEditFields", () => {
   it("gives snippets and commands content and language", () => {
-    expect(itemEditFields("snippet")).toEqual({ content: true, language: true, url: false });
-    expect(itemEditFields("command")).toEqual({ content: true, language: true, url: false });
+    expect(itemEditFields("snippet")).toEqual({ content: true, language: true, url: false, file: false });
+    expect(itemEditFields("command")).toEqual({ content: true, language: true, url: false, file: false });
   });
 
   it("gives prompts and notes content only", () => {
-    expect(itemEditFields("prompt")).toEqual({ content: true, language: false, url: false });
-    expect(itemEditFields("note")).toEqual({ content: true, language: false, url: false });
+    expect(itemEditFields("prompt")).toEqual({ content: true, language: false, url: false, file: false });
+    expect(itemEditFields("note")).toEqual({ content: true, language: false, url: false, file: false });
   });
 
   it("gives links a URL only", () => {
-    expect(itemEditFields("link")).toEqual({ content: false, language: false, url: true });
+    expect(itemEditFields("link")).toEqual({ content: false, language: false, url: true, file: false });
   });
 
-  it("gives files, images and custom types no type-specific field", () => {
-    const none = { content: false, language: false, url: false };
-    expect(itemEditFields("file")).toEqual(none);
-    expect(itemEditFields("image")).toEqual(none);
-    expect(itemEditFields(null)).toEqual(none);
+  it("gives files and images an uploaded file only", () => {
+    const fileOnly = { content: false, language: false, url: false, file: true };
+    expect(itemEditFields("file")).toEqual(fileOnly);
+    expect(itemEditFields("image")).toEqual(fileOnly);
+  });
+
+  it("gives custom types no type-specific field", () => {
+    expect(itemEditFields(null)).toEqual({ content: false, language: false, url: false, file: false });
   });
 });
 

@@ -4,6 +4,8 @@ export interface ItemEditFields {
   content: boolean;
   language: boolean;
   url: boolean;
+  // An uploaded file (file and image items), replaceable with a new upload
+  file: boolean;
 }
 
 const CONTENT_TYPES: readonly SystemTypeSlug[] = ["snippet", "prompt", "command", "note"];
@@ -16,6 +18,7 @@ export function itemEditFields(type: SystemTypeSlug | null): ItemEditFields {
     content: type !== null && CONTENT_TYPES.includes(type),
     language: type !== null && LANGUAGE_TYPES.includes(type),
     url: type === "link",
+    file: type === "file" || type === "image",
   };
 }
 

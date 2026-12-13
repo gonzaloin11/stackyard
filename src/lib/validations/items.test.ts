@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createItemSchema, ITEM_LIMITS, updateItemSchema } from "@/lib/validations/items";
+import { createItemSchema, ITEM_LIMITS, updateItemSchema, uploadRequestSchema } from "@/lib/validations/items";
 
 const VALID = {
   title: "useDebounce hook",
@@ -97,6 +97,20 @@ describe("createItemSchema", () => {
     for (const type of ["snippet", "prompt", "command", "note", "link"]) {
       expect(createItemSchema.parse({ ...VALID, type }).type).toBe(type);
     }
+    for (const type of ["file", "image"]) {
+      expect(createItemSchema.parse({ ...VALID, type, fileKey: "k", fileName: "a.png" }).type).toBe(type);
+    }
+  });
+
+  it("requires an upload for a file or image, under the file field", () => {
+    for (const type of ["file", "image"]) {
+      expect(issuesFor({ type, title: "Doc", tags: [] })).toEqual([{ path: ["file"], message: "Upload a file" }]);
+    }
+  });
+
+  it("trims the file name and keeps the key", () => {
+    const parsed = createItemSchema.parse({ type: "file", title: "Doc", tags: [], fileKey: "user_1/k.pdf", fileName: " a.pdf " });
+    expect(parsed).toMatchObject({ fileKey: "user_1/k.pdf", fileName: "a.pdf" });
   });
 
   it("applies the edit rules to the other fields", () => {
@@ -111,8 +125,8 @@ describe("createItemSchema", () => {
     });
   });
 
-  it("rejects file, image, unknown and missing types", () => {
-    for (const type of ["file", "image", "widget", undefined]) {
+  it("rejects unknown and missing types", () => {
+    for (const type of ["widget", undefined]) {
       expect(issuesFor({ ...VALID, type })).toEqual([{ path: ["type"], message: "Choose a type" }]);
     }
   });
@@ -136,5 +150,38 @@ describe("createItemSchema", () => {
 
   it("requires a title", () => {
     expect(issuesFor({ type: "note", title: " ", tags: [] })).toEqual([{ path: ["title"], message: "Title is required" }]);
+  });
+});
+
+describe("updateItemSchema file fields", () => {
+  it("accepts a replacement key and name together, or neither", () => {
+    expect(updateItemSchema.parse({ ...VALID, fileKey: "k", fileName: "a.png" })).toMatchObject({ fileKey: "k", fileName: "a.png" });
+    expect(updateItemSchema.parse(VALID)).not.toHaveProperty("fileKey");
+  });
+
+  it("rejects a key without its name, or a name without its key", () => {
+    for (const extra of [{ fileKey: "k" }, { fileName: "a.png" }]) {
+      const result = updateItemSchema.safeParse({ ...VALID, ...extra });
+      expect(result.success ? [] : result.error.issues.map(({ path, message }) => ({ path, message }))).toEqual([
+        { path: ["file"], message: "Upload the file again." },
+      ]);
+    }
+  });
+});
+
+describe("uploadRequestSchema", () => {
+  it("accepts a file or image with a trimmed name and a whole size", () => {
+    expect(uploadRequestSchema.parse({ type: "image", fileName: " logo.png ", fileSize: 10 })).toEqual({
+      type: "image",
+      fileName: "logo.png",
+      fileSize: 10,
+    });
+  });
+
+  it("rejects other types, a blank name and a bad size", () => {
+    expect(uploadRequestSchema.safeParse({ type: "snippet", fileName: "a.txt", fileSize: 1 }).success).toBe(false);
+    expect(uploadRequestSchema.safeParse({ type: "file", fileName: " ", fileSize: 1 }).success).toBe(false);
+    expect(uploadRequestSchema.safeParse({ type: "file", fileName: "a.txt", fileSize: -1 }).success).toBe(false);
+    expect(uploadRequestSchema.safeParse({ type: "file", fileName: "a.txt", fileSize: "1" }).success).toBe(false);
   });
 });

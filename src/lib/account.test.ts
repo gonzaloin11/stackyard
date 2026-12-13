@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   tokenDeleteMany: vi.fn(),
   compare: vi.fn(),
   hashPassword: vi.fn(),
+  deleteFilesWithPrefix: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -22,6 +23,7 @@ vi.mock("@/lib/prisma", () => ({
 vi.mock("bcryptjs", () => ({ default: { compare: mocks.compare } }));
 vi.mock("@/lib/password", () => ({ hashPassword: mocks.hashPassword }));
 vi.mock("@/lib/email", () => ({}));
+vi.mock("@/lib/r2", () => ({ deleteFilesWithPrefix: mocks.deleteFilesWithPrefix }));
 
 import { changeUserPassword, deleteUserAccount } from "@/lib/account";
 
@@ -104,6 +106,11 @@ describe("account", () => {
       });
       expect(mocks.itemDeleteMany).toHaveBeenCalledWith({ where: { userId: USER_ID } });
       expect(mocks.userDelete).toHaveBeenCalledWith({ where: { id: USER_ID } });
+      // Every object under the user's prefix, after the rows are gone
+      expect(mocks.deleteFilesWithPrefix).toHaveBeenCalledWith(`${USER_ID}/`);
+      expect(mocks.deleteFilesWithPrefix.mock.invocationCallOrder[0]).toBeGreaterThan(
+        mocks.transaction.mock.invocationCallOrder[0],
+      );
     }
 
     it("deletes a credentials account whose password matches, in one transaction", async () => {
@@ -127,6 +134,17 @@ describe("account", () => {
 
       expect(await deleteUserAccount(USER_ID, { password: "wrong" })).toBe("wrong-password");
       expect(mocks.transaction).not.toHaveBeenCalled();
+      expect(mocks.deleteFilesWithPrefix).not.toHaveBeenCalled();
+    });
+
+    it("still reports the account deleted when removing its files fails, and logs it", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      mocks.userFindUnique.mockResolvedValue(CREDENTIALS_USER);
+      mocks.compare.mockResolvedValue(true);
+      mocks.deleteFilesWithPrefix.mockRejectedValueOnce(new Error("R2 unreachable"));
+
+      expect(await deleteUserAccount(USER_ID, { password: "mypassword" })).toBe("deleted");
+      expect(console.error).toHaveBeenCalledWith("Deleting the account's files from R2 failed", expect.any(Error));
     });
 
     it("refuses a credentials account confirmed by email instead of password", async () => {

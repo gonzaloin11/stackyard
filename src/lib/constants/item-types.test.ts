@@ -29,8 +29,8 @@ describe("typeFromRouteSegment", () => {
 });
 
 describe("CREATABLE_TYPE_SLUGS", () => {
-  it("offers only the free types, since files and images need uploads", () => {
-    expect(CREATABLE_TYPE_SLUGS).toEqual(["snippet", "prompt", "command", "note", "link"]);
-    expect(CREATABLE_TYPE_SLUGS.some((slug) => ITEM_TYPE_META[slug].proOnly)).toBe(false);
+  it("offers every system type, files and images included", () => {
+    expect(CREATABLE_TYPE_SLUGS).toEqual(["snippet", "prompt", "command", "note", "link", "file", "image"]);
+    expect(CREATABLE_TYPE_SLUGS.filter((slug) => ITEM_TYPE_META[slug].proOnly)).toEqual(["file", "image"]);
   });
 });

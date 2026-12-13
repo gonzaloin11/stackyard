@@ -217,6 +217,17 @@ _2026-12-10_
 - **Fix:** set the IP once before the loop (`IP=198.51.100.77`) and reused it; the 4th request answered `429 Too Many Requests` with `retry-after`.
 - **Rule:** when testing a keyed limit by hand, fix every key part (IP, email, user) before the loop, and check that the limited request differs from the ones before it.
 
+## File storage (Cloudflare R2)
+
+### Browser uploads to R2 fail with a CORS error
+
+_2026-12-13_
+
+- **Symptom:** the first file upload showed "Upload failed. Try again." The browser console said `... has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource.`
+- **Cause:** the browser PUTs the file straight to R2 through a presigned URL, a cross-origin request with non-safelisted headers (`Content-Type`, `Content-Disposition`), so it needs a preflight. The bucket had no CORS policy for `PUT`.
+- **Fix:** in R2 > bucket > Settings > CORS Policy (JSON tab): `AllowedOrigins` `http://localhost:3000` and `https://devstash-gamma-ashy.vercel.app`, `AllowedMethods` `["PUT"]`, `AllowedHeaders` `["Content-Type", "Content-Disposition"]`, `MaxAgeSeconds` 3600. The next upload worked. Downloads and previews need no `GET` rule: they reach R2 by a redirect that links and `<img>` follow without CORS.
+- **Rule:** any new origin that uploads (a custom domain, a Vercel preview URL) must be added to the bucket's CORS policy, and any new header signed into the PUT must be added to `AllowedHeaders`. When an upload fails, read the browser console before the server log: the PUT never reaches the app.
+
 ## Testing (Vitest)
 
 ### Vitest cannot import `next-auth`: `Cannot find module '.../next/server'`
@@ -227,6 +238,15 @@ _2026-12-09_
 - **Cause:** `next-auth` imports `next/server` without a file extension. Node's ESM resolver rejects that; Next's bundler accepts it.
 - **Fix:** `server: { deps: { inline: ["next-auth"] } }` in `vitest.config.mts`, so Vite resolves the import instead of Node.
 - **Rule:** when a test fails to import a Next-adjacent package with "Cannot find module", inline that package in `server.deps.inline` rather than mocking it away.
+
+### Playwright can't upload a file from the scratchpad
+
+_2026-12-13_
+
+- **Symptom:** `browser_file_upload` refused a fixture: `File access denied: ...\scratchpad\fixtures\big.png is outside allowed roots. Allowed roots: c:\Users\Hcins\devstash\.playwright-mcp, c:\Users\Hcins\devstash`.
+- **Cause:** the Playwright MCP server only reads files under the project folder.
+- **Fix:** copied the fixtures to `.playwright-mcp/fixtures/`, which `.playwright-mcp/.gitignore` (`*`) keeps out of git, and uploaded from there.
+- **Rule:** put browser-test fixtures in `.playwright-mcp/`, never elsewhere in the repo.
 
 ## Dependencies
 
