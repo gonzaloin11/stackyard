@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ITEM_LIMITS, updateItemSchema } from "@/lib/validations/items";
+import { createItemSchema, ITEM_LIMITS, updateItemSchema } from "@/lib/validations/items";
 
 const VALID = {
   title: "useDebounce hook",
@@ -84,5 +84,57 @@ describe("updateItemSchema", () => {
 
   it("rejects content over the limit", () => {
     expect(messageFor({ ...VALID, content: "a".repeat(ITEM_LIMITS.content + 1) })).toBe("Content is too long");
+  });
+});
+
+describe("createItemSchema", () => {
+  function issuesFor(input: Record<string, unknown>) {
+    const result = createItemSchema.safeParse(input);
+    return result.success ? [] : result.error.issues.map(({ path, message }) => ({ path, message }));
+  }
+
+  it("accepts each creatable type and keeps it", () => {
+    for (const type of ["snippet", "prompt", "command", "note", "link"]) {
+      expect(createItemSchema.parse({ ...VALID, type }).type).toBe(type);
+    }
+  });
+
+  it("applies the edit rules to the other fields", () => {
+    expect(createItemSchema.parse({ type: "note", title: "  Standup  ", description: " ", tags: ["a", "a"] })).toEqual({
+      type: "note",
+      title: "Standup",
+      description: null,
+      content: null,
+      language: null,
+      url: null,
+      tags: ["a"],
+    });
+  });
+
+  it("rejects file, image, unknown and missing types", () => {
+    for (const type of ["file", "image", "widget", undefined]) {
+      expect(issuesFor({ ...VALID, type })).toEqual([{ path: ["type"], message: "Choose a type" }]);
+    }
+  });
+
+  it("requires a URL for a link, under the url field", () => {
+    expect(issuesFor({ type: "link", title: "Docs", url: "  ", tags: [] })).toEqual([
+      { path: ["url"], message: "URL is required" },
+    ]);
+    expect(issuesFor({ type: "link", title: "Docs", tags: [] })).toEqual([{ path: ["url"], message: "URL is required" }]);
+  });
+
+  it("doesn't require a URL for other types", () => {
+    expect(issuesFor({ type: "snippet", title: "Hook", tags: [] })).toEqual([]);
+  });
+
+  it("still rejects a non-http URL on a link", () => {
+    expect(issuesFor({ type: "link", title: "Bad", url: "javascript:alert(1)", tags: [] })).toEqual([
+      { path: ["url"], message: "Enter a valid http or https URL" },
+    ]);
+  });
+
+  it("requires a title", () => {
+    expect(issuesFor({ type: "note", title: " ", tags: [] })).toEqual([{ path: ["title"], message: "Title is required" }]);
   });
 });

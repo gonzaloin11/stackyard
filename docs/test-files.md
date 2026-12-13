@@ -50,10 +50,11 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 
 ## Database queries: `src/lib/db/`
 
-These six files are named by topic, not after the file they cover.
+These seven files are named by topic, not after the file they cover.
 
 | Test file | Covers |
 | --- | --- |
+| `src/lib/db/create-item.test.ts` | `createItem` in `src/lib/db/items.ts` |
 | `src/lib/db/current-user.test.ts` | `getCurrentUserId()` in `src/lib/db/users.ts` |
 | `src/lib/db/delete-item.test.ts` | `deleteItem` in `src/lib/db/items.ts` |
 | `src/lib/db/item-detail.test.ts` | `getItemDetail` in `src/lib/db/items.ts` |

@@ -2,13 +2,13 @@
 
 import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
 import { updateItem } from "@/actions/items";
 import { BadgeList, DateCard, DrawerSection } from "@/components/items/ItemDrawerParts";
+import { ItemFormField } from "@/components/items/ItemFormField";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { SheetFooter } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import type { ItemDetail } from "@/lib/db/items";
@@ -85,7 +85,7 @@ export function ItemEditForm({ item, onCancel, onSaved, onDirtyChange }: ItemEdi
   return (
     <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
       <div className="flex-1 space-y-5 overflow-y-auto p-6">
-        <Field id="item-title" label="Title" error={fieldErrors.title}>
+        <ItemFormField id="item-title" label="Title" error={fieldErrors.title}>
           <Input
             id="item-title"
             value={values.title}
@@ -96,9 +96,9 @@ export function ItemEditForm({ item, onCancel, onSaved, onDirtyChange }: ItemEdi
             aria-invalid={Boolean(fieldErrors.title)}
             aria-describedby={fieldErrors.title ? "item-title-error" : undefined}
           />
-        </Field>
+        </ItemFormField>
 
-        <Field id="item-description" label="Description" error={fieldErrors.description}>
+        <ItemFormField id="item-description" label="Description" error={fieldErrors.description}>
           <Textarea
             id="item-description"
             value={values.description}
@@ -108,10 +108,10 @@ export function ItemEditForm({ item, onCancel, onSaved, onDirtyChange }: ItemEdi
             aria-invalid={Boolean(fieldErrors.description)}
             aria-describedby={fieldErrors.description ? "item-description-error" : undefined}
           />
-        </Field>
+        </ItemFormField>
 
         {fields.content && (
-          <Field id="item-content" label="Content" error={fieldErrors.content}>
+          <ItemFormField id="item-content" label="Content" error={fieldErrors.content}>
             <Textarea
               id="item-content"
               value={values.content}
@@ -123,11 +123,11 @@ export function ItemEditForm({ item, onCancel, onSaved, onDirtyChange }: ItemEdi
               aria-invalid={Boolean(fieldErrors.content)}
               aria-describedby={fieldErrors.content ? "item-content-error" : undefined}
             />
-          </Field>
+          </ItemFormField>
         )}
 
         {fields.language && (
-          <Field id="item-language" label="Language" error={fieldErrors.language}>
+          <ItemFormField id="item-language" label="Language" error={fieldErrors.language}>
             <Input
               id="item-language"
               value={values.language}
@@ -138,11 +138,11 @@ export function ItemEditForm({ item, onCancel, onSaved, onDirtyChange }: ItemEdi
               aria-invalid={Boolean(fieldErrors.language)}
               aria-describedby={fieldErrors.language ? "item-language-error" : undefined}
             />
-          </Field>
+          </ItemFormField>
         )}
 
         {fields.url && (
-          <Field id="item-url" label="URL" error={fieldErrors.url}>
+          <ItemFormField id="item-url" label="URL" error={fieldErrors.url}>
             <Input
               id="item-url"
               type="url"
@@ -154,10 +154,10 @@ export function ItemEditForm({ item, onCancel, onSaved, onDirtyChange }: ItemEdi
               aria-invalid={Boolean(fieldErrors.url)}
               aria-describedby={fieldErrors.url ? "item-url-error" : undefined}
             />
-          </Field>
+          </ItemFormField>
         )}
 
-        <Field id="item-tags" label="Tags" hint="Separate tags with commas" error={fieldErrors.tags}>
+        <ItemFormField id="item-tags" label="Tags" hint="Separate tags with commas" error={fieldErrors.tags}>
           <Input
             id="item-tags"
             value={values.tags}
@@ -166,7 +166,7 @@ export function ItemEditForm({ item, onCancel, onSaved, onDirtyChange }: ItemEdi
             aria-invalid={Boolean(fieldErrors.tags)}
             aria-describedby={fieldErrors.tags ? "item-tags-error" : "item-tags-hint"}
           />
-        </Field>
+        </ItemFormField>
 
         <dl className="grid grid-cols-2 gap-3">
           <DateCard label="Created" date={item.createdAt} />
@@ -188,33 +188,5 @@ export function ItemEditForm({ item, onCancel, onSaved, onDirtyChange }: ItemEdi
         </Button>
       </SheetFooter>
     </form>
-  );
-}
-
-interface FieldProps {
-  id: string;
-  label: string;
-  hint?: string;
-  error?: string;
-  children: ReactNode;
-}
-
-function Field({ id, label, hint, error, children }: FieldProps) {
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={id}>{label}</Label>
-      {children}
-      {error ? (
-        <p id={`${id}-error`} className="text-xs text-destructive">
-          {error}
-        </p>
-      ) : (
-        hint && (
-          <p id={`${id}-hint`} className="text-xs text-muted-foreground">
-            {hint}
-          </p>
-        )
-      )}
-    </div>
   );
 }

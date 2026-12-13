@@ -4,12 +4,17 @@ const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
   updateItem: vi.fn(),
   deleteItem: vi.fn(),
+  createItem: vi.fn(),
 }));
 
 vi.mock("@/auth", () => ({ auth: mocks.auth }));
-vi.mock("@/lib/db/items", () => ({ updateItem: mocks.updateItem, deleteItem: mocks.deleteItem }));
+vi.mock("@/lib/db/items", () => ({
+  updateItem: mocks.updateItem,
+  deleteItem: mocks.deleteItem,
+  createItem: mocks.createItem,
+}));
 
-import { deleteItem, updateItem } from "@/actions/items";
+import { createItem, deleteItem, updateItem } from "@/actions/items";
 
 const SESSION = { user: { id: "user_1" } };
 const VALID = { title: " useDebounce ", description: "", content: "code", tags: ["react"] };
@@ -152,5 +157,76 @@ describe("deleteItem action", () => {
 
     expect(result).toEqual({ success: false, data: null, error: "Couldn't delete the item. Try again.", notFound: false });
     expect(console.error).toHaveBeenCalledWith("Deleting the item failed", expect.any(Error));
+  });
+});
+
+describe("createItem action", () => {
+  const NEW_SNIPPET = { type: "snippet", title: " useDebounce ", content: "code", language: "ts", url: "https://x.dev", tags: ["react"] };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.auth.mockResolvedValue(SESSION);
+  });
+
+  it("creates the validated item for the signed-in user and returns it", async () => {
+    mocks.createItem.mockResolvedValue(SAVED);
+
+    const result = await createItem(NEW_SNIPPET);
+
+    expect(result).toEqual({ success: true, data: SAVED, error: null, fieldErrors: null });
+    expect(mocks.createItem).toHaveBeenCalledWith("user_1", {
+      type: "snippet",
+      title: "useDebounce",
+      description: null,
+      content: "code",
+      language: "ts",
+      url: "https://x.dev",
+      tags: ["react"],
+    });
+  });
+
+  it("refuses without a session", async () => {
+    mocks.auth.mockResolvedValue(null);
+
+    const result = await createItem(NEW_SNIPPET);
+
+    expect(result).toEqual({ success: false, data: null, error: "Your session has ended. Sign in again.", fieldErrors: null });
+    expect(mocks.createItem).not.toHaveBeenCalled();
+  });
+
+  it("returns field errors for invalid input without touching the database", async () => {
+    const result = await createItem({ type: "link", title: "", tags: [] });
+
+    expect(result).toEqual({
+      success: false,
+      data: null,
+      error: "Title is required",
+      fieldErrors: { title: "Title is required", url: "URL is required" },
+    });
+    expect(mocks.createItem).not.toHaveBeenCalled();
+  });
+
+  it("rejects a type the dialog can't create", async () => {
+    const result = await createItem({ ...NEW_SNIPPET, type: "file" });
+
+    expect(result.fieldErrors).toEqual({ type: "Choose a type" });
+    expect(mocks.createItem).not.toHaveBeenCalled();
+  });
+
+  it("rejects a payload that isn't an object", async () => {
+    const result = await createItem("snippet");
+
+    expect(result.success).toBe(false);
+    expect(mocks.createItem).not.toHaveBeenCalled();
+  });
+
+  it("logs and returns a generic error when creating fails", async () => {
+    mocks.createItem.mockRejectedValue(new Error("connection lost"));
+
+    const result = await createItem(NEW_SNIPPET);
+
+    expect(result).toEqual({ success: false, data: null, error: "Couldn't create the item. Try again.", fieldErrors: null });
+    expect(console.error).toHaveBeenCalledWith("Creating the item failed", expect.any(Error));
   });
 });

@@ -2,7 +2,7 @@ import { isSystemTypeSlug, SYSTEM_TYPE_SLUGS, type SystemTypeSlug } from "@/lib/
 import type { Prisma } from "@/generated/prisma/client";
 import { itemEditFields } from "@/lib/item-fields";
 import { prisma } from "@/lib/prisma";
-import type { UpdateItemInput } from "@/lib/validations/items";
+import type { CreateItemInput, UpdateItemInput } from "@/lib/validations/items";
 
 const RECENT_ITEMS_LIMIT = 10;
 
@@ -149,6 +149,39 @@ export async function updateItem(userId: string, id: string, input: UpdateItemIn
       },
       select: itemDetailSelect,
     });
+  });
+
+  return toItemDetail(item);
+}
+
+// Creates an item of a system type for the user and returns it as the drawer shows it. The type
+// is looked up by name, never taken as an id from the client. Fields the type doesn't use (a
+// link's content) are not written. Each tag name is connected or created for this user.
+export async function createItem(userId: string, input: CreateItemInput): Promise<ItemDetail> {
+  const itemType = await prisma.itemType.findFirst({
+    where: { name: input.type, isSystem: true, userId: null },
+    select: { id: true },
+  });
+  if (!itemType) throw new Error(`System item type "${input.type}" is missing; run the seed`);
+
+  const fields = itemEditFields(input.type);
+  const item = await prisma.item.create({
+    data: {
+      userId,
+      itemTypeId: itemType.id,
+      title: input.title,
+      description: input.description,
+      ...(fields.content && { content: input.content }),
+      ...(fields.language && { language: input.language }),
+      ...(fields.url && { url: input.url }),
+      tags: {
+        connectOrCreate: input.tags.map((name) => ({
+          where: { userId_name: { userId, name } },
+          create: { name, userId },
+        })),
+      },
+    },
+    select: itemDetailSelect,
   });
 
   return toItemDetail(item);

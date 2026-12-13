@@ -1,9 +1,14 @@
 "use server";
 
 import { auth } from "@/auth";
-import { deleteItem as removeItem, updateItem as saveItem, type ItemDetail } from "@/lib/db/items";
+import {
+  createItem as addItem,
+  deleteItem as removeItem,
+  updateItem as saveItem,
+  type ItemDetail,
+} from "@/lib/db/items";
 import { firstFieldErrors, type FieldErrors } from "@/lib/validations/field-errors";
-import { itemIdSchema, updateItemSchema } from "@/lib/validations/items";
+import { createItemSchema, itemIdSchema, updateItemSchema } from "@/lib/validations/items";
 
 export interface UpdateItemState {
   success: boolean;
@@ -41,6 +46,28 @@ export async function updateItem(itemId: string, data: unknown): Promise<UpdateI
   } catch (error) {
     console.error("Updating the item failed", error);
     return failure("Couldn't save the item. Try again.");
+  }
+}
+
+// Same answer as an edit: the created item, or one message per invalid field
+export type CreateItemState = UpdateItemState;
+
+export async function createItem(data: unknown): Promise<CreateItemState> {
+  const session = await auth();
+  const userId = session?.user?.id;
+  if (!userId) return failure(SIGNED_OUT);
+
+  const parsed = createItemSchema.safeParse(data);
+  if (!parsed.success) {
+    return failure(parsed.error.issues[0]?.message ?? "Check the highlighted fields", firstFieldErrors(parsed.error));
+  }
+
+  try {
+    const item = await addItem(userId, parsed.data);
+    return { success: true, data: item, error: null, fieldErrors: null };
+  } catch (error) {
+    console.error("Creating the item failed", error);
+    return failure("Couldn't create the item. Try again.");
   }
 }
 
