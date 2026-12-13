@@ -1,16 +1,28 @@
-# Current Feature
+# Current Feature: Delete Items
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- The Delete button in the item drawer (`ItemDrawerActions.tsx`) is enabled once the item has loaded, in view mode
+- Clicking it opens a shadcn `AlertDialog` confirmation ("Delete this item?", naming the item's title, saying it can't be undone) with Cancel and a destructive Delete button
+- Confirming calls a new `deleteItem(itemId)` server action in `src/actions/items.ts`: checks the session with `auth()`, validates the id with `itemIdSchema`, and answers `{ success, data, error }`
+- A new `deleteItem(userId, id)` in `src/lib/db/items.ts` deletes only an item owned by the user (`where: { id, userId }`); an unknown or other user's id answers "not found" without deleting anything
+- On success: the dialog and drawer close, a sonner toast says the item was deleted, and `router.refresh()` removes it from the dashboard, `/items/[type]` lists, sidebar counts and stats
+- On failure: an error toast, the dialog stays usable, the item is kept
+- The Delete button shows a pending state and can't be submitted twice
+- Unit tests for the action (success, no session, bad id, not found, database error) and the query; `npm test`, lint, types and `npm run build` pass
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- Inline feature, no spec file.
+- Reuse the existing shadcn `alert-dialog` (already used by `DeleteAccountDialog`) and the `<Toaster position="top-center" />` from the edit feature.
+- Item → Collection join rows (`ItemCollection`) cascade on item delete; tags are many-to-many and stay (unused tags are kept, same as edit).
+- File items: no R2 upload exists yet, so there is no R2 object to delete; leave that for the R2 feature.
+- A save or delete that answers after the drawer moved to another item must not act on the new one (same `openItemIdRef` guard as edit).
+- Favorite and Pin stay disabled; they are separate features.
 
  ## History
  <!-- Keep this updated. Earliest to latest -->

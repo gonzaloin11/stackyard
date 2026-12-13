@@ -1,7 +1,7 @@
 "use server";
 
 import { auth } from "@/auth";
-import { updateItem as saveItem, type ItemDetail } from "@/lib/db/items";
+import { deleteItem as removeItem, updateItem as saveItem, type ItemDetail } from "@/lib/db/items";
 import { firstFieldErrors, type FieldErrors } from "@/lib/validations/field-errors";
 import { itemIdSchema, updateItemSchema } from "@/lib/validations/items";
 
@@ -41,5 +41,36 @@ export async function updateItem(itemId: string, data: unknown): Promise<UpdateI
   } catch (error) {
     console.error("Updating the item failed", error);
     return failure("Couldn't save the item. Try again.");
+  }
+}
+
+export interface DeleteItemState {
+  success: boolean;
+  data: { id: string } | null;
+  error: string | null;
+  // The item is already gone (deleted elsewhere, or never the user's): the drawer treats it as deleted
+  notFound: boolean;
+}
+
+function deleteFailure(error: string, notFound = false): DeleteItemState {
+  return { success: false, data: null, error, notFound };
+}
+
+export async function deleteItem(itemId: string): Promise<DeleteItemState> {
+  const session = await auth();
+  const userId = session?.user?.id;
+  if (!userId) return deleteFailure(SIGNED_OUT);
+
+  const id = itemIdSchema.safeParse(itemId);
+  if (!id.success) return deleteFailure(NOT_FOUND, true);
+
+  try {
+    // Scoped by userId: another user's item answers the same as a missing one
+    const deleted = await removeItem(userId, id.data);
+    if (!deleted) return deleteFailure(NOT_FOUND, true);
+    return { success: true, data: { id: id.data }, error: null, notFound: false };
+  } catch (error) {
+    console.error("Deleting the item failed", error);
+    return deleteFailure("Couldn't delete the item. Try again.");
   }
 }

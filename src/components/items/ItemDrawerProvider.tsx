@@ -87,6 +87,16 @@ export function ItemDrawerProvider({ children }: ItemDrawerProviderProps) {
     setDetail({ status: "loaded", item });
   }
 
+  // The item is gone, so the drawer closes without asking. A delete that finishes after the
+  // drawer closed or moved to another item leaves it alone.
+  function handleDeleted(id: string) {
+    if (openItemIdRef.current !== id) return;
+    requestRef.current?.abort();
+    openItemIdRef.current = null;
+    setHasUnsavedEdits(false);
+    setIsOpen(false);
+  }
+
   const value = useMemo(() => ({ openItem }), [openItem]);
 
   return (
@@ -100,6 +110,7 @@ export function ItemDrawerProvider({ children }: ItemDrawerProviderProps) {
             detail={detail}
             onRetry={() => openItem(summary)}
             onSaved={handleSaved}
+            onDeleted={handleDeleted}
             onDirtyChange={setHasUnsavedEdits}
           />
         )}

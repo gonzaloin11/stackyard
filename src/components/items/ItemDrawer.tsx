@@ -21,10 +21,11 @@ interface ItemDrawerProps {
   detail: ItemDetailState;
   onRetry: () => void;
   onSaved: (item: ItemDetail) => void;
+  onDeleted: (id: string) => void;
   onDirtyChange: (isDirty: boolean) => void;
 }
 
-export function ItemDrawer({ summary, detail, onRetry, onSaved, onDirtyChange }: ItemDrawerProps) {
+export function ItemDrawer({ summary, detail, onRetry, onSaved, onDeleted, onDirtyChange }: ItemDrawerProps) {
   const [isEditing, setIsEditing] = useState(false);
   // After leaving edit mode, focus goes back to the Edit button instead of the page
   const [hasEdited, setHasEdited] = useState(false);
@@ -72,6 +73,7 @@ export function ItemDrawer({ summary, detail, onRetry, onSaved, onDirtyChange }:
             key={summary.id}
             item={item}
             onEdit={() => setIsEditing(true)}
+            onDeleted={onDeleted}
             focusEdit={hasEdited}
           />
         </>

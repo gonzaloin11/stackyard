@@ -2,6 +2,7 @@
 
 import { Check, Copy, Pencil, Pin, Star, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { DeleteItemDialog } from "@/components/items/DeleteItemDialog";
 import { Button } from "@/components/ui/button";
 import { SheetFooter } from "@/components/ui/sheet";
 import type { ItemDetail } from "@/lib/db/items";
@@ -21,13 +22,14 @@ interface ItemDrawerActionsProps {
   // null while the detail loads or after it failed
   item: ItemDetail | null;
   onEdit: () => void;
+  onDeleted: (id: string) => void;
   // Focus Edit on mount: set when the drawer comes back from edit mode
   focusEdit: boolean;
 }
 
-// Copy and Edit work now. Favorite, Pin and Delete show the item's state but stay disabled
+// Copy, Edit and Delete work now. Favorite and Pin show the item's state but stay disabled
 // until those actions exist.
-export function ItemDrawerActions({ item, onEdit, focusEdit }: ItemDrawerActionsProps) {
+export function ItemDrawerActions({ item, onEdit, onDeleted, focusEdit }: ItemDrawerActionsProps) {
   const [copyStatus, setCopyStatus] = useState<CopyStatus>("idle");
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -74,10 +76,10 @@ export function ItemDrawerActions({ item, onEdit, focusEdit }: ItemDrawerActions
         <Pencil aria-hidden />
         <ActionLabel>Edit</ActionLabel>
       </Button>
-      <Button variant="ghost" size="sm" disabled className="ml-auto text-destructive">
+      <DeleteItemDialog item={item} onDeleted={onDeleted}>
         <Trash2 aria-hidden />
         <ActionLabel>Delete</ActionLabel>
-      </Button>
+      </DeleteItemDialog>
       <span role="status" className="sr-only">
         {copyStatus === "idle" ? "" : COPY_LABELS[copyStatus]}
       </span>
