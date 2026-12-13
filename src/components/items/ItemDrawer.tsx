@@ -1,19 +1,21 @@
 "use client";
 
-import { File } from "lucide-react";
+import { Download, File } from "lucide-react";
 import { useState } from "react";
 import { CodeEditor } from "@/components/items/CodeEditor";
+import { FilePreview } from "@/components/items/FilePreview";
 import { ItemDrawerActions } from "@/components/items/ItemDrawerActions";
 import { BadgeList, DateCard, DrawerSection } from "@/components/items/ItemDrawerParts";
 import { ItemEditForm } from "@/components/items/ItemEditForm";
 import { MarkdownEditor } from "@/components/items/MarkdownEditor";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ITEM_TYPE_META } from "@/lib/constants/item-types";
 import type { ItemDetail, ItemSummary } from "@/lib/db/items";
 import type { ItemDetailState } from "@/lib/fetch-item-detail";
+import { itemFileUrl } from "@/lib/files";
 import { itemEditFields } from "@/lib/item-fields";
 import { safeExternalUrl } from "@/lib/safe-url";
 import { cn } from "@/lib/utils";
@@ -94,18 +96,22 @@ function ItemDetailBody({ item }: { item: ItemDetail }) {
 
   return (
     <>
-      <DrawerSection
-        title="Content"
-        aside={!code && item.language && <Badge variant="outline">{item.language}</Badge>}
-      >
-        {code ? (
-          <CodeEditor value={code} language={item.language} readOnly ariaLabel="Content" />
-        ) : markdown ? (
-          <MarkdownEditor value={markdown} readOnly ariaLabel="Content" />
-        ) : (
-          <ItemContent item={item} />
-        )}
-      </DrawerSection>
+      {fields.file ? (
+        <ItemFileSection item={item} />
+      ) : (
+        <DrawerSection
+          title="Content"
+          aside={!code && item.language && <Badge variant="outline">{item.language}</Badge>}
+        >
+          {code ? (
+            <CodeEditor value={code} language={item.language} readOnly ariaLabel="Content" />
+          ) : markdown ? (
+            <MarkdownEditor value={markdown} readOnly ariaLabel="Content" />
+          ) : (
+            <ItemContent item={item} />
+          )}
+        </DrawerSection>
+      )}
 
       <dl className="grid grid-cols-2 gap-3">
         <DateCard label="Last used" date={item.lastUsedAt} />
@@ -120,6 +126,38 @@ function ItemDetailBody({ item }: { item: ItemDetail }) {
         <BadgeList names={item.tags} empty="No tags." />
       </DrawerSection>
     </>
+  );
+}
+
+// A file or image item: the image itself (images only), the file's details and a Download link.
+// The link goes through the item's file route, which checks ownership and redirects to a
+// short-lived R2 URL whose stored Content-Disposition saves the file under its original name.
+function ItemFileSection({ item }: { item: ItemDetail }) {
+  const isImage = item.type === "image";
+
+  if (!item.fileName) {
+    return (
+      <DrawerSection title={isImage ? "Image" : "File"}>
+        <p className="text-sm text-muted-foreground">No file.</p>
+      </DrawerSection>
+    );
+  }
+
+  return (
+    <DrawerSection title={isImage ? "Image" : "File"}>
+      <FilePreview
+        name={item.fileName}
+        size={item.fileSize}
+        mimeType={item.mimeType}
+        imageSrc={isImage ? itemFileUrl(item.id) : null}
+        actions={
+          <a href={itemFileUrl(item.id)} className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <Download aria-hidden />
+            Download
+          </a>
+        }
+      />
+    </DrawerSection>
   );
 }
 

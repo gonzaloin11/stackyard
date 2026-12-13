@@ -1,16 +1,44 @@
-# Current Feature
+# Current Feature: File & Image Upload (Cloudflare R2)
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- Upload API route for R2, checking auth, file size and MIME type on the server
+- Prisma functions for file items stay in `src/lib/db/items.ts`
+- `FileUpload` component with drag-and-drop and an upload progress indicator
+- `NewItemDialog` offers File and Image types and uses `FileUpload` for them
+- Image items show an image preview; file items show file info (name, size, type)
+- Download proxy API route that streams the R2 object (no CORS setup on the bucket), scoped by `userId`
+- Download button in the item drawer for file and image items
+- Deleting an item deletes its R2 object
+- Constraints enforced on client and server:
+  - Images, 5 MB max: `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.svg` (`image/png`, `image/jpeg`, `image/gif`, `image/webp`, `image/svg+xml`)
+  - Files, 10 MB max: `.pdf`, `.txt`, `.md`, `.json`, `.yaml`, `.yml`, `.xml`, `.csv`, `.toml`, `.ini` (`application/pdf`, `text/plain`, `text/markdown`, `application/json`, `application/x-yaml`, `text/yaml`, `application/xml`, `text/xml`, `text/csv`, `application/toml`; `.ini` as `text/plain`)
+- Unit tests for the new route handlers, actions and utilities (success, validation, errors)
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- Spec: `context/features/file-image-spec.md`.
+- Env: `.env.example` (uncommitted) adds `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME` and `R2_PUBLIC_URL`.
+- Store the R2 key in `Item.fileKey`, never a URL; also `fileName`, `fileSize`, `mimeType`. No migration needed: the columns exist.
+- Generate keys on the server (e.g. `<userId>/<cuid>-<sanitized name>`); never trust a client key. Download and delete must check `userId` before touching R2.
+- `createItemSchema` and `CREATABLE_TYPE_SLUGS` allow only the five text and link types today; file and image must be added.
+
+### Decided at load (2026-12-13)
+
+- **Upload: straight to R2 with a presigned `PUT`.** The upload route checks the session, type, extension, MIME type and declared size, generates the key and returns a short-lived presigned URL signed for that `Content-Type`; the browser uploads with `XMLHttpRequest` for progress. Reason: Vercel functions reject request bodies over 4.5 MB. A presigned `PUT` can't enforce the size, so creating or replacing the item runs `HeadObject` on the key (prefix must be the user's, object must exist, size and type within limits) and deletes an object that fails. The bucket needs a CORS rule allowing `PUT` with `Content-Type` from `http://localhost:3000` and the production origin (upload only; downloads go through the proxy). Cancelling the dialog after an upload deletes the pending object best-effort; any left are orphans (not cleaned up in this feature).
+- **No `R2_PUBLIC_URL`.** The bucket stays private; remove it from `.env.example` and document the R2 variables with a comment, like the others.
+- **SVG and previews.** Planned as proxy headers (`nosniff`, a sandbox CSP); superseded by the redirect below. Every object is stored with `Content-Disposition: attachment`, so opening its URL downloads it, and previews use `<img>`, where SVG scripts don't run.
+- **Added during build: size and type signed into the PUT.** `createUploadUrl` passes `ContentLength` and `signableHeaders: content-type, content-length` (the presigner leaves `content-type` unsigned by default), so R2 itself refuses a PUT whose size or type differs from what the upload route checked; verified against R2 (bigger body and `text/html` both 403 `SignatureDoesNotMatch`). The `HeadObject` check at save time stays as a second line. Also a rate limit, `upload` 30 / 15 min by user id, on `POST /api/upload`.
+- **From the review (2026-12-13).** Fixed: a key one of the user's items already holds is refused on create and replace (a crafted request could point two items at one object, and deleting either would delete the other's file); `isFileKeyInUse` is scoped by `userId`; a failed save no longer deletes the verified upload, so a retry with the same file works (the form discards it when it closes); `NewItemDialog` fills a blank title with a functional update and `ItemEditForm` reads the latest values from a ref, so text typed while an upload runs isn't reverted; `FileUpload` keeps its file input mounted in every state (focus no longer drops to the page), announces upload, cancel and removal in a status region, returns focus to the input after Remove, ignores drag-leave into its own children, and lets a new pick replace an upload in flight. Not addressed: no per-user storage cap or cleanup of unreferenced objects (a closed tab or a direct API caller can leave uploads up to 30 per 15 min, each at most 10 MB by the signed length, until account deletion); two concurrent replacements of one item can both delete the same old file and orphan one new upload; no magic-byte check (contents are served as their extension's type with `attachment`).
+- **Changed at start: downloads redirect instead of streaming.** Vercel caps a function's response at 4.5 MB and its docs don't confirm streamed responses escape it, so `GET /api/items/[id]/file` checks the session and ownership, then answers 302 to a 5-minute presigned GET (`Cache-Control: private, no-store`). Links and `<img>` follow redirects without CORS. R2 doesn't document response-header overrides on GET, so the object is stored with `Content-Disposition: attachment; filename*=...` at upload (signed into the PUT): links download under the original name, an SVG opened directly downloads instead of running, and `<img>` still renders it. Upload CORS must allow the `Content-Disposition` header too.
+- **Editing file items: best user experience.** Title, description and tags edit as for other types, and the edit form also shows the current file (preview or file info) with a "Replace file" drop zone using the same `FileUpload`, size and type rules. The new object is uploaded first; the item switches to it only on Save, and the old object is deleted after the save succeeds. Cancel deletes the unsaved new upload best-effort. The item type can't change.
+- **Account deletion removes files.** `deleteUserAccount` collects the user's `fileKey`s before the delete and removes those R2 objects after it succeeds, best-effort and logged.
+- **No Pro gating.** File and image stay open to every user until roadmap step 16 (`FEATURE_GATING_ENABLED`).
+- Read `context/lessons.md` (Vercel env vars, route handler `try/catch` and prerender bail-out) before writing route handlers. R2 variables must be in Vercel before the next production deploy.
 
  ## History
  <!-- Keep this updated. Earliest to latest -->

@@ -16,6 +16,7 @@ import { createItem } from "@/lib/db/items";
 import type { CreateItemInput } from "@/lib/validations/items";
 
 const CREATED_AT = new Date("2026-12-12T10:00:00Z");
+const FILE = { key: "user_1/0b6f2c1e-1d2a-4c3b-9e8f-7a6b5c4d3e2f-Report.pdf", name: "Report.pdf", size: 2048, mimeType: "application/pdf" };
 
 const INPUT: CreateItemInput = {
   type: "command",
@@ -123,6 +124,22 @@ describe("createItem", () => {
     expect(createData()).toMatchObject({ content: "git fetch --prune" });
     expect(createData()).not.toHaveProperty("language");
     expect(createData()).not.toHaveProperty("url");
+  });
+
+  it("stores the verified upload for a file item, and no content, language or URL", async () => {
+    mocks.itemTypeFindFirst.mockResolvedValue({ id: "sys_file" });
+
+    await createItem("user_1", { ...INPUT, type: "file" }, FILE);
+
+    expect(createData()).toMatchObject({ fileKey: FILE.key, fileName: "Report.pdf", fileSize: 2048, mimeType: "application/pdf" });
+    expect(createData()).not.toHaveProperty("content");
+    expect(createData()).not.toHaveProperty("url");
+  });
+
+  it("ignores an upload passed with a text type", async () => {
+    await createItem("user_1", INPUT, FILE);
+
+    expect(createData()).not.toHaveProperty("fileKey");
   });
 
   it("throws without creating when the system type is missing", async () => {

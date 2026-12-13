@@ -19,6 +19,8 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/app/api/auth/register/route.test.ts` | `src/app/api/auth/register/route.ts` |
 | `src/app/api/auth/verify-email/route.test.ts` | `src/app/api/auth/verify-email/route.ts` |
 | `src/app/api/items/[id]/route.test.ts` | `src/app/api/items/[id]/route.ts` |
+| `src/app/api/items/[id]/file/route.test.ts` | `src/app/api/items/[id]/file/route.ts` |
+| `src/app/api/upload/route.test.ts` | `src/app/api/upload/route.ts` |
 
 ## Utilities: `src/lib/`
 
@@ -34,16 +36,20 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/lib/email.test.ts` | `src/lib/email.ts` |
 | `src/lib/email-verification.test.ts` | `src/lib/email-verification.ts` |
 | `src/lib/fetch-item-detail.test.ts` | `src/lib/fetch-item-detail.ts` |
+| `src/lib/files.test.ts` | `src/lib/files.ts` |
 | `src/lib/flags.test.ts` | `src/lib/flags.ts` |
 | `src/lib/initials.test.ts` | `src/lib/initials.ts` |
 | `src/lib/item-fields.test.ts` | `src/lib/item-fields.ts` |
 | `src/lib/password.test.ts` | `src/lib/password.ts` |
 | `src/lib/password-reset.test.ts` | `src/lib/password-reset.ts` |
+| `src/lib/r2.test.ts` | `src/lib/r2.ts` |
 | `src/lib/rate-limit.test.ts` | `src/lib/rate-limit.ts` |
 | `src/lib/safe-url.test.ts` | `src/lib/safe-url.ts` |
 | `src/lib/session.test.ts` | `src/lib/session.ts` |
 | `src/lib/session-user.test.ts` | `src/lib/session-user.ts` |
 | `src/lib/tokens.test.ts` | `src/lib/tokens.ts` |
+| `src/lib/upload-file.test.ts` | `src/lib/upload-file.ts` |
+| `src/lib/uploads.test.ts` | `src/lib/uploads.ts` |
 | `src/lib/constants/item-types.test.ts` | `src/lib/constants/item-types.ts` |
 | `src/lib/validations/auth.test.ts` | `src/lib/validations/auth.ts` |
 | `src/lib/validations/field-errors.test.ts` | `src/lib/validations/field-errors.ts` |
@@ -51,7 +57,7 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 
 ## Database queries: `src/lib/db/`
 
-These seven files are named by topic, not after the file they cover.
+These eight files are named by topic, not after the file they cover.
 
 | Test file | Covers |
 | --- | --- |
@@ -59,6 +65,7 @@ These seven files are named by topic, not after the file they cover.
 | `src/lib/db/current-user.test.ts` | `getCurrentUserId()` in `src/lib/db/users.ts` |
 | `src/lib/db/delete-item.test.ts` | `deleteItem` in `src/lib/db/items.ts` |
 | `src/lib/db/item-detail.test.ts` | `getItemDetail` in `src/lib/db/items.ts` |
+| `src/lib/db/item-file.test.ts` | `getItemFile` and `isFileKeyInUse` in `src/lib/db/items.ts` |
 | `src/lib/db/items-by-type.test.ts` | `getItemsByType` in `src/lib/db/items.ts` |
 | `src/lib/db/profile-queries.test.ts` | profile queries in `src/lib/db/items.ts` and `src/lib/db/users.ts` |
 | `src/lib/db/update-item.test.ts` | `updateItem` in `src/lib/db/items.ts` |

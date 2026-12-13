@@ -5,6 +5,10 @@ const mocks = vi.hoisted(() => ({
   updateItem: vi.fn(),
   deleteItem: vi.fn(),
   createItem: vi.fn(),
+  getItemFile: vi.fn(),
+  isFileKeyInUse: vi.fn(),
+  verifyUploadedFile: vi.fn(),
+  deleteFileQuietly: vi.fn(),
 }));
 
 vi.mock("@/auth", () => ({ auth: mocks.auth }));
@@ -12,13 +16,24 @@ vi.mock("@/lib/db/items", () => ({
   updateItem: mocks.updateItem,
   deleteItem: mocks.deleteItem,
   createItem: mocks.createItem,
+  getItemFile: mocks.getItemFile,
+  isFileKeyInUse: mocks.isFileKeyInUse,
+}));
+vi.mock("@/lib/r2", () => ({ deleteFileQuietly: mocks.deleteFileQuietly }));
+vi.mock("@/lib/uploads", async (importOriginal) => ({
+  // The real key check: it is pure, and discardUpload depends on it
+  isUserFileKey: (await importOriginal<typeof import("@/lib/uploads")>()).isUserFileKey,
+  verifyUploadedFile: mocks.verifyUploadedFile,
 }));
 
-import { createItem, deleteItem, updateItem } from "@/actions/items";
+import { createItem, deleteItem, discardUpload, updateItem } from "@/actions/items";
 
 const SESSION = { user: { id: "user_1" } };
 const VALID = { title: " useDebounce ", description: "", content: "code", tags: ["react"] };
 const SAVED = { id: "item_1", title: "useDebounce", tags: ["react"] };
+const NEW_KEY = "user_1/0b6f2c1e-1d2a-4c3b-9e8f-7a6b5c4d3e2f-report.pdf";
+const OLD_KEY = "user_1/1c7a3d2f-2e3b-4d4c-8f9a-8b7c6d5e4f3a-old.pdf";
+const VERIFIED = { key: NEW_KEY, name: "Report.pdf", size: 2048, mimeType: "application/pdf" };
 
 describe("updateItem action", () => {
   beforeEach(() => {
@@ -33,14 +48,20 @@ describe("updateItem action", () => {
     const result = await updateItem("item_1", VALID);
 
     expect(result).toEqual({ success: true, data: SAVED, error: null, fieldErrors: null });
-    expect(mocks.updateItem).toHaveBeenCalledWith("user_1", "item_1", {
-      title: "useDebounce",
-      description: null,
-      content: "code",
-      language: null,
-      url: null,
-      tags: ["react"],
-    });
+    expect(mocks.updateItem).toHaveBeenCalledWith(
+      "user_1",
+      "item_1",
+      {
+        title: "useDebounce",
+        description: null,
+        content: "code",
+        language: null,
+        url: null,
+        tags: ["react"],
+      },
+      undefined,
+    );
+    expect(mocks.getItemFile).not.toHaveBeenCalled();
   });
 
   it("refuses without a session", async () => {
@@ -101,6 +122,113 @@ describe("updateItem action", () => {
     });
     expect(console.error).toHaveBeenCalledWith("Updating the item failed", expect.any(Error));
   });
+
+  describe("with a replacement file", () => {
+    const WITH_FILE = { ...VALID, fileKey: NEW_KEY, fileName: "Report.pdf" };
+
+    beforeEach(() => {
+      mocks.getItemFile.mockResolvedValue({ type: "file", fileKey: OLD_KEY });
+      mocks.verifyUploadedFile.mockResolvedValue({ ok: true, file: VERIFIED });
+      mocks.isFileKeyInUse.mockResolvedValue(false);
+    });
+
+    it("checks the upload against the item's type, saves it and deletes the old file", async () => {
+      mocks.updateItem.mockResolvedValue(SAVED);
+
+      const result = await updateItem("item_1", WITH_FILE);
+
+      expect(result.success).toBe(true);
+      expect(mocks.getItemFile).toHaveBeenCalledWith("user_1", "item_1");
+      expect(mocks.verifyUploadedFile).toHaveBeenCalledWith("user_1", "file", NEW_KEY, "Report.pdf");
+      expect(mocks.updateItem).toHaveBeenCalledWith(
+        "user_1",
+        "item_1",
+        expect.objectContaining({ fileKey: NEW_KEY }),
+        VERIFIED,
+      );
+      expect(mocks.deleteFileQuietly).toHaveBeenCalledWith(OLD_KEY);
+      expect(mocks.deleteFileQuietly).not.toHaveBeenCalledWith(NEW_KEY);
+    });
+
+    it("deletes nothing old when the item had no file yet", async () => {
+      mocks.getItemFile.mockResolvedValue({ type: "image", fileKey: null });
+      mocks.updateItem.mockResolvedValue(SAVED);
+
+      await updateItem("item_1", WITH_FILE);
+
+      expect(mocks.verifyUploadedFile).toHaveBeenCalledWith("user_1", "image", NEW_KEY, "Report.pdf");
+      expect(mocks.deleteFileQuietly).not.toHaveBeenCalled();
+    });
+
+    it("returns the upload error under the file field without saving", async () => {
+      mocks.verifyUploadedFile.mockResolvedValue({ ok: false, error: "Files must be 10 MB or smaller" });
+
+      const result = await updateItem("item_1", WITH_FILE);
+
+      expect(result).toEqual({
+        success: false,
+        data: null,
+        error: "Files must be 10 MB or smaller",
+        fieldErrors: { file: "Files must be 10 MB or smaller" },
+      });
+      expect(mocks.updateItem).not.toHaveBeenCalled();
+    });
+
+    it("refuses a file for an item whose type can't hold one", async () => {
+      mocks.getItemFile.mockResolvedValue({ type: "snippet", fileKey: null });
+
+      const result = await updateItem("item_1", WITH_FILE);
+
+      expect(result.fieldErrors).toEqual({ file: "This item can't hold a file." });
+      expect(mocks.verifyUploadedFile).not.toHaveBeenCalled();
+      expect(mocks.updateItem).not.toHaveBeenCalled();
+    });
+
+    it("answers not found when the item is missing or another user's", async () => {
+      mocks.getItemFile.mockResolvedValue(null);
+
+      const result = await updateItem("item_2", WITH_FILE);
+
+      expect(result.error).toBe("This item no longer exists.");
+      expect(mocks.verifyUploadedFile).not.toHaveBeenCalled();
+    });
+
+    it("refuses a key another of the user's items already holds", async () => {
+      mocks.isFileKeyInUse.mockResolvedValue(true);
+
+      const result = await updateItem("item_1", WITH_FILE);
+
+      expect(result.fieldErrors).toEqual({ file: "Upload the file again." });
+      expect(mocks.isFileKeyInUse).toHaveBeenCalledWith("user_1", NEW_KEY);
+      expect(mocks.verifyUploadedFile).not.toHaveBeenCalled();
+      expect(mocks.updateItem).not.toHaveBeenCalled();
+    });
+
+    it("keeps both files when the item vanished before saving", async () => {
+      mocks.updateItem.mockResolvedValue(null);
+
+      const result = await updateItem("item_1", WITH_FILE);
+
+      expect(result.error).toBe("This item no longer exists.");
+      expect(mocks.deleteFileQuietly).not.toHaveBeenCalled();
+    });
+
+    it("keeps both files when saving fails, so the form can retry with the same upload", async () => {
+      mocks.updateItem.mockRejectedValue(new Error("connection lost"));
+
+      const result = await updateItem("item_1", WITH_FILE);
+
+      expect(result.error).toBe("Couldn't save the item. Try again.");
+      expect(mocks.deleteFileQuietly).not.toHaveBeenCalled();
+    });
+
+    it("rejects a key sent without its file name", async () => {
+      const result = await updateItem("item_1", { ...VALID, fileKey: NEW_KEY });
+
+      expect(result.fieldErrors).toEqual({ file: "Upload the file again." });
+      expect(mocks.getItemFile).not.toHaveBeenCalled();
+    });
+  });
 });
 
 describe("deleteItem action", () => {
@@ -111,12 +239,22 @@ describe("deleteItem action", () => {
   });
 
   it("deletes the signed-in user's item and returns its id", async () => {
-    mocks.deleteItem.mockResolvedValue(true);
+    mocks.deleteItem.mockResolvedValue({ fileKey: null });
 
     const result = await deleteItem("item_1");
 
     expect(result).toEqual({ success: true, data: { id: "item_1" }, error: null, notFound: false });
     expect(mocks.deleteItem).toHaveBeenCalledWith("user_1", "item_1");
+    expect(mocks.deleteFileQuietly).not.toHaveBeenCalled();
+  });
+
+  it("deletes the item's file from R2 after deleting the item", async () => {
+    mocks.deleteItem.mockResolvedValue({ fileKey: OLD_KEY });
+
+    const result = await deleteItem("item_1");
+
+    expect(result.success).toBe(true);
+    expect(mocks.deleteFileQuietly).toHaveBeenCalledWith(OLD_KEY);
   });
 
   it("refuses without a session", async () => {
@@ -143,11 +281,12 @@ describe("deleteItem action", () => {
   });
 
   it("answers not found when the item is missing or another user's", async () => {
-    mocks.deleteItem.mockResolvedValue(false);
+    mocks.deleteItem.mockResolvedValue(null);
 
     const result = await deleteItem("item_2");
 
     expect(result).toEqual({ success: false, data: null, error: "This item no longer exists.", notFound: true });
+    expect(mocks.deleteFileQuietly).not.toHaveBeenCalled();
   });
 
   it("logs and returns a generic error when deleting fails", async () => {
@@ -175,15 +314,20 @@ describe("createItem action", () => {
     const result = await createItem(NEW_SNIPPET);
 
     expect(result).toEqual({ success: true, data: SAVED, error: null, fieldErrors: null });
-    expect(mocks.createItem).toHaveBeenCalledWith("user_1", {
-      type: "snippet",
-      title: "useDebounce",
-      description: null,
-      content: "code",
-      language: "ts",
-      url: "https://x.dev",
-      tags: ["react"],
-    });
+    expect(mocks.createItem).toHaveBeenCalledWith(
+      "user_1",
+      {
+        type: "snippet",
+        title: "useDebounce",
+        description: null,
+        content: "code",
+        language: "ts",
+        url: "https://x.dev",
+        tags: ["react"],
+      },
+      undefined,
+    );
+    expect(mocks.verifyUploadedFile).not.toHaveBeenCalled();
   });
 
   it("refuses without a session", async () => {
@@ -208,7 +352,7 @@ describe("createItem action", () => {
   });
 
   it("rejects a type the dialog can't create", async () => {
-    const result = await createItem({ ...NEW_SNIPPET, type: "file" });
+    const result = await createItem({ ...NEW_SNIPPET, type: "widget" });
 
     expect(result.fieldErrors).toEqual({ type: "Choose a type" });
     expect(mocks.createItem).not.toHaveBeenCalled();
@@ -228,5 +372,122 @@ describe("createItem action", () => {
 
     expect(result).toEqual({ success: false, data: null, error: "Couldn't create the item. Try again.", fieldErrors: null });
     expect(console.error).toHaveBeenCalledWith("Creating the item failed", expect.any(Error));
+    expect(mocks.deleteFileQuietly).not.toHaveBeenCalled();
+  });
+
+  describe("files and images", () => {
+    const NEW_FILE = { type: "file", title: "Report", tags: [], fileKey: NEW_KEY, fileName: "Report.pdf" };
+
+    beforeEach(() => {
+      mocks.verifyUploadedFile.mockResolvedValue({ ok: true, file: VERIFIED });
+      mocks.isFileKeyInUse.mockResolvedValue(false);
+    });
+
+    it("checks the upload and creates the item with it", async () => {
+      mocks.createItem.mockResolvedValue(SAVED);
+
+      const result = await createItem(NEW_FILE);
+
+      expect(result.success).toBe(true);
+      expect(mocks.verifyUploadedFile).toHaveBeenCalledWith("user_1", "file", NEW_KEY, "Report.pdf");
+      expect(mocks.createItem).toHaveBeenCalledWith(
+        "user_1",
+        expect.objectContaining({ type: "file", fileKey: NEW_KEY }),
+        VERIFIED,
+      );
+    });
+
+    it("requires an upload", async () => {
+      const result = await createItem({ type: "image", title: "Logo", tags: [] });
+
+      expect(result.fieldErrors).toEqual({ file: "Upload a file" });
+      expect(mocks.verifyUploadedFile).not.toHaveBeenCalled();
+    });
+
+    it("returns the upload error under the file field without creating", async () => {
+      mocks.verifyUploadedFile.mockResolvedValue({ ok: false, error: "The upload didn't finish. Upload the file again." });
+
+      const result = await createItem(NEW_FILE);
+
+      expect(result.fieldErrors).toEqual({ file: "The upload didn't finish. Upload the file again." });
+      expect(mocks.createItem).not.toHaveBeenCalled();
+    });
+
+    it("keeps the upload when creating fails, so the form can retry with it", async () => {
+      mocks.createItem.mockRejectedValue(new Error("connection lost"));
+
+      const result = await createItem(NEW_FILE);
+
+      expect(result.error).toBe("Couldn't create the item. Try again.");
+      expect(mocks.deleteFileQuietly).not.toHaveBeenCalled();
+    });
+
+    it("refuses a key one of the user's items already holds", async () => {
+      mocks.isFileKeyInUse.mockResolvedValue(true);
+
+      const result = await createItem(NEW_FILE);
+
+      expect(result.fieldErrors).toEqual({ file: "Upload the file again." });
+      expect(mocks.isFileKeyInUse).toHaveBeenCalledWith("user_1", NEW_KEY);
+      expect(mocks.createItem).not.toHaveBeenCalled();
+    });
+
+    it("ignores an upload sent with a text type", async () => {
+      mocks.createItem.mockResolvedValue(SAVED);
+
+      await createItem({ ...NEW_SNIPPET, fileKey: NEW_KEY, fileName: "Report.pdf" });
+
+      expect(mocks.verifyUploadedFile).not.toHaveBeenCalled();
+      expect(mocks.createItem).toHaveBeenCalledWith("user_1", expect.anything(), undefined);
+    });
+  });
+});
+
+describe("discardUpload action", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.auth.mockResolvedValue(SESSION);
+    mocks.isFileKeyInUse.mockResolvedValue(false);
+  });
+
+  it("deletes the user's upload when no item uses it", async () => {
+    await discardUpload(NEW_KEY);
+
+    expect(mocks.isFileKeyInUse).toHaveBeenCalledWith("user_1", NEW_KEY);
+    expect(mocks.deleteFileQuietly).toHaveBeenCalledWith(NEW_KEY);
+  });
+
+  it("keeps a file an item points at", async () => {
+    mocks.isFileKeyInUse.mockResolvedValue(true);
+
+    await discardUpload(NEW_KEY);
+
+    expect(mocks.deleteFileQuietly).not.toHaveBeenCalled();
+  });
+
+  it("never touches another user's key or a malformed one", async () => {
+    for (const key of ["user_2/0b6f2c1e-1d2a-4c3b-9e8f-7a6b5c4d3e2f-report.pdf", "user_1/../user_2/x.pdf", "", 42]) {
+      await discardUpload(key as string);
+    }
+
+    expect(mocks.isFileKeyInUse).not.toHaveBeenCalled();
+    expect(mocks.deleteFileQuietly).not.toHaveBeenCalled();
+  });
+
+  it("does nothing without a session", async () => {
+    mocks.auth.mockResolvedValue(null);
+
+    await discardUpload(NEW_KEY);
+
+    expect(mocks.deleteFileQuietly).not.toHaveBeenCalled();
+  });
+
+  it("logs and swallows a database error", async () => {
+    mocks.isFileKeyInUse.mockRejectedValue(new Error("connection lost"));
+
+    await expect(discardUpload(NEW_KEY)).resolves.toBeUndefined();
+    expect(console.error).toHaveBeenCalledWith("Discarding the upload failed", expect.any(Error));
+    expect(mocks.deleteFileQuietly).not.toHaveBeenCalled();
   });
 });

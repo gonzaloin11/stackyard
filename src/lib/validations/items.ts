@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CREATABLE_TYPE_SLUGS } from "@/lib/constants/item-types";
+import { FILE_ITEM_TYPES, FILE_NAME_MAX_LENGTH, isFileItemType } from "@/lib/files";
 
 // Item ids are cuids. The cap and charset turn junk ids away before they reach the database.
 export const itemIdSchema = z
@@ -28,7 +29,7 @@ function optionalText(max: number, message: string) {
     .transform((value) => value || null);
 }
 
-export const updateItemSchema = z.object({
+const itemFieldsSchema = z.object({
   title: z
     .string()
     .trim()
@@ -64,20 +65,49 @@ export const updateItemSchema = z.object({
     )
     .max(ITEM_LIMITS.tags, `Use ${ITEM_LIMITS.tags} tags or fewer`)
     .transform((tags) => [...new Set(tags)]),
+  // A file or image upload: the key the upload route returned and the file's original name.
+  // Only file and image items use them; the server checks the stored object before saving.
+  fileKey: z.string().min(1).max(300).optional(),
+  fileName: z.string().trim().min(1).max(FILE_NAME_MAX_LENGTH).optional(),
 });
+
+const UPLOAD_AGAIN = "Upload the file again.";
+
+// The key and the name travel together
+function requireFilePair(input: { fileKey?: string; fileName?: string }, context: z.RefinementCtx) {
+  if (Boolean(input.fileKey) !== Boolean(input.fileName)) {
+    context.addIssue({ code: "custom", path: ["file"], message: UPLOAD_AGAIN });
+  }
+}
+
+// An edit. A file or image item may also carry a replacement upload.
+export const updateItemSchema = itemFieldsSchema.superRefine(requireFilePair);
 
 export type UpdateItemInput = z.infer<typeof updateItemSchema>;
 
-// The edit fields plus the type, which only the five creatable system types may be. A link
-// needs its URL; the other types ignore it.
-export const createItemSchema = updateItemSchema
+// The edit fields plus the type, which only the creatable system types may be. A link needs
+// its URL and a file or image its upload; the other types ignore them.
+export const createItemSchema = itemFieldsSchema
   .extend({
     type: z.enum(CREATABLE_TYPE_SLUGS, { error: "Choose a type" }),
   })
   .superRefine((input, context) => {
+    requireFilePair(input, context);
     if (input.type === "link" && !input.url) {
       context.addIssue({ code: "custom", path: ["url"], message: "URL is required" });
+    }
+    if (isFileItemType(input.type) && !input.fileKey) {
+      context.addIssue({ code: "custom", path: ["file"], message: "Upload a file" });
     }
   });
 
 export type CreateItemInput = z.infer<typeof createItemSchema>;
+
+// What the upload route needs to sign an upload URL. Size and name rules are checked by checkFile.
+export const uploadRequestSchema = z.object({
+  type: z.enum(FILE_ITEM_TYPES, { error: "Choose a file or image" }),
+  fileName: z.string().trim().min(1, "Choose a file").max(FILE_NAME_MAX_LENGTH),
+  fileSize: z.number().int().nonnegative(),
+});
+
+export const fileKeySchema = z.string().min(1).max(300);
