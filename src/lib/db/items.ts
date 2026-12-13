@@ -154,6 +154,13 @@ export async function updateItem(userId: string, id: string, input: UpdateItemIn
   return toItemDetail(item);
 }
 
+// Deletes one of the user's items; false when it doesn't exist or isn't theirs. deleteMany keeps
+// the owner check in the same statement. Collection links cascade; tags are kept.
+export async function deleteItem(userId: string, id: string): Promise<boolean> {
+  const { count } = await prisma.item.deleteMany({ where: { id, userId } });
+  return count > 0;
+}
+
 export async function getItemStats(userId: string): Promise<ItemStats> {
   const [items, favoriteItems] = await Promise.all([
     prisma.item.count({ where: { userId } }),
