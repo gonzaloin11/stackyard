@@ -8,6 +8,7 @@ import { updateItem } from "@/actions/items";
 import { CODE_EDITOR_KEYBOARD_HINT, CodeEditor } from "@/components/items/CodeEditor";
 import { BadgeList, DateCard, DrawerSection } from "@/components/items/ItemDrawerParts";
 import { ItemFormField } from "@/components/items/ItemFormField";
+import { MarkdownEditor } from "@/components/items/MarkdownEditor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SheetFooter } from "@/components/ui/sheet";
@@ -130,16 +131,14 @@ export function ItemEditForm({ item, onCancel, onSaved, onDirtyChange }: ItemEdi
                 isInvalid={Boolean(fieldErrors.content)}
               />
             ) : (
-              <Textarea
+              <MarkdownEditor
                 id="item-content"
                 value={values.content}
-                onChange={(event) => setField("content", event.target.value)}
+                onChange={(content) => setField("content", content)}
                 maxLength={ITEM_LIMITS.content}
-                rows={8}
-                spellCheck={false}
-                className="max-h-96 font-mono text-xs leading-relaxed md:text-xs"
-                aria-invalid={Boolean(fieldErrors.content)}
-                aria-describedby={fieldErrors.content ? "item-content-error" : undefined}
+                ariaLabel="Content"
+                describedById={fieldErrors.content ? "item-content-error" : undefined}
+                isInvalid={Boolean(fieldErrors.content)}
               />
             )}
           </ItemFormField>

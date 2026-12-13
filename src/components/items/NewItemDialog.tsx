@@ -8,6 +8,7 @@ import { createItem } from "@/actions/items";
 import { CODE_EDITOR_KEYBOARD_HINT, CodeEditor } from "@/components/items/CodeEditor";
 import { ItemFormField } from "@/components/items/ItemFormField";
 import { ItemTypePicker } from "@/components/items/ItemTypePicker";
+import { MarkdownEditor } from "@/components/items/MarkdownEditor";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -195,16 +196,14 @@ export function NewItemDialog() {
                     isInvalid={Boolean(fieldErrors.content)}
                   />
                 ) : (
-                  <Textarea
+                  <MarkdownEditor
                     id="new-item-content"
                     value={values.content}
-                    onChange={(event) => setField("content", event.target.value)}
+                    onChange={(content) => setField("content", content)}
                     maxLength={ITEM_LIMITS.content}
-                    rows={6}
-                    spellCheck={false}
-                    className="max-h-72 font-mono text-xs leading-relaxed md:text-xs"
-                    aria-invalid={Boolean(fieldErrors.content)}
-                    aria-describedby={fieldErrors.content ? "new-item-content-error" : undefined}
+                    ariaLabel="Content"
+                    describedById={fieldErrors.content ? "new-item-content-error" : undefined}
+                    isInvalid={Boolean(fieldErrors.content)}
                   />
                 )}
               </ItemFormField>
