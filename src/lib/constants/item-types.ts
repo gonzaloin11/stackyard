@@ -21,6 +21,11 @@ export const SYSTEM_TYPE_SLUGS = [
 
 export type SystemTypeSlug = (typeof SYSTEM_TYPE_SLUGS)[number];
 
+// Types the "New item" dialog can create. Files and images wait for uploads.
+export const CREATABLE_TYPE_SLUGS = ["snippet", "prompt", "command", "note", "link"] as const satisfies readonly SystemTypeSlug[];
+
+export type CreatableTypeSlug = (typeof CREATABLE_TYPE_SLUGS)[number];
+
 export function isSystemTypeSlug(name: string): name is SystemTypeSlug {
   return (SYSTEM_TYPE_SLUGS as readonly string[]).includes(name);
 }

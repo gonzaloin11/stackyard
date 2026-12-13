@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CREATABLE_TYPE_SLUGS } from "@/lib/constants/item-types";
 
 // Item ids are cuids. The cap and charset turn junk ids away before they reach the database.
 export const itemIdSchema = z
@@ -66,3 +67,17 @@ export const updateItemSchema = z.object({
 });
 
 export type UpdateItemInput = z.infer<typeof updateItemSchema>;
+
+// The edit fields plus the type, which only the five creatable system types may be. A link
+// needs its URL; the other types ignore it.
+export const createItemSchema = updateItemSchema
+  .extend({
+    type: z.enum(CREATABLE_TYPE_SLUGS, { error: "Choose a type" }),
+  })
+  .superRefine((input, context) => {
+    if (input.type === "link" && !input.url) {
+      context.addIssue({ code: "custom", path: ["url"], message: "URL is required" });
+    }
+  });
+
+export type CreateItemInput = z.infer<typeof createItemSchema>;

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { ITEM_TYPE_ROUTE_SEGMENTS, typeFromRouteSegment } from "@/lib/constants/item-types";
+import {
+  CREATABLE_TYPE_SLUGS,
+  ITEM_TYPE_META,
+  ITEM_TYPE_ROUTE_SEGMENTS,
+  typeFromRouteSegment,
+} from "@/lib/constants/item-types";
 
 describe("typeFromRouteSegment", () => {
   it("maps each plural route segment to its system type", () => {
@@ -20,5 +25,12 @@ describe("typeFromRouteSegment", () => {
     for (const segment of ITEM_TYPE_ROUTE_SEGMENTS) {
       expect(typeFromRouteSegment(segment)).not.toBeNull();
     }
+  });
+});
+
+describe("CREATABLE_TYPE_SLUGS", () => {
+  it("offers only the free types, since files and images need uploads", () => {
+    expect(CREATABLE_TYPE_SLUGS).toEqual(["snippet", "prompt", "command", "note", "link"]);
+    expect(CREATABLE_TYPE_SLUGS.some((slug) => ITEM_TYPE_META[slug].proOnly)).toBe(false);
   });
 });

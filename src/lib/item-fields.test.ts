@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasFormChanges, itemEditFields, itemFormValues, parseTagInput } from "@/lib/item-fields";
+import { hasFormChanges, itemEditFields, itemFormValues, parseTagInput, visibleFormValues } from "@/lib/item-fields";
 
 describe("itemEditFields", () => {
   it("gives snippets and commands content and language", () => {
@@ -81,5 +81,26 @@ describe("hasFormChanges", () => {
     expect(hasFormChanges({ ...INITIAL, tags: "a, b, c" }, INITIAL)).toBe(true);
     expect(hasFormChanges({ ...INITIAL, tags: "a" }, INITIAL)).toBe(true);
     expect(hasFormChanges({ ...INITIAL, tags: "b, a" }, INITIAL)).toBe(true);
+  });
+});
+
+describe("visibleFormValues", () => {
+  const VALUES = { title: "T", description: "D", content: "C", language: "L", url: "https://u.dev", tags: "a" };
+
+  it("blanks the URL for a snippet and keeps content and language", () => {
+    expect(visibleFormValues(VALUES, itemEditFields("snippet"))).toEqual({ ...VALUES, url: "" });
+  });
+
+  it("blanks content and language for a link", () => {
+    expect(visibleFormValues(VALUES, itemEditFields("link"))).toEqual({ ...VALUES, content: "", language: "" });
+  });
+
+  it("blanks language and URL for a note", () => {
+    expect(visibleFormValues(VALUES, itemEditFields("note"))).toEqual({ ...VALUES, language: "", url: "" });
+  });
+
+  it("never touches title, description or tags", () => {
+    const visible = visibleFormValues(VALUES, itemEditFields(null));
+    expect([visible.title, visible.description, visible.tags]).toEqual(["T", "D", "a"]);
   });
 });

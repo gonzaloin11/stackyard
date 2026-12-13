@@ -1,16 +1,31 @@
-# Current Feature
+# Current Feature: Item Create
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- The "New item" button in the top bar (`src/components/layout/TopBar.tsx`, display only today) opens a shadcn `Dialog`
+- The dialog has a type selector with snippet, prompt, command, note and link (no file or image)
+- Fields follow the selected type:
+  - All types: title (required), description, tags
+  - snippet and command: content, language
+  - prompt and note: content
+  - link: URL (required)
+- Server action `createItem` in `src/actions/items.ts` checks the session, validates with Zod and answers `{ success, data, error, fieldErrors }`
+- Query function `createItem` in `src/lib/db/items.ts` creates the item for the signed-in user, writes only the fields its type uses, and connects or creates its tags
+- On success: toast, close the dialog and refresh the page so lists, stats and sidebar counts show the new item
+- Unit tests for the action, the query and the schema (success, validation and error paths)
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- Spec: `context/features/item-create-spec.md`.
+- Reuse what edit mode built: `updateItemSchema` (`src/lib/validations/items.ts`), `itemEditFields` (`src/lib/item-fields.ts`), `parseTagInput`, the tag `connectOrCreate` on `userId_name` in `updateItem` (`src/lib/db/items.ts`), and the sonner toasts.
+- Item type comes from the system types (`sys_snippet`, ...); the server must accept only the 5 creatable types and look the type up itself, never trust a type id from the client.
+- Every query is scoped by `userId` (`project-overview.md`, Security rule 1).
+- Free-tier limits (50 items) and feature gating are roadmap step 16, not part of this spec.
+- Files and images need R2 uploads (roadmap step 14), so they stay out of the selector.
 
  ## History
  <!-- Keep this updated. Earliest to latest -->

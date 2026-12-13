@@ -58,6 +58,17 @@ export function itemFormValues(item: EditableItem): ItemFormValues {
   };
 }
 
+// The values with the fields this type hides blanked, so text typed under another type
+// (a URL before switching to Snippet) doesn't count
+export function visibleFormValues(values: ItemFormValues, fields: ItemEditFields): ItemFormValues {
+  return {
+    ...values,
+    content: fields.content ? values.content : "",
+    language: fields.language ? values.language : "",
+    url: fields.url ? values.url : "",
+  };
+}
+
 // True when saving would change something. Tags compare as parsed lists, so retyping
 // "a, b" as "a,b" is not a change.
 export function hasFormChanges(values: ItemFormValues, initial: ItemFormValues): boolean {

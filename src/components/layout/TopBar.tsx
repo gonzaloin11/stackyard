@@ -1,5 +1,5 @@
-import { Plus, Search } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Search } from "lucide-react";
+import { NewItemDialog } from "@/components/items/NewItemDialog";
 import { Input } from "@/components/ui/input";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 
@@ -27,10 +27,7 @@ export function TopBar() {
         </kbd>
       </div>
 
-      <Button>
-        <Plus data-icon="inline-start" />
-        New item
-      </Button>
+      <NewItemDialog />
     </header>
   );
 }
