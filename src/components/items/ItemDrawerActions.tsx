@@ -1,22 +1,13 @@
 "use client";
 
 import { Check, Copy, Pencil, Pin, Star, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { DeleteItemDialog } from "@/components/items/DeleteItemDialog";
 import { Button } from "@/components/ui/button";
 import { SheetFooter } from "@/components/ui/sheet";
+import { COPY_LABELS, useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import type { ItemDetail } from "@/lib/db/items";
 import { cn } from "@/lib/utils";
-
-const COPIED_RESET_MS = 2000;
-
-type CopyStatus = "idle" | "copied" | "failed";
-
-const COPY_LABELS: Record<CopyStatus, string> = {
-  idle: "Copy",
-  copied: "Copied",
-  failed: "Copy failed",
-};
 
 interface ItemDrawerActionsProps {
   // null while the detail loads or after it failed
@@ -30,29 +21,13 @@ interface ItemDrawerActionsProps {
 // Copy, Edit and Delete work now. Favorite and Pin show the item's state but stay disabled
 // until those actions exist.
 export function ItemDrawerActions({ item, onEdit, onDeleted, focusEdit }: ItemDrawerActionsProps) {
-  const [copyStatus, setCopyStatus] = useState<CopyStatus>("idle");
-  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => () => {
-    if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
-  }, []);
+  const { status: copyStatus, copy } = useCopyToClipboard();
 
   // The same text the drawer shows: content when not empty, else the URL. Files have nothing to copy yet.
   const copyText = item?.content || item?.url || null;
 
-  async function handleCopy() {
-    if (!copyText) return;
-    let status: CopyStatus;
-    try {
-      await navigator.clipboard.writeText(copyText);
-      status = "copied";
-    } catch {
-      // Clipboard access denied (permissions or an insecure context): say so on the button
-      status = "failed";
-    }
-    setCopyStatus(status);
-    if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
-    resetTimerRef.current = setTimeout(() => setCopyStatus("idle"), COPIED_RESET_MS);
+  function handleCopy() {
+    if (copyText) void copy(copyText);
   }
 
   const isFavorite = item?.isFavorite ?? false;

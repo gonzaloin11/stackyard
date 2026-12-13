@@ -138,3 +138,8 @@
     @apply font-sans;
     }
 }
+
+/* Monaco draws its own scrollbars (colors come from the CodeEditor theme); round the slider */
+.code-editor .monaco-scrollable-element > .scrollbar > .slider {
+  border-radius: 9999px;
+}

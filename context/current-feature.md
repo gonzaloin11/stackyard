@@ -1,16 +1,33 @@
-# Current Feature
+# Current Feature: Code Editor
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- New `CodeEditor` component built on Monaco Editor with a dark theme
+- Snippets and commands use `CodeEditor` for their content; notes, prompts and other non-code types keep the `Textarea`
+- macOS-style window dots (red, yellow, green) at the top of the editor
+- Editor header shows the item's language next to a quick copy button
+- Works in display (read-only) and edit modes
+- Fluid height up to a 400px max, with a scrollbar styled to match the theme
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- Spec: `context/features/code-editor-spec.md`.
+- Monaco is not installed yet. `@monaco-editor/react` is the usual wrapper; check its current version, peer dependencies (React 19.3) and how it loads Monaco (CDN by default vs bundled) with Context7 before installing.
+- Monaco touches `window`, so the component must be `'use client'` and load without SSR (it only renders inside the client-side drawer and dialog).
+- Places that show or edit content today:
+  - Display: `ItemContent` in `src/components/items/ItemDrawer.tsx` renders `item.content` in a `<pre>` (`max-h-96`, escaped plain text). Snippets and commands switch to the read-only `CodeEditor`; other types keep the `<pre>`.
+  - Edit: the Content `Textarea` in `src/components/items/ItemEditForm.tsx` (`rows={8}`, `max-h-96`).
+  - Create: the Content `Textarea` in `src/components/items/NewItemDialog.tsx` (`rows={6}`, `max-h-72`).
+- Which fields a type shows comes from `itemEditFields` in `src/lib/item-fields.ts` (snippet and command have both `content` and `language`), so "is this a code type" can follow `fields.language` or a small helper there.
+- The drawer already has a Copy button in its action bar (`content || url`); the editor header gets its own quick copy for the code.
+- Keep the form limits: content is capped at `ITEM_LIMITS.content` (100,000 characters), which a `Textarea` enforced with `maxLength` and Monaco does not; the server schema still rejects longer content.
+- Language in the header comes from `item.language` (display) or the form's language value (edit/create); map it to a Monaco language id, falling back to `plaintext`.
+- Keep accessibility of the current fields: the `ItemFormField` label and `aria-invalid` / `aria-describedby` for content errors.
+- Tests: only new utilities (for example a language mapper) get unit tests; components get none, per `context/coding-standards.md`.
 
  ## History
  <!-- Keep this updated. Earliest to latest -->

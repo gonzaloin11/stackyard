@@ -29,6 +29,7 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/lib/auth-adapter.test.ts` | `src/lib/auth-adapter.ts` |
 | `src/lib/auth-errors.test.ts` | `src/lib/auth-errors.ts` |
 | `src/lib/auth-redirect.test.ts` | `src/lib/auth-redirect.ts` |
+| `src/lib/code-editor.test.ts` | `src/lib/code-editor.ts` |
 | `src/lib/credentials.test.ts` | `src/lib/credentials.ts` |
 | `src/lib/email.test.ts` | `src/lib/email.ts` |
 | `src/lib/email-verification.test.ts` | `src/lib/email-verification.ts` |
