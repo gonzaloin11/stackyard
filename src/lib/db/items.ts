@@ -1,6 +1,8 @@
 import { isSystemTypeSlug, SYSTEM_TYPE_SLUGS, type SystemTypeSlug } from "@/lib/constants/item-types";
 import type { Prisma } from "@/generated/prisma/client";
+import { itemEditFields } from "@/lib/item-fields";
 import { prisma } from "@/lib/prisma";
+import type { UpdateItemInput } from "@/lib/validations/items";
 
 const RECENT_ITEMS_LIMIT = 10;
 
@@ -59,6 +61,8 @@ const itemDetailSelect = {
   },
 } satisfies Prisma.ItemSelect;
 
+type ItemDetailRow = Prisma.ItemGetPayload<{ select: typeof itemDetailSelect }>;
+
 export async function getPinnedItems(userId: string): Promise<ItemSummary[]> {
   const items = await prisma.item.findMany({
     where: { userId, isPinned: true },
@@ -102,20 +106,52 @@ export async function getItemDetail(userId: string, id: string): Promise<ItemDet
     where: { id, userId },
     select: itemDetailSelect,
   });
-  if (!item) return null;
+  return item ? toItemDetail(item) : null;
+}
 
-  const { collections, ...rest } = item;
-  return {
-    ...toItemSummary(rest),
-    content: rest.content,
-    url: rest.url,
-    fileName: rest.fileName,
-    language: rest.language,
-    isFavorite: rest.isFavorite,
-    isPinned: rest.isPinned,
-    createdAt: rest.createdAt,
-    collections: collections.map(({ collection }) => collection),
-  };
+// Saves an edit to one of the user's items and returns it as the drawer shows it; null when it
+// doesn't exist or isn't theirs. Fields the item's type doesn't use (a link's content) are left
+// alone. Tags are replaced: all are disconnected, then each name is connected or created for this
+// user. Tags no item uses any more are kept.
+export async function updateItem(userId: string, id: string, input: UpdateItemInput): Promise<ItemDetail | null> {
+  const existing = await prisma.item.findFirst({
+    where: { id, userId },
+    select: { itemType: { select: { name: true, isSystem: true } } },
+  });
+  if (!existing) return null;
+
+  const fields = itemEditFields(systemType(existing.itemType));
+  const where = { id, userId };
+
+  // Interactive, so the disconnect finishes before the connects start
+  const item = await prisma.$transaction(async (tx) => {
+    await tx.item.update({
+      where,
+      data: {
+        title: input.title,
+        description: input.description,
+        ...(fields.content && { content: input.content }),
+        ...(fields.language && { language: input.language }),
+        ...(fields.url && { url: input.url }),
+        tags: { set: [] },
+      },
+      select: { id: true },
+    });
+    return tx.item.update({
+      where,
+      data: {
+        tags: {
+          connectOrCreate: input.tags.map((name) => ({
+            where: { userId_name: { userId, name } },
+            create: { name, userId },
+          })),
+        },
+      },
+      select: itemDetailSelect,
+    });
+  });
+
+  return toItemDetail(item);
 }
 
 export async function getItemStats(userId: string): Promise<ItemStats> {
@@ -148,10 +184,28 @@ export async function getItemCountsByType(userId: string): Promise<Record<System
   return counts;
 }
 
+function systemType(itemType: { name: string; isSystem: boolean }): SystemTypeSlug | null {
+  return itemType.isSystem && isSystemTypeSlug(itemType.name) ? itemType.name : null;
+}
+
 function toItemSummary({ itemType, tags, ...item }: ItemSummaryRow): ItemSummary {
   return {
     ...item,
-    type: itemType.isSystem && isSystemTypeSlug(itemType.name) ? itemType.name : null,
+    type: systemType(itemType),
     tags: tags.map((tag) => tag.name),
+  };
+}
+
+function toItemDetail({ collections, ...rest }: ItemDetailRow): ItemDetail {
+  return {
+    ...toItemSummary(rest),
+    content: rest.content,
+    url: rest.url,
+    fileName: rest.fileName,
+    language: rest.language,
+    isFavorite: rest.isFavorite,
+    isPinned: rest.isPinned,
+    createdAt: rest.createdAt,
+    collections: collections.map(({ collection }) => collection),
   };
 }

@@ -1,12 +1,15 @@
+"use client";
+
 import { File } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState } from "react";
 import { ItemDrawerActions } from "@/components/items/ItemDrawerActions";
+import { BadgeList, DateCard, DrawerSection } from "@/components/items/ItemDrawerParts";
+import { ItemEditForm } from "@/components/items/ItemEditForm";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ITEM_TYPE_META } from "@/lib/constants/item-types";
-import { mediumDateFormat } from "@/lib/date-format";
 import type { ItemDetail, ItemSummary } from "@/lib/db/items";
 import type { ItemDetailState } from "@/lib/fetch-item-detail";
 import { safeExternalUrl } from "@/lib/safe-url";
@@ -17,9 +20,14 @@ interface ItemDrawerProps {
   summary: ItemSummary;
   detail: ItemDetailState;
   onRetry: () => void;
+  onSaved: (item: ItemDetail) => void;
+  onDirtyChange: (isDirty: boolean) => void;
 }
 
-export function ItemDrawer({ summary, detail, onRetry }: ItemDrawerProps) {
+export function ItemDrawer({ summary, detail, onRetry, onSaved, onDirtyChange }: ItemDrawerProps) {
+  const [isEditing, setIsEditing] = useState(false);
+  // After leaving edit mode, focus goes back to the Edit button instead of the page
+  const [hasEdited, setHasEdited] = useState(false);
   const item = detail.status === "loaded" ? detail.item : null;
   const view = item ?? summary;
   // Custom types have no icon or color yet: they fall back to a neutral look
@@ -37,13 +45,37 @@ export function ItemDrawer({ summary, detail, onRetry }: ItemDrawerProps) {
         {view.description && <SheetDescription>{view.description}</SheetDescription>}
       </SheetHeader>
 
-      <div className="flex-1 space-y-6 overflow-y-auto p-6">
-        {detail.status === "loading" && <ItemDetailSkeleton />}
-        {detail.status === "error" && <ItemDetailError message={detail.message} onRetry={onRetry} />}
-        {item && <ItemDetailBody item={item} />}
-      </div>
+      {isEditing && item ? (
+        <ItemEditForm
+          item={item}
+          onCancel={() => {
+            setIsEditing(false);
+            setHasEdited(true);
+            onDirtyChange(false);
+          }}
+          onSaved={(saved) => {
+            setIsEditing(false);
+            setHasEdited(true);
+            onSaved(saved);
+          }}
+          onDirtyChange={onDirtyChange}
+        />
+      ) : (
+        <>
+          <div className="flex-1 space-y-6 overflow-y-auto p-6">
+            {detail.status === "loading" && <ItemDetailSkeleton />}
+            {detail.status === "error" && <ItemDetailError message={detail.message} onRetry={onRetry} />}
+            {item && <ItemDetailBody item={item} />}
+          </div>
 
-      <ItemDrawerActions key={summary.id} item={item} />
+          <ItemDrawerActions
+            key={summary.id}
+            item={item}
+            onEdit={() => setIsEditing(true)}
+            focusEdit={hasEdited}
+          />
+        </>
+      )}
     </SheetContent>
   );
 }
@@ -111,49 +143,6 @@ function ItemContent({ item }: { item: ItemDetail }) {
   }
 
   return <p className="text-sm text-muted-foreground">No content.</p>;
-}
-
-interface DrawerSectionProps {
-  title: string;
-  aside?: ReactNode;
-  children: ReactNode;
-}
-
-function DrawerSection({ title, aside, children }: DrawerSectionProps) {
-  return (
-    <section className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
-        {aside}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function DateCard({ label, date }: { label: string; date: Date | null }) {
-  return (
-    <div className="rounded-lg border border-border p-3">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-1 text-sm font-medium tabular-nums">
-        {date ? <time dateTime={date.toISOString()}>{mediumDateFormat.format(date)}</time> : "Never"}
-      </dd>
-    </div>
-  );
-}
-
-function BadgeList({ names, empty }: { names: string[]; empty: string }) {
-  if (names.length === 0) return <p className="text-sm text-muted-foreground">{empty}</p>;
-
-  return (
-    <ul className="flex flex-wrap gap-1.5">
-      {names.map((name) => (
-        <li key={name}>
-          <Badge variant="outline">{name}</Badge>
-        </li>
-      ))}
-    </ul>
-  );
 }
 
 function ItemDetailSkeleton() {

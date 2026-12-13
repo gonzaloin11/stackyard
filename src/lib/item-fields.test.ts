@@ -1,0 +1,85 @@
+import { describe, expect, it } from "vitest";
+import { hasFormChanges, itemEditFields, itemFormValues, parseTagInput } from "@/lib/item-fields";
+
+describe("itemEditFields", () => {
+  it("gives snippets and commands content and language", () => {
+    expect(itemEditFields("snippet")).toEqual({ content: true, language: true, url: false });
+    expect(itemEditFields("command")).toEqual({ content: true, language: true, url: false });
+  });
+
+  it("gives prompts and notes content only", () => {
+    expect(itemEditFields("prompt")).toEqual({ content: true, language: false, url: false });
+    expect(itemEditFields("note")).toEqual({ content: true, language: false, url: false });
+  });
+
+  it("gives links a URL only", () => {
+    expect(itemEditFields("link")).toEqual({ content: false, language: false, url: true });
+  });
+
+  it("gives files, images and custom types no type-specific field", () => {
+    const none = { content: false, language: false, url: false };
+    expect(itemEditFields("file")).toEqual(none);
+    expect(itemEditFields("image")).toEqual(none);
+    expect(itemEditFields(null)).toEqual(none);
+  });
+});
+
+describe("parseTagInput", () => {
+  it("splits on commas and trims each tag", () => {
+    expect(parseTagInput("react,  hooks ,state")).toEqual(["react", "hooks", "state"]);
+  });
+
+  it("drops empty entries and duplicates", () => {
+    expect(parseTagInput(" react, , hooks,react,")).toEqual(["react", "hooks"]);
+  });
+
+  it("returns no tags for blank input", () => {
+    expect(parseTagInput("")).toEqual([]);
+    expect(parseTagInput(" , ")).toEqual([]);
+  });
+});
+
+describe("itemFormValues", () => {
+  it("turns null fields into empty strings and joins the tags", () => {
+    const values = itemFormValues({
+      title: "Lucide icons",
+      description: null,
+      content: null,
+      language: null,
+      url: "https://lucide.dev",
+      tags: ["icons", "ui"],
+    });
+
+    expect(values).toEqual({
+      title: "Lucide icons",
+      description: "",
+      content: "",
+      language: "",
+      url: "https://lucide.dev",
+      tags: "icons, ui",
+    });
+  });
+});
+
+describe("hasFormChanges", () => {
+  const INITIAL = { title: "T", description: "", content: "code", language: "ts", url: "", tags: "a, b" };
+
+  it("is false for the untouched values", () => {
+    expect(hasFormChanges({ ...INITIAL }, INITIAL)).toBe(false);
+  });
+
+  it("is true when a text field changes", () => {
+    expect(hasFormChanges({ ...INITIAL, title: "T2" }, INITIAL)).toBe(true);
+    expect(hasFormChanges({ ...INITIAL, content: "code " }, INITIAL)).toBe(true);
+  });
+
+  it("ignores tag spacing and empty entries", () => {
+    expect(hasFormChanges({ ...INITIAL, tags: "a,b, " }, INITIAL)).toBe(false);
+  });
+
+  it("is true when tags are added, removed or reordered", () => {
+    expect(hasFormChanges({ ...INITIAL, tags: "a, b, c" }, INITIAL)).toBe(true);
+    expect(hasFormChanges({ ...INITIAL, tags: "a" }, INITIAL)).toBe(true);
+    expect(hasFormChanges({ ...INITIAL, tags: "b, a" }, INITIAL)).toBe(true);
+  });
+});

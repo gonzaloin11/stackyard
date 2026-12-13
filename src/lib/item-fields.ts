@@ -1,0 +1,72 @@
+import type { SystemTypeSlug } from "@/lib/constants/item-types";
+
+export interface ItemEditFields {
+  content: boolean;
+  language: boolean;
+  url: boolean;
+}
+
+const CONTENT_TYPES: readonly SystemTypeSlug[] = ["snippet", "prompt", "command", "note"];
+const LANGUAGE_TYPES: readonly SystemTypeSlug[] = ["snippet", "command"];
+
+// Which type-specific fields an item of this type can edit. Title, description and tags are
+// always editable. Custom types (null) get none until they can declare their own.
+export function itemEditFields(type: SystemTypeSlug | null): ItemEditFields {
+  return {
+    content: type !== null && CONTENT_TYPES.includes(type),
+    language: type !== null && LANGUAGE_TYPES.includes(type),
+    url: type === "link",
+  };
+}
+
+// "react, hooks , ,react" -> ["react", "hooks"]: trimmed, empty entries dropped, duplicates removed
+export function parseTagInput(input: string): string[] {
+  const tags = input
+    .split(",")
+    .map((tag) => tag.trim())
+    .filter(Boolean);
+  return [...new Set(tags)];
+}
+
+// The edit form's inputs, all plain strings; tags as typed, comma-separated
+export interface ItemFormValues {
+  title: string;
+  description: string;
+  content: string;
+  language: string;
+  url: string;
+  tags: string;
+}
+
+interface EditableItem {
+  title: string;
+  description: string | null;
+  content: string | null;
+  language: string | null;
+  url: string | null;
+  tags: string[];
+}
+
+export function itemFormValues(item: EditableItem): ItemFormValues {
+  return {
+    title: item.title,
+    description: item.description ?? "",
+    content: item.content ?? "",
+    language: item.language ?? "",
+    url: item.url ?? "",
+    tags: item.tags.join(", "),
+  };
+}
+
+// True when saving would change something. Tags compare as parsed lists, so retyping
+// "a, b" as "a,b" is not a change.
+export function hasFormChanges(values: ItemFormValues, initial: ItemFormValues): boolean {
+  const textChanged = (["title", "description", "content", "language", "url"] as const).some(
+    (field) => values[field] !== initial[field],
+  );
+  if (textChanged) return true;
+
+  const tags = parseTagInput(values.tags);
+  const initialTags = parseTagInput(initial.tags);
+  return tags.length !== initialTags.length || tags.some((tag, index) => tag !== initialTags[index]);
+}
