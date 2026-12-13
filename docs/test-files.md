@@ -9,6 +9,7 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | Test file | Covers |
 | --- | --- |
 | `src/actions/auth.test.ts` | `src/actions/auth.ts` |
+| `src/actions/items.test.ts` | `src/actions/items.ts` |
 | `src/actions/profile.test.ts` | `src/actions/profile.ts` |
 
 ## Route handlers: `src/app/api/`
@@ -34,6 +35,7 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/lib/fetch-item-detail.test.ts` | `src/lib/fetch-item-detail.ts` |
 | `src/lib/flags.test.ts` | `src/lib/flags.ts` |
 | `src/lib/initials.test.ts` | `src/lib/initials.ts` |
+| `src/lib/item-fields.test.ts` | `src/lib/item-fields.ts` |
 | `src/lib/password.test.ts` | `src/lib/password.ts` |
 | `src/lib/password-reset.test.ts` | `src/lib/password-reset.ts` |
 | `src/lib/rate-limit.test.ts` | `src/lib/rate-limit.ts` |
@@ -44,10 +46,11 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/lib/constants/item-types.test.ts` | `src/lib/constants/item-types.ts` |
 | `src/lib/validations/auth.test.ts` | `src/lib/validations/auth.ts` |
 | `src/lib/validations/field-errors.test.ts` | `src/lib/validations/field-errors.ts` |
+| `src/lib/validations/items.test.ts` | `src/lib/validations/items.ts` |
 
 ## Database queries: `src/lib/db/`
 
-These four files are named by topic, not after the file they cover.
+These five files are named by topic, not after the file they cover.
 
 | Test file | Covers |
 | --- | --- |
@@ -55,5 +58,6 @@ These four files are named by topic, not after the file they cover.
 | `src/lib/db/item-detail.test.ts` | `getItemDetail` in `src/lib/db/items.ts` |
 | `src/lib/db/items-by-type.test.ts` | `getItemsByType` in `src/lib/db/items.ts` |
 | `src/lib/db/profile-queries.test.ts` | profile queries in `src/lib/db/items.ts` and `src/lib/db/users.ts` |
+| `src/lib/db/update-item.test.ts` | `updateItem` in `src/lib/db/items.ts` |
 
 Update this file when you add, rename or remove a test file.

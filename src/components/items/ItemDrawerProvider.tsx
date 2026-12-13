@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ItemDrawer } from "@/components/items/ItemDrawer";
 import { Sheet } from "@/components/ui/sheet";
-import type { ItemSummary } from "@/lib/db/items";
+import type { ItemDetail, ItemSummary } from "@/lib/db/items";
 import { fetchItemDetail, type ItemDetailState } from "@/lib/fetch-item-detail";
 
 interface ItemDrawerContextValue {
@@ -31,7 +31,13 @@ export function ItemDrawerProvider({ children }: ItemDrawerProviderProps) {
   const [summary, setSummary] = useState<ItemSummary | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [detail, setDetail] = useState<ItemDetailState>({ status: "loading" });
+  // New on every open, so the drawer remounts and starts in view mode with no leftover edits
+  const [openCount, setOpenCount] = useState(0);
+  // The edit form has changes not yet saved: closing asks before discarding them
+  const [hasUnsavedEdits, setHasUnsavedEdits] = useState(false);
   const requestRef = useRef<AbortController | null>(null);
+  // The item on screen, so a save that answers after another item opened is not shown
+  const openItemIdRef = useRef<string | null>(null);
 
   // The provider outlives page changes, so a route change (browser Back, a link) closes the drawer.
   // Adjusted during render rather than in an effect, so the old drawer never paints on the new page.
@@ -40,6 +46,7 @@ export function ItemDrawerProvider({ children }: ItemDrawerProviderProps) {
   if (pathname !== drawerPathname) {
     setDrawerPathname(pathname);
     setIsOpen(false);
+    setHasUnsavedEdits(false);
   }
 
   useEffect(() => () => requestRef.current?.abort(), []);
@@ -48,9 +55,12 @@ export function ItemDrawerProvider({ children }: ItemDrawerProviderProps) {
     requestRef.current?.abort();
     const controller = new AbortController();
     requestRef.current = controller;
+    openItemIdRef.current = item.id;
 
     setSummary(item);
     setIsOpen(true);
+    setOpenCount((count) => count + 1);
+    setHasUnsavedEdits(false);
     setDetail({ status: "loading" });
 
     void fetchItemDetail(item.id, controller.signal).then((state) => {
@@ -60,8 +70,21 @@ export function ItemDrawerProvider({ children }: ItemDrawerProviderProps) {
 
   function handleOpenChange(open: boolean) {
     if (open) return;
+    // Esc, the close button or a click outside would otherwise drop the edits silently
+    if (hasUnsavedEdits && !window.confirm("Discard your unsaved changes?")) return;
     requestRef.current?.abort();
+    openItemIdRef.current = null;
+    setHasUnsavedEdits(false);
     setIsOpen(false);
+  }
+
+  // A save returns the updated item, so the drawer shows it without fetching again. A save
+  // that finishes after the drawer closed or moved to another item changes nothing on screen.
+  function handleSaved(item: ItemDetail) {
+    if (openItemIdRef.current !== item.id) return;
+    setHasUnsavedEdits(false);
+    setSummary(item);
+    setDetail({ status: "loaded", item });
   }
 
   const value = useMemo(() => ({ openItem }), [openItem]);
@@ -70,7 +93,16 @@ export function ItemDrawerProvider({ children }: ItemDrawerProviderProps) {
     <ItemDrawerContext value={value}>
       {children}
       <Sheet open={isOpen} onOpenChange={handleOpenChange}>
-        {summary && <ItemDrawer summary={summary} detail={detail} onRetry={() => openItem(summary)} />}
+        {summary && (
+          <ItemDrawer
+            key={openCount}
+            summary={summary}
+            detail={detail}
+            onRetry={() => openItem(summary)}
+            onSaved={handleSaved}
+            onDirtyChange={setHasUnsavedEdits}
+          />
+        )}
       </Sheet>
     </ItemDrawerContext>
   );

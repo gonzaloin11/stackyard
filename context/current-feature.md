@@ -1,16 +1,37 @@
-# Current Feature
+# Current Feature: Item Drawer — Edit Mode
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- The Edit (pencil) button in the item drawer switches the same open drawer from view mode to edit mode inline
+- In edit mode the action bar is replaced by Save and Cancel; Cancel discards changes and returns to view mode
+- Editable for all types: title (text input, required), description (textarea, optional), tags (comma-separated input, saved as a tag array)
+- Type-specific fields: content (textarea) for snippet, prompt, command and note; language (text input) for snippet and command; URL (text input) for link
+- Item type, collections and created/updated dates stay display-only in edit mode
+- Save button disabled while the title is empty (client guard only)
+- Zod schema for the update payload: `title` trimmed non-empty; `description`, `content`, `language` string or null, optional; `url` valid URL or null, optional; `tags` array of trimmed non-empty strings
+- `updateItem(itemId, data)` server action in `src/actions/items.ts`: Zod validation, session via `auth()`, ownership check, returns `{ success, data, error }` with Zod errors in `error` so the client can show them
+- `updateItem` query in `src/lib/db/items.ts`, scoped by `userId`: disconnect all existing tags, connect-or-create the new ones, return the updated `ItemDetail`
+- Save persists, returns to view mode, refreshes the drawer from the returned `ItemDetail` (no second fetch) and calls `router.refresh()` so the card list reflects the change
+- Success or error feedback on save
+- Unit tests for the action, the query and the schema: success, validation failures, error handling
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- Spec: `context/features/item-drawer-edit-spec.md`.
+- No form library: controlled inputs with local state. Content textarea is plain, not a code editor.
+- Existing pieces: `ItemDrawer.tsx`, `ItemDrawerActions.tsx` (Edit currently disabled), `ItemDrawerProvider.tsx` (owns drawer state and the fetched detail), `ItemDetail` and `getItemDetail` in `src/lib/db/items.ts`, `itemIdSchema` in `src/lib/validations/items.ts`.
+- Tags are per user (`Tag @@unique([userId, name])`): connect-or-create must use the `userId_name` compound key so tags never cross users.
+- Decided at start: add shadcn `sonner` with one `<Toaster />` in the root layout for save success and error toasts.
+- Decided at start: add the shadcn `textarea` component for description and content.
+- `src/actions/` does not have an `items.ts` yet; it is new.
+- The Toaster sits top center: at the default bottom right it covered the drawer's action bar and blocked Edit and Save while a toast was visible.
+- From the review (fixed): a save that answers after the drawer closed or moved to another item is ignored on screen (`openItemIdRef` in `ItemDrawerProvider`; toast and `router.refresh()` still run); the URL is trimmed before validation; closing the drawer (Esc, close button, click outside) with unsaved edits asks "Discard your unsaved changes?" (`window.confirm`; dirty state from `hasFormChanges` in `src/lib/item-fields.ts`, tags compared as parsed lists); after Cancel or Save focus returns to the Edit button.
+- From the review (not addressed, by decision): no rate limit on `updateItem`; two saves adding the same new tag at once can make one fail with P2002 ("Couldn't save the item. Try again.", nothing lost); the late-save guard is not covered by a browser check (component logic, no component tests).
+- Known: the first save per server process logs pg's `DeprecationWarning: Calling client.query() when the client is already executing a query`. The stack (`--trace-deprecation`) is inside Prisma's query interpreter (`interpretNode` → `Array.map` → `PgTransaction.queryRaw`), running parts of the nested tag write in parallel on the transaction's connection. Batch and interactive transactions without tag writes don't trigger it (checked with a read-only script). Harmless on pg 8; it matters only for pg 9.
 
  ## History
  <!-- Keep this updated. Earliest to latest -->

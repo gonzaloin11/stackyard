@@ -175,6 +175,17 @@ _2026-12-12_
 - **Fix:** the provider reads `usePathname()` and, during render, closes the drawer when the path differs from the one it stored (React's "adjust state when a prop changes" pattern, no effect). Back then closed it.
 - **Rule:** client state kept in `src/app/(app)/layout.tsx` or `AppShell` outlives page changes. Anything that belongs to one page (open dialogs, drawers, selections) must reset on a `usePathname()` change.
 
+## UI (shadcn / sonner)
+
+### A toast blocks the item drawer's buttons
+
+_2026-12-12_
+
+- **Symptom:** after saving an item, clicking Edit in the drawer timed out in Playwright: `<li ... data-sonner-toast="" ...> from <section ... aria-label="Notifications alt+T"> subtree intercepts pointer events`.
+- **Cause:** sonner's default position is bottom right, the same corner as the item drawer's action bar. The toast sits above the sheet, so it covered Edit and Save for its 4 s, longer while hovered.
+- **Fix:** `<Toaster theme="dark" position="top-center" />` in `src/app/layout.tsx`.
+- **Rule:** place toasts away from the drawer (right side, actions at the bottom). After adding an overlay (toast, popover, banner), click the controls under it while it is visible.
+
 ## Auth (Auth.js)
 
 ### GitHub sign-in fails with `OAuthAccountNotLinked`

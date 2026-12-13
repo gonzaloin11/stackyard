@@ -6,3 +6,63 @@ export const itemIdSchema = z
   .min(1)
   .max(64)
   .regex(/^[A-Za-z0-9_-]+$/);
+
+export const ITEM_LIMITS = {
+  title: 200,
+  description: 2000,
+  content: 100_000,
+  language: 50,
+  url: 2048,
+  tag: 50,
+  tags: 20,
+} as const;
+
+// Trimmed; blank becomes null so an emptied field clears the column
+function optionalText(max: number, message: string) {
+  return z
+    .string()
+    .trim()
+    .max(max, message)
+    .nullish()
+    .transform((value) => value || null);
+}
+
+export const updateItemSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1, "Title is required")
+    .max(ITEM_LIMITS.title, `Title must be ${ITEM_LIMITS.title} characters or fewer`),
+  description: optionalText(ITEM_LIMITS.description, `Description must be ${ITEM_LIMITS.description} characters or fewer`),
+  // Not trimmed: leading indentation matters in code. Whitespace-only content becomes null.
+  content: z
+    .string()
+    .max(ITEM_LIMITS.content, "Content is too long")
+    .nullish()
+    .transform((value) => (value?.trim() ? value : null)),
+  language: optionalText(ITEM_LIMITS.language, `Language must be ${ITEM_LIMITS.language} characters or fewer`),
+  // http(s) only: the drawer links to it. Trimmed first, so pasted spaces are never stored.
+  url: z
+    .string()
+    .trim()
+    .pipe(
+      z.union([
+        z.literal(""),
+        z.url({ protocol: /^https?$/, error: "Enter a valid http or https URL" }).max(ITEM_LIMITS.url, "URL is too long"),
+      ]),
+    )
+    .nullish()
+    .transform((value) => value || null),
+  tags: z
+    .array(
+      z
+        .string()
+        .trim()
+        .min(1, "Tags can't be empty")
+        .max(ITEM_LIMITS.tag, `Each tag must be ${ITEM_LIMITS.tag} characters or fewer`),
+    )
+    .max(ITEM_LIMITS.tags, `Use ${ITEM_LIMITS.tags} tags or fewer`)
+    .transform((tags) => [...new Set(tags)]),
+});
+
+export type UpdateItemInput = z.infer<typeof updateItemSchema>;

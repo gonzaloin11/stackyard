@@ -20,11 +20,14 @@ const COPY_LABELS: Record<CopyStatus, string> = {
 interface ItemDrawerActionsProps {
   // null while the detail loads or after it failed
   item: ItemDetail | null;
+  onEdit: () => void;
+  // Focus Edit on mount: set when the drawer comes back from edit mode
+  focusEdit: boolean;
 }
 
-// Copy works now. Favorite, Pin, Edit and Delete show the item's state but stay disabled
-// until items can be changed.
-export function ItemDrawerActions({ item }: ItemDrawerActionsProps) {
+// Copy and Edit work now. Favorite, Pin and Delete show the item's state but stay disabled
+// until those actions exist.
+export function ItemDrawerActions({ item, onEdit, focusEdit }: ItemDrawerActionsProps) {
   const [copyStatus, setCopyStatus] = useState<CopyStatus>("idle");
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -67,7 +70,7 @@ export function ItemDrawerActions({ item }: ItemDrawerActionsProps) {
         {copyStatus === "copied" ? <Check aria-hidden /> : <Copy aria-hidden />}
         <ActionLabel>{COPY_LABELS[copyStatus]}</ActionLabel>
       </Button>
-      <Button variant="ghost" size="sm" disabled>
+      <Button variant="ghost" size="sm" disabled={!item} onClick={onEdit} autoFocus={focusEdit}>
         <Pencil aria-hidden />
         <ActionLabel>Edit</ActionLabel>
       </Button>
