@@ -2,6 +2,7 @@
 
 import { File } from "lucide-react";
 import { useState } from "react";
+import { CodeEditor } from "@/components/items/CodeEditor";
 import { ItemDrawerActions } from "@/components/items/ItemDrawerActions";
 import { BadgeList, DateCard, DrawerSection } from "@/components/items/ItemDrawerParts";
 import { ItemEditForm } from "@/components/items/ItemEditForm";
@@ -12,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ITEM_TYPE_META } from "@/lib/constants/item-types";
 import type { ItemDetail, ItemSummary } from "@/lib/db/items";
 import type { ItemDetailState } from "@/lib/fetch-item-detail";
+import { itemEditFields } from "@/lib/item-fields";
 import { safeExternalUrl } from "@/lib/safe-url";
 import { cn } from "@/lib/utils";
 
@@ -83,13 +85,20 @@ export function ItemDrawer({ summary, detail, onRetry, onSaved, onDeleted, onDir
 }
 
 function ItemDetailBody({ item }: { item: ItemDetail }) {
+  // Snippets and commands show their code in the editor, whose header carries the language
+  const code = itemEditFields(item.type).language ? item.content : null;
+
   return (
     <>
       <DrawerSection
         title="Content"
-        aside={item.language && <Badge variant="outline">{item.language}</Badge>}
+        aside={!code && item.language && <Badge variant="outline">{item.language}</Badge>}
       >
-        <ItemContent item={item} />
+        {code ? (
+          <CodeEditor value={code} language={item.language} readOnly ariaLabel="Content" />
+        ) : (
+          <ItemContent item={item} />
+        )}
       </DrawerSection>
 
       <dl className="grid grid-cols-2 gap-3">

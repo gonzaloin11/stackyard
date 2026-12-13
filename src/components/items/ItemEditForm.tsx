@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
 import { updateItem } from "@/actions/items";
+import { CODE_EDITOR_KEYBOARD_HINT, CodeEditor } from "@/components/items/CodeEditor";
 import { BadgeList, DateCard, DrawerSection } from "@/components/items/ItemDrawerParts";
 import { ItemFormField } from "@/components/items/ItemFormField";
 import { Button } from "@/components/ui/button";
@@ -111,18 +112,36 @@ export function ItemEditForm({ item, onCancel, onSaved, onDirtyChange }: ItemEdi
         </ItemFormField>
 
         {fields.content && (
-          <ItemFormField id="item-content" label="Content" error={fieldErrors.content}>
-            <Textarea
-              id="item-content"
-              value={values.content}
-              onChange={(event) => setField("content", event.target.value)}
-              maxLength={ITEM_LIMITS.content}
-              rows={8}
-              spellCheck={false}
-              className="max-h-96 font-mono text-xs leading-relaxed md:text-xs"
-              aria-invalid={Boolean(fieldErrors.content)}
-              aria-describedby={fieldErrors.content ? "item-content-error" : undefined}
-            />
+          <ItemFormField
+            id="item-content"
+            label="Content"
+            hint={fields.language ? CODE_EDITOR_KEYBOARD_HINT : undefined}
+            error={fieldErrors.content}
+          >
+            {fields.language ? (
+              <CodeEditor
+                value={values.content}
+                language={values.language}
+                onChange={(content) => setField("content", content)}
+                maxLength={ITEM_LIMITS.content}
+                ariaLabel="Content"
+                labelId="item-content-label"
+                describedById={fieldErrors.content ? "item-content-error" : "item-content-hint"}
+                isInvalid={Boolean(fieldErrors.content)}
+              />
+            ) : (
+              <Textarea
+                id="item-content"
+                value={values.content}
+                onChange={(event) => setField("content", event.target.value)}
+                maxLength={ITEM_LIMITS.content}
+                rows={8}
+                spellCheck={false}
+                className="max-h-96 font-mono text-xs leading-relaxed md:text-xs"
+                aria-invalid={Boolean(fieldErrors.content)}
+                aria-describedby={fieldErrors.content ? "item-content-error" : undefined}
+              />
+            )}
           </ItemFormField>
         )}
 
