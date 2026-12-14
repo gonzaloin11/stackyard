@@ -1,4 +1,5 @@
 import { EmptyState } from "@/components/dashboard/EmptyState";
+import { ImageCard } from "@/components/items/ImageCard";
 import { ItemCard } from "@/components/items/ItemCard";
 import { ITEM_TYPE_META, type SystemTypeSlug } from "@/lib/constants/item-types";
 import { getItemsByType } from "@/lib/db/items";
@@ -18,11 +19,14 @@ export async function TypeItems({ type }: TypeItemsProps) {
     return <EmptyState message={`No ${ITEM_TYPE_META[type].label.toLowerCase()} yet.`} />;
   }
 
+  // Images show as a thumbnail gallery; every other type as text cards
+  const Card = type === "image" ? ImageCard : ItemCard;
+
   return (
     <ul className={ITEM_GRID_CLASS}>
       {items.map((item) => (
         <li key={item.id}>
-          <ItemCard item={item} />
+          <Card item={item} />
         </li>
       ))}
     </ul>

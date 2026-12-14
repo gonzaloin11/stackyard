@@ -1,16 +1,26 @@
-# Current Feature
+# Current Feature: Image Gallery View
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- New image thumbnail card replaces `ItemCard` for image items on `/items/images`
+- Images show in a gallery grid of 3 columns
+- Each card shows the image thumbnail at 16:9 (`aspect-video`) with `object-cover` (edges may crop)
+- Subtle hover zoom on the thumbnail: 5% scale (`scale-105`) with a 300 ms transition
+- Clicking a card still opens the item drawer
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- Spec: `context/features/image-display-spec.md`.
+- Today `TypeItems.tsx` renders every type with `ItemCard` in `ITEM_GRID_CLASS` (`grid gap-4 md:grid-cols-2 xl:grid-cols-3`). The spec's 3 columns presumably still collapse to 1 on mobile and 2 from `md`; confirm the breakpoints at start.
+- Thumbnail source: `GET /api/items/[id]/file` (ownership check, 302 to a 5-minute presigned GET); `<img>` follows the redirect without CORS. `ItemSummary` may need `fileKey` or a flag to skip items with no file.
+- Keep `ItemDrawerTrigger` (stretched `::after`) so the whole card opens the drawer; the zoom needs `overflow-hidden` on the image wrapper.
+- From the uploads history: image cards had no thumbnail, and the drawer preview shifts the layout as it loads. A fixed `aspect-video` box avoids the shift on the card.
+- Hover zoom should respect `motion-reduce`.
+- Images can be SVG: rendered in `<img>`, scripts don't run.
 
  ## History
  <!-- Keep this updated. Earliest to latest -->
