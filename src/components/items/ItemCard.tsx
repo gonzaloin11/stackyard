@@ -1,14 +1,15 @@
 import { File } from "lucide-react";
+import { ItemCopyButton } from "@/components/items/ItemCopyButton";
 import { ItemDrawerTrigger } from "@/components/items/ItemDrawerTrigger";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ITEM_TYPE_META } from "@/lib/constants/item-types";
 import { shortDateFormat } from "@/lib/date-format";
-import type { ItemSummary } from "@/lib/db/items";
+import type { ItemCardSummary } from "@/lib/db/items";
 import { cn } from "@/lib/utils";
 
 interface ItemCardProps {
-  item: ItemSummary;
+  item: ItemCardSummary;
 }
 
 export function ItemCard({ item }: ItemCardProps) {
@@ -41,12 +42,12 @@ export function ItemCard({ item }: ItemCardProps) {
             </li>
           ))}
         </ul>
-        <time
-          dateTime={date.toISOString()}
-          className="shrink-0 text-xs text-muted-foreground tabular-nums"
-        >
-          {shortDateFormat.format(date)}
-        </time>
+        <div className="flex shrink-0 items-center gap-1">
+          <time dateTime={date.toISOString()} className="text-xs text-muted-foreground tabular-nums">
+            {shortDateFormat.format(date)}
+          </time>
+          {item.copyText && <ItemCopyButton text={item.copyText} title={item.title} />}
+        </div>
       </div>
     </Card>
   );

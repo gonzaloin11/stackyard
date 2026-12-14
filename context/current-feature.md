@@ -1,16 +1,25 @@
-# Current Feature
+# Current Feature: Item Card Quick Copy
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- Item cards on `/items/[type]` (snippets, prompts, commands, notes, links) get a copy button in the bottom right corner
+- It copies the same text as the drawer's Copy: the item's content, or its URL for links
+- Clicking it copies without opening the drawer
+- It shows "Copied" or "Copy failed" for 2 s and announces it to screen readers, like the other copy buttons
+- Cards with nothing to copy show no button
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- Inline request (2026-12-14): "add a quick copy button to the item cards, on the bottom right corner".
+- `ItemCard` is used only by `TypeItems.tsx` (files use `FileRow`, images `ImageCard`, which have no text to copy).
+- `ItemSummary` has no content or URL, so `getItemsByType` must also select them; the card gets the text to copy from the server, so the click copies at once (an async fetch first can lose the click's user activation in Safari). This loads every item's content with the list (free users hold at most 50 items).
+- The card's title is an `ItemDrawerTrigger` whose `::after` covers the card; the button needs `relative z-10` to sit above it, as the file row's download link does.
+- Reuse `useCopyToClipboard` and the icon swap and `role="status"` pattern from `CodeEditor`.
+- Out of scope: updating `lastUsedAt` on copy (the drawer doesn't either yet).
 
  ## History
  <!-- Keep this updated. Earliest to latest -->

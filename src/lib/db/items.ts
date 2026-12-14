@@ -31,6 +31,11 @@ export interface ItemDetail extends ItemSummary {
   collections: { id: string; name: string }[];
 }
 
+// An item card: the summary plus the text its copy button copies (null when there is none)
+export interface ItemCardSummary extends ItemSummary {
+  copyText: string | null;
+}
+
 // A row of the file list: the summary plus what the row shows about the file
 export interface FileItemSummary extends ItemSummary {
   fileName: string | null;
@@ -109,14 +114,19 @@ export async function getRecentItems(
 }
 
 // Every item of one system type, newest edit first. Free users hold at most 50 items in total.
-export async function getItemsByType(userId: string, type: SystemTypeSlug): Promise<ItemSummary[]> {
+// Each card can copy its item, so the text to copy comes with the list.
+export async function getItemsByType(userId: string, type: SystemTypeSlug): Promise<ItemCardSummary[]> {
   const items = await prisma.item.findMany({
     where: { userId, itemType: { name: type, isSystem: true } },
     orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
-    select: itemSummarySelect,
+    select: { ...itemSummarySelect, content: true, url: true },
   });
 
-  return items.map(toItemSummary);
+  return items.map(({ content, url, ...item }) => ({
+    ...toItemSummary(item),
+    // The same text the drawer's Copy uses: the content, else the URL
+    copyText: content || url || null,
+  }));
 }
 
 // The user's file items for the file list: each summary plus the stored file's name and size

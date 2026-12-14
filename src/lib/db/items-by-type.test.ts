@@ -24,6 +24,7 @@ describe("getItemsByType", () => {
       expect.objectContaining({
         where: { userId: "user_1", itemType: { name: "snippet", isSystem: true } },
         orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+        select: expect.objectContaining({ content: true, url: true }),
       })
     );
   });
@@ -38,6 +39,8 @@ describe("getItemsByType", () => {
         updatedAt: UPDATED_AT,
         itemType: { name: "snippet", isSystem: true },
         tags: [{ name: "auth" }, { name: "react" }],
+        content: "export function useAuth() {}",
+        url: null,
       },
     ]);
 
@@ -52,7 +55,26 @@ describe("getItemsByType", () => {
         updatedAt: UPDATED_AT,
         type: "snippet",
         tags: ["auth", "react"],
+        copyText: "export function useAuth() {}",
       },
     ]);
+  });
+
+  it("copies a link's URL and gives nothing to copy when the item has neither", async () => {
+    const row = {
+      title: "Item",
+      description: null,
+      lastUsedAt: null,
+      updatedAt: UPDATED_AT,
+      tags: [],
+    };
+    mocks.itemFindMany.mockResolvedValue([
+      { ...row, id: "link_1", itemType: { name: "link", isSystem: true }, content: null, url: "https://nextjs.org" },
+      { ...row, id: "note_1", itemType: { name: "note", isSystem: true }, content: "", url: null },
+    ]);
+
+    const items = await getItemsByType("user_1", "link");
+
+    expect(items.map((item) => item.copyText)).toEqual(["https://nextjs.org", null]);
   });
 });
