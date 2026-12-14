@@ -982,9 +982,9 @@ FEATURE_GATING_ENABLED="false"
 
 ### Phase 2: Core Product
 
-7. [ ] App shell: sidebar, topbar, drawer, dark mode
-8. [ ] Items CRUD (text + link types) with Zod validation and `userId` scoping
-9. [ ] Markdown editor + syntax highlighting + copy to clipboard
+7. [x] App shell: sidebar, topbar, drawer, dark mode
+8. [x] Items CRUD (text + link types) with Zod validation and `userId` scoping
+9. [x] Markdown editor + syntax highlighting + copy to clipboard
 10. [ ] Collections CRUD + assigning items to several collections
 11. [ ] Tags, favorites, pins, recently used
 12. [ ] Search (v1: ILIKE) + `⌘K` command palette
@@ -992,7 +992,7 @@ FEATURE_GATING_ENABLED="false"
 
 ### Phase 3: Pro
 
-14. [ ] Cloudflare R2 uploads (presigned URLs, size/MIME limits) for file & image types
+14. [x] Cloudflare R2 uploads (presigned URLs, size/MIME limits) for file & image types
 15. [ ] Stripe Checkout, Billing Portal, webhooks
 16. [ ] Free-tier limits + downgrade policy + feature gating flag
 17. [ ] AI features + per-user quota
