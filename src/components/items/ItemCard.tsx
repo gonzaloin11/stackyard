@@ -13,6 +13,8 @@ interface ItemCardProps {
 }
 
 export function ItemCard({ item }: ItemCardProps) {
+  // The trigger is a client component: passing copyText to it too would send the content twice
+  const { copyText, ...summary } = item;
   const date = item.lastUsedAt ?? item.updatedAt;
   // Custom types have no icon or color yet: they fall back to a neutral look
   const meta = item.type ? ITEM_TYPE_META[item.type] : undefined;
@@ -28,7 +30,7 @@ export function ItemCard({ item }: ItemCardProps) {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Icon aria-hidden className={cn("size-4 shrink-0", meta?.textClass ?? "text-muted-foreground")} />
-          <ItemDrawerTrigger item={item} className="after:rounded-xl">
+          <ItemDrawerTrigger item={summary} className="after:rounded-xl">
             {item.title}
           </ItemDrawerTrigger>
         </CardTitle>
@@ -46,7 +48,7 @@ export function ItemCard({ item }: ItemCardProps) {
           <time dateTime={date.toISOString()} className="text-xs text-muted-foreground tabular-nums">
             {shortDateFormat.format(date)}
           </time>
-          {item.copyText && <ItemCopyButton text={item.copyText} title={item.title} />}
+          {copyText && <ItemCopyButton text={copyText} title={item.title} />}
         </div>
       </div>
     </Card>

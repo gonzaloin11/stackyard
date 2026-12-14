@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { hasFormChanges, itemEditFields, itemFormValues, parseTagInput, visibleFormValues } from "@/lib/item-fields";
+import {
+  hasFormChanges,
+  itemCopyText,
+  itemEditFields,
+  itemFormValues,
+  parseTagInput,
+  visibleFormValues,
+} from "@/lib/item-fields";
 
 describe("itemEditFields", () => {
   it("gives snippets and commands content and language", () => {
@@ -105,5 +112,21 @@ describe("visibleFormValues", () => {
   it("never touches title, description or tags", () => {
     const visible = visibleFormValues(VALUES, itemEditFields(null));
     expect([visible.title, visible.description, visible.tags]).toEqual(["T", "D", "a"]);
+  });
+});
+
+describe("itemCopyText", () => {
+  it("copies the content when there is some", () => {
+    expect(itemCopyText({ content: "npm outdated", url: null })).toBe("npm outdated");
+  });
+
+  it("copies the URL when the content is missing or empty", () => {
+    expect(itemCopyText({ content: null, url: "https://lucide.dev" })).toBe("https://lucide.dev");
+    expect(itemCopyText({ content: "", url: "https://lucide.dev" })).toBe("https://lucide.dev");
+  });
+
+  it("gives nothing to copy when the item has neither", () => {
+    expect(itemCopyText({ content: "", url: null })).toBeNull();
+    expect(itemCopyText({ content: null, url: null })).toBeNull();
   });
 });

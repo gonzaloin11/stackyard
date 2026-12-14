@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { SheetFooter } from "@/components/ui/sheet";
 import { COPY_LABELS, useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import type { ItemDetail } from "@/lib/db/items";
+import { itemCopyText } from "@/lib/item-fields";
 import { cn } from "@/lib/utils";
 
 interface ItemDrawerActionsProps {
@@ -23,8 +24,8 @@ interface ItemDrawerActionsProps {
 export function ItemDrawerActions({ item, onEdit, onDeleted, focusEdit }: ItemDrawerActionsProps) {
   const { status: copyStatus, copy } = useCopyToClipboard();
 
-  // The same text the drawer shows: content when not empty, else the URL. Files have nothing to copy yet.
-  const copyText = item?.content || item?.url || null;
+  // The same text the drawer shows. Files have nothing to copy yet.
+  const copyText = item ? itemCopyText(item) : null;
 
   function handleCopy() {
     if (copyText) void copy(copyText);

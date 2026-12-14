@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { isSystemTypeSlug, SYSTEM_TYPE_SLUGS, type SystemTypeSlug } from "@/lib/constants/item-types";
 import { prisma } from "@/lib/prisma";
 
@@ -23,7 +24,9 @@ export interface CollectionStats {
   favoriteCollections: number;
 }
 
-export async function getRecentCollections(
+// Cached per request: the dashboard and the sidebar both ask for it on /dashboard,
+// so callers that need fewer slice the default list instead of passing a smaller limit.
+export const getRecentCollections = cache(async function getRecentCollections(
   userId: string,
   limit = RECENT_COLLECTIONS_LIMIT,
 ): Promise<CollectionSummary[]> {
@@ -52,7 +55,7 @@ export async function getRecentCollections(
     itemCount: _count.items,
     types: rankTypes(items.map(({ item }) => item.itemType.name)),
   }));
-}
+});
 
 export async function getFavoriteCollections(userId: string): Promise<CollectionLink[]> {
   return prisma.collection.findMany({
