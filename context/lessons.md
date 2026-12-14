@@ -268,6 +268,17 @@ _2026-12-09_
 - **Fix:** installed `vitest@^4.1.12` and `@vitest/coverage-v8@^4.1.12`; `npm ls` shows no invalid peers.
 - **Rule:** before installing a dev tool's latest major, check `npm view <pkg>@<major> peerDependencies` against `@types/node`. Move to Vitest 5 only together with a deliberate `@types/node` bump.
 
+## Linting (React Compiler)
+
+### `react-hooks/static-components` rejects an icon picked by a function
+
+_2026-12-14_
+
+- **Symptom:** `npx eslint src/components/items` failed on `FileRow.tsx`: `error  Error: Cannot create components during render`, pointing at `<Icon ... />` after `const Icon = fileIcon(item.fileName);`.
+- **Cause:** the React Compiler lint rule `react-hooks/static-components` treats a component returned by a function call during render as a component created during render, which would reset its state on every render. A property lookup (`meta?.icon ?? File`, as in `ItemCard`) passes; a call doesn't, even when the function only returns an imported Lucide icon.
+- **Fix:** rendered the icon with `createElement(fileIcon(item.fileName), { "aria-hidden": true, className })` in `src/components/items/FileRow.tsx`, keeping the tested `fileIcon` helper. Lint passed.
+- **Rule:** to render a component chosen at runtime, look it up by property or render it with `createElement`; don't assign the result of a call to a capitalized variable and render it as JSX.
+
 ## Accounts & security
 
 ### Authenticator setup key exposed in a screenshot
