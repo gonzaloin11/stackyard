@@ -1,4 +1,5 @@
 import { EmptyState } from "@/components/dashboard/EmptyState";
+import { FileItems } from "@/components/items/FileItems";
 import { ImageCard } from "@/components/items/ImageCard";
 import { ItemCard } from "@/components/items/ItemCard";
 import { ITEM_TYPE_META, type SystemTypeSlug } from "@/lib/constants/item-types";
@@ -12,6 +13,9 @@ interface TypeItemsProps {
 }
 
 export async function TypeItems({ type }: TypeItemsProps) {
+  // Files show as a list of rows, which needs each file's name and size
+  if (type === "file") return <FileItems />;
+
   const userId = await getCurrentUserId();
   const items = await getItemsByType(userId, type);
 
