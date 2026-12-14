@@ -58,7 +58,7 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 
 ## Database queries: `src/lib/db/`
 
-These nine files are named by topic, not after the file they cover.
+These ten files are named by topic, not after the file they cover.
 
 | Test file | Covers |
 | --- | --- |
@@ -69,6 +69,7 @@ These nine files are named by topic, not after the file they cover.
 | `src/lib/db/item-detail.test.ts` | `getItemDetail` in `src/lib/db/items.ts` |
 | `src/lib/db/item-file.test.ts` | `getItemFile` and `isFileKeyInUse` in `src/lib/db/items.ts` |
 | `src/lib/db/items-by-type.test.ts` | `getItemsByType` in `src/lib/db/items.ts` |
+| `src/lib/db/pinned-items.test.ts` | `getPinnedItems` in `src/lib/db/items.ts` |
 | `src/lib/db/profile-queries.test.ts` | profile queries in `src/lib/db/items.ts` and `src/lib/db/users.ts` |
 | `src/lib/db/update-item.test.ts` | `updateItem` in `src/lib/db/items.ts` |
 

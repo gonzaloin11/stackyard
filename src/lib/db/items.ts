@@ -1,10 +1,12 @@
+import { cache } from "react";
 import { isSystemTypeSlug, SYSTEM_TYPE_SLUGS, type SystemTypeSlug } from "@/lib/constants/item-types";
 import type { Prisma } from "@/generated/prisma/client";
-import { itemEditFields } from "@/lib/item-fields";
+import { itemCopyText, itemEditFields } from "@/lib/item-fields";
 import { prisma } from "@/lib/prisma";
 import type { CreateItemInput, UpdateItemInput } from "@/lib/validations/items";
 
 const RECENT_ITEMS_LIMIT = 10;
+const PINNED_ITEMS_LIMIT = 10;
 
 export interface ItemSummary {
   id: string;
@@ -92,6 +94,7 @@ export async function getPinnedItems(userId: string): Promise<ItemSummary[]> {
     where: { userId, isPinned: true },
     // id breaks ties so seeded rows with equal timestamps keep a stable order
     orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+    take: PINNED_ITEMS_LIMIT,
     select: itemSummarySelect,
   });
 
@@ -124,8 +127,7 @@ export async function getItemsByType(userId: string, type: SystemTypeSlug): Prom
 
   return items.map(({ content, url, ...item }) => ({
     ...toItemSummary(item),
-    // The same text the drawer's Copy uses: the content, else the URL
-    copyText: content || url || null,
+    copyText: itemCopyText({ content, url }),
   }));
 }
 
@@ -285,7 +287,10 @@ export async function getItemStats(userId: string): Promise<ItemStats> {
 }
 
 // Item count per system type, 0 for types the user has no items of. Custom types are left out.
-export async function getItemCountsByType(userId: string): Promise<Record<SystemTypeSlug, number>> {
+// Cached per request: the sidebar and the profile page both ask for it on /profile.
+export const getItemCountsByType = cache(async function getItemCountsByType(
+  userId: string,
+): Promise<Record<SystemTypeSlug, number>> {
   const groups = await prisma.item.groupBy({
     by: ["itemTypeId"],
     where: { userId, itemType: { isSystem: true } },
@@ -303,7 +308,7 @@ export async function getItemCountsByType(userId: string): Promise<Record<System
     if (name && isSystemTypeSlug(name)) counts[name] += group._count._all;
   }
   return counts;
-}
+});
 
 function systemType(itemType: { name: string; isSystem: boolean }): SystemTypeSlug | null {
   return itemType.isSystem && isSystemTypeSlug(itemType.name) ? itemType.name : null;

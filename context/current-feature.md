@@ -1,16 +1,26 @@
-# Current Feature
+# Current Feature: Scanner Quick Wins
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- **Sign-in timing:** `authorizeCredentials` (`src/lib/credentials.ts:25`) runs `bcrypt.compare` against a cached dummy hash of the same cost (via `hashPassword`) when the email has no user or no password, then returns `null`, so unknown, GitHub-only and real accounts take the same time. Unit test: `bcrypt.compare` runs for an unknown email.
+- **No double content on cards:** `ItemCard` (`src/components/items/ItemCard.tsx:31`) strips `copyText` before passing the item to `ItemDrawerTrigger` (`const { copyText, ...summary } = item`), so each card's content is serialized once.
+- **Lint ignores coverage:** add `"coverage/**"` to `globalIgnores` in `eslint.config.mjs`; `npm run lint` after `npm run test:coverage` shows no `coverage/block-navigation.js` warning.
+- **Cap pinned items:** `getPinnedItems` (`src/lib/db/items.ts:91-96`) gets `take: PINNED_ITEMS_LIMIT` (10); update its test.
+- **One query per request:** wrap `getRecentCollections` and `getItemCountsByType` in React `cache()`; `SidebarCollections` calls `getRecentCollections(userId)` with the default limit and slices to `RECENT_COLLECTIONS_LIMIT`, so the dashboard and sidebar share one cached call.
+- **One copy-text rule:** new `itemCopyText({ content, url })` in `src/lib/item-fields.ts` (`content || url || null`), used by `getItemsByType` (`src/lib/db/items.ts:128`) and `ItemDrawerActions.tsx:27`; unit tests for content, URL only and neither.
+- `npm test`, `npx tsc --noEmit`, `npm run lint` and `npm run build` (development `DATABASE_URL`) pass; `/dashboard`, `/items/*` and `/profile` stay partial prerender.
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- Source: code-scanner audit, 2026-12-14 (0 critical, 0 high, 3 medium, 9 low). These are the low-risk quick wins only; no migration, no behavior change apart from the sign-in timing and the 10-item pinned cap.
+- Out of scope (later): shared `ItemFieldInputs` for the create and edit forms, a shared `CopyIconButton`, editor color tokens in `@theme`, splitting `ItemDrawer.tsx`, `FileUpload.tsx` and `src/lib/db/items.ts`.
+- Needs a decision, not in this feature: `createItem` checks `isFileKeyInUse` then creates separately with no unique constraint on `Item.fileKey`, so two concurrent creates could share one R2 object. A partial unique index (migration) would close it.
+- Decided: `src/lib/mock-data.ts` stays for now, although nothing imports it.
+- Verify in the browser: cards still copy and open the drawer, dashboard pinned and recent collections and sidebar collections render the same.
 
  ## History
  <!-- Keep this updated. Earliest to latest -->

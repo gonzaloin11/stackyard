@@ -24,7 +24,8 @@ export async function SidebarCollections() {
   const userId = await getCurrentUserId();
   const [favorites, recents] = await Promise.all([
     getFavoriteCollections(userId),
-    getRecentCollections(userId, RECENT_COLLECTIONS_LIMIT),
+    // The default limit shares the dashboard's cached query
+    getRecentCollections(userId).then((collections) => collections.slice(0, RECENT_COLLECTIONS_LIMIT)),
   ]);
 
   return (

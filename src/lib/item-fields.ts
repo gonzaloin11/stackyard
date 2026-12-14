@@ -84,3 +84,8 @@ export function hasFormChanges(values: ItemFormValues, initial: ItemFormValues):
   const initialTags = parseTagInput(initial.tags);
   return tags.length !== initialTags.length || tags.some((tag, index) => tag !== initialTags[index]);
 }
+
+// What Copy copies, on item cards and in the drawer alike: the content when not empty, else the URL
+export function itemCopyText(item: { content: string | null; url: string | null }): string | null {
+  return item.content || item.url || null;
+}
