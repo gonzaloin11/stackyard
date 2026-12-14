@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { RequireSession } from "@/components/auth/RequireSession";
 import { CardGridSkeleton } from "@/components/dashboard/CardGridSkeleton";
+import { FILE_LIST_CLASS } from "@/components/items/FileItems";
 import { ITEM_GRID_CLASS, TypeItems } from "@/components/items/TypeItems";
 import { ITEM_TYPE_META, typeFromRouteSegment, type SystemTypeSlug } from "@/lib/constants/item-types";
 import { cn } from "@/lib/utils";
@@ -41,8 +42,13 @@ interface ItemGridSkeletonProps {
   type?: SystemTypeSlug;
 }
 
-// Image cards are a 16:9 thumbnail plus a title row, so their placeholders are taller
+// Image cards are a 16:9 thumbnail plus a title row, so their placeholders are taller; files are
+// a list of rows
 export function ItemGridSkeleton({ type }: ItemGridSkeletonProps) {
+  if (type === "file") {
+    return <CardGridSkeleton count={6} className={FILE_LIST_CLASS} cardClassName="h-16 rounded-none" />;
+  }
+
   const cardClassName = type === "image" ? "aspect-[16/12] rounded-xl" : "h-32 rounded-xl";
   return <CardGridSkeleton count={6} className={ITEM_GRID_CLASS} cardClassName={cardClassName} />;
 }

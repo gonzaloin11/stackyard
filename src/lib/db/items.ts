@@ -31,6 +31,13 @@ export interface ItemDetail extends ItemSummary {
   collections: { id: string; name: string }[];
 }
 
+// A row of the file list: the summary plus what the row shows about the file
+export interface FileItemSummary extends ItemSummary {
+  fileName: string | null;
+  fileSize: number | null;
+  createdAt: Date;
+}
+
 // An uploaded file as an item stores it: the R2 key (never a URL), original name, size and type
 export interface ItemFile {
   key: string;
@@ -110,6 +117,22 @@ export async function getItemsByType(userId: string, type: SystemTypeSlug): Prom
   });
 
   return items.map(toItemSummary);
+}
+
+// The user's file items for the file list: each summary plus the stored file's name and size
+export async function getFileItems(userId: string): Promise<FileItemSummary[]> {
+  const items = await prisma.item.findMany({
+    where: { userId, itemType: { name: "file", isSystem: true } },
+    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+    select: { ...itemSummarySelect, fileName: true, fileSize: true, createdAt: true },
+  });
+
+  return items.map(({ fileName, fileSize, createdAt, ...item }) => ({
+    ...toItemSummary(item),
+    fileName,
+    fileSize,
+    createdAt,
+  }));
 }
 
 // One of the user's items with everything the drawer shows; null when it doesn't exist or isn't theirs

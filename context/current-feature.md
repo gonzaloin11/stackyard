@@ -1,16 +1,27 @@
-# Current Feature
+# Current Feature: File List View
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- `/items/files` shows a single-column list of rows (like Google Drive or Dropbox) instead of grid cards
+- Each row shows a file icon chosen by extension, the file name, the file size, the upload date and a download button
+- Rows highlight on hover
+- Clicking a row opens the item drawer
+- The download button downloads the file directly and does not open the drawer
+- On mobile the row's info stacks vertically
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- Spec: `context/features/file-display-spec.md`.
+- `TypeItems.tsx` already picks the card per type (`ImageCard` for images, `ItemCard` otherwise) inside `ITEM_GRID_CLASS`; files need their own row component and a single-column list instead of the grid. `ItemGridSkeleton` (in `ItemsByTypeContent.tsx`) takes the type, so the files skeleton should match the list.
+- `ItemSummary` (`src/lib/db/items.ts`) has no `fileName` or `fileSize`; the list needs them, so `getItemsByType` (or a files-specific query) must select them, still scoped by `userId`.
+- Download: `itemFileUrl(item.id)` points at `GET /api/items/[id]/file`, which checks ownership and redirects to a presigned GET with the stored `Content-Disposition: attachment`, so a plain link downloads under the original name.
+- Row click uses `ItemDrawerTrigger`, whose `::after` stretches over the card; the download button must sit above that overlay (its own stacking context) so its click doesn't open the drawer, rather than relying on `stopPropagation` alone.
+- Icon by extension: the allowed file extensions are in `src/lib/files.ts` (`.pdf`, `.txt`, `.md`, `.json`, `.yaml`, `.yml`, `.xml`, `.csv`, `.toml`, `.ini`); a mapping from extension to Lucide icon is new logic worth a unit test.
+- Size: reuse `formatFileSize` from `src/lib/files.ts` (already used by `FilePreview`).
 
  ## History
  <!-- Keep this updated. Earliest to latest -->

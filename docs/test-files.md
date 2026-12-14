@@ -36,6 +36,7 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/lib/email.test.ts` | `src/lib/email.ts` |
 | `src/lib/email-verification.test.ts` | `src/lib/email-verification.ts` |
 | `src/lib/fetch-item-detail.test.ts` | `src/lib/fetch-item-detail.ts` |
+| `src/lib/file-icons.test.ts` | `src/lib/file-icons.ts` |
 | `src/lib/files.test.ts` | `src/lib/files.ts` |
 | `src/lib/flags.test.ts` | `src/lib/flags.ts` |
 | `src/lib/initials.test.ts` | `src/lib/initials.ts` |
@@ -57,13 +58,14 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 
 ## Database queries: `src/lib/db/`
 
-These eight files are named by topic, not after the file they cover.
+These nine files are named by topic, not after the file they cover.
 
 | Test file | Covers |
 | --- | --- |
 | `src/lib/db/create-item.test.ts` | `createItem` in `src/lib/db/items.ts` |
 | `src/lib/db/current-user.test.ts` | `getCurrentUserId()` in `src/lib/db/users.ts` |
 | `src/lib/db/delete-item.test.ts` | `deleteItem` in `src/lib/db/items.ts` |
+| `src/lib/db/file-items.test.ts` | `getFileItems` in `src/lib/db/items.ts` |
 | `src/lib/db/item-detail.test.ts` | `getItemDetail` in `src/lib/db/items.ts` |
 | `src/lib/db/item-file.test.ts` | `getItemFile` and `isFileKeyInUse` in `src/lib/db/items.ts` |
 | `src/lib/db/items-by-type.test.ts` | `getItemsByType` in `src/lib/db/items.ts` |
