@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { FolderOpen } from "lucide-react";
 import { RequireSession } from "@/components/auth/RequireSession";
+import { COLLECTION_GRID_CLASS } from "@/components/collections/CollectionGrid";
 import { CardGridSkeleton } from "@/components/dashboard/CardGridSkeleton";
 import { DashboardItems } from "@/components/dashboard/DashboardItems";
 import { DashboardSection } from "@/components/dashboard/DashboardSection";
@@ -32,11 +33,7 @@ export default function DashboardPage() {
       <DashboardSection title="Recent collections" icon={FolderOpen}>
         <Suspense
           fallback={
-            <CardGridSkeleton
-              count={6}
-              className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
-              cardClassName="h-32 rounded-xl"
-            />
+            <CardGridSkeleton count={6} className={COLLECTION_GRID_CLASS} cardClassName="h-32 rounded-xl" />
           }
         >
           <RecentCollections />

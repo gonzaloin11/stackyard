@@ -1,16 +1,27 @@
-# Current Feature
+# Current Feature: Collections pages
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- `/collections` lists all of the signed-in user's collections as the existing `CollectionCard` components, in the same grid as the dashboard's recent collections, with an empty state ("No collections yet.") when there are none
+- `/collections/[id]` shows the collection's name (and description when set) and its items as the existing item cards (`ItemCard`, plus `ImageCard` / `FileRow` for images and files where they fit), with an empty state when the collection has no items
+- An unknown id, a malformed id or another user's collection answers `notFound()`; every query is scoped by `userId`
+- The sidebar's "View all collections" link goes to `/collections`, and every collection card (dashboard, `/collections`) and sidebar collection link goes to `/collections/[id]`
+- Clicking an item on `/collections/[id]` opens the item drawer, as on `/items/[type]`
+- Both pages live in the `src/app/(app)/` route group (shared sidebar) and `/collections/:path*` joins the `src/proxy.ts` matcher; signed out, they redirect to `/sign-in` with a `callbackUrl`
+- Unit tests for the new queries in `src/lib/db/`; `npm test`, lint, types and `npm run build` pass, both pages stay partial prerender
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- The links already exist: `SidebarCollections.tsx` points "View all collections" at `/collections` and each sidebar collection at `/collections/${id}`, and `CollectionCard` links to `/collections/${id}`; both routes 404 today. Check the links, don't rewrite them.
+- Follow `/items/[type]`: the page passes the `params` promise to a content component that awaits it inside `<Suspense>` (lesson "Awaiting `params` in a dynamic page breaks instant navigation"), `RequireSession` for the `callbackUrl` redirect, an `error.tsx` per page, a skeleton fallback.
+- `getRecentCollections` takes 6; the list page needs all collections (free users have at most 3, no pagination yet). Reuse its select and `rankTypes` rather than a second copy.
+- Decided at start: items inside a collection are ordered newest edit first (`updatedAt` desc), as on `/items/[type]`.
+- Decided at start, after a prototype of three layouts (https://claude.ai/artifact/535jauAKKQhhkiGoCvdmNY): sections by type. One section per type present, in `SYSTEM_TYPE_SLUGS` order, each with a heading (type color dot, label, count) and that type's existing layout: `ItemCard` grid for text and link types, `ImageCard` grid for images, `FileRow` list for files. Types with no items in the collection get no section.
+- No schema change, no migration.
 
  ## History
  <!-- Keep this updated. Earliest to latest -->

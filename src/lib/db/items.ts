@@ -6,6 +6,7 @@ import { itemCopyText, itemEditFields, type ItemEditFields } from "@/lib/item-fi
 import { prisma } from "@/lib/prisma";
 import type { CreateItemInput, UpdateItemInput } from "@/lib/validations/items";
 import type {
+  CollectionItem,
   FileItemSummary,
   ItemCardSummary,
   ItemDetail,
@@ -100,6 +101,24 @@ export async function getFileItems(userId: string): Promise<FileItemSummary[]> {
 
   return items.map(({ fileName, fileSize, createdAt, ...item }) => ({
     ...toItemSummary(item),
+    fileName,
+    fileSize,
+    createdAt,
+  }));
+}
+
+// The user's items in one collection, every type, newest edit first. Returns [] for a collection
+// that isn't the user's, since the items are filtered by userId too.
+export async function getCollectionItems(userId: string, collectionId: string): Promise<CollectionItem[]> {
+  const items = await prisma.item.findMany({
+    where: { userId, collections: { some: { collectionId } } },
+    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+    select: { ...itemSummarySelect, content: true, url: true, fileName: true, fileSize: true, createdAt: true },
+  });
+
+  return items.map(({ content, url, fileName, fileSize, createdAt, ...item }) => ({
+    ...toItemSummary(item),
+    copyText: itemCopyText({ content, url }),
     fileName,
     fileSize,
     createdAt,

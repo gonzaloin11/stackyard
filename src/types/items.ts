@@ -40,6 +40,14 @@ export interface FileItemSummary extends ItemSummary {
   createdAt: Date;
 }
 
+// An item on a collection page, which shows every type: a card's copy text, and a file row's
+// file name, size and upload date
+export interface CollectionItem extends ItemCardSummary {
+  fileName: string | null;
+  fileSize: number | null;
+  createdAt: Date;
+}
+
 // An uploaded file as an item stores it: the R2 key (never a URL), original name, size and type
 export interface ItemFile {
   key: string;
