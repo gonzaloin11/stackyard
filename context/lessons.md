@@ -294,6 +294,15 @@ _2026-12-15_
 - **Fix:** clicked the pill's label instead: `dialog.locator('label', { has: page.locator('input[value=file]') }).click()`. The type switched and the file upload and Create worked.
 - **Rule:** to pick an item type in a scripted test, click the label that holds the radio, never `check()` the `sr-only` input.
 
+### `getByRole` can't see the page behind an open dialog
+
+_2026-12-15_
+
+- **Symptom:** after saving a collection rename and reopening Edit, a script waiting for the new title failed: `TimeoutError: locator.waitFor: Timeout 30000ms exceeded.` on `getByRole('heading', { name: 'Zz Fix Renamed' })`, although the page's `<h1>` already read `Zz Fix Renamed`.
+- **Cause:** a Base UI modal dialog hides everything outside it from the accessibility tree (`aria-hidden`), and role locators only match accessible elements. The rename had worked.
+- **Fix:** read the page with a CSS locator (`page.locator('main h1')`) while the dialog was open. With cacheComponents, `main` can also hold the previous route kept hidden (`display: none`), so scope the locator or check visibility.
+- **Rule:** while a dialog is open, assert on page content with CSS locators, or close the dialog first; use role locators only inside the dialog.
+
 ## Dependencies
 
 ### ESLint 10 breaks `eslint-config-next` peer dependencies
