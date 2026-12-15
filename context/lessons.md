@@ -267,6 +267,24 @@ _2026-12-15_
 - **Fix:** measured inside a same-origin iframe: `browser_evaluate` appends `<iframe src="/dashboard" style="position:fixed;width:390px;height:800px">`, waits for `onload` plus a few seconds, then reads `f.contentDocument.documentElement.scrollWidth` and element rects. It reported `clientWidth: 390`.
 - **Rule:** after resizing below 500 px, check `innerWidth` before trusting a mobile measurement; if it didn't follow, measure in a 390 px iframe.
 
+### A Playwright screenshot `clip` captures the wrong area
+
+_2026-12-15_
+
+- **Symptom:** `page.screenshot({ clip })` with the New item dialog's `getBoundingClientRect()` values saved a picture of the dashboard's right half, with the dialog cut off at the left edge.
+- **Cause:** the Playwright MCP Chrome window runs at Windows display scaling, so `devicePixelRatio` is `0.8`. The screenshot `clip` did not line up with the CSS pixels the page reported.
+- **Fix:** read `devicePixelRatio`, multiplied every `clip` value by it (`x * 0.8`, `y * 0.8`, ...) and passed `scale: 'css'`; the second screenshot framed the dialog and the open list.
+- **Rule:** before a clipped screenshot, check `devicePixelRatio`; when it isn't 1, scale the clip by it, then look at the saved image before using it.
+
+### A native `confirm` stops a `browser_run_code_unsafe` script
+
+_2026-12-15_
+
+- **Symptom:** a script that clicked Cancel and then read the page returned no result, only `Modal state: "confirm" dialog with message "Discard this new item?"`; a following `browser_handle_dialog` failed with `can only be used when there is related modal state present`, so the script's measurements were lost.
+- **Cause:** the discard prompts use `window.confirm`. The MCP server reports the dialog and ends the script call, and the `page.on('dialog')` handler the script had added stayed registered and dismissed later prompts on its own.
+- **Fix:** removed the handler (`page.removeAllListeners('dialog')`) and replaced `window.confirm` in the page with a stub that records the message and returns `false`; each step then returned its state plus the list of prompts asked.
+- **Rule:** when a scripted browser check can trigger `confirm`, stub `window.confirm` in the page and assert on the recorded messages; never add a `page.on('dialog')` handler inside a script. A navigation removes the stub, so set it again after each `goto`.
+
 ## Dependencies
 
 ### ESLint 10 breaks `eslint-config-next` peer dependencies
