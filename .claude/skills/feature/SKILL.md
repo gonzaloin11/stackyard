@@ -20,7 +20,8 @@ current-feature.md has these sections:
 - `## Status` - Not Started | In Progress | Complete
 - `## Goals` - Bullet points of what success looks like
 - `## Notes` - Additional context, constraints, or details from spec
-- `## History` - Completed features (append only)
+- `## History` - Completed features (append only). Each entry is the technical summary followed by a
+  `**For non-technical stakeholders:**` sub-bullet (see `actions/complete.md` step 4)
 
 ## Task
 
