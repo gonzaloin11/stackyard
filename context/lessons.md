@@ -296,6 +296,7 @@ _2026-12-15_
 - **Cause:** the Playwright MCP Chrome window runs at Windows display scaling, so `devicePixelRatio` is `0.8`. The screenshot `clip` did not line up with the CSS pixels the page reported.
 - **Fix:** read `devicePixelRatio`, multiplied every `clip` value by it (`x * 0.8`, `y * 0.8`, ...) and passed `scale: 'css'`; the second screenshot framed the dialog and the open list.
 - **Rule:** before a clipped screenshot, check `devicePixelRatio`; when it isn't 1, scale the clip by it, then look at the saved image before using it.
+- **Update (2026-12-15):** an element screenshot fails the same way: `browser_take_screenshot` with `target: 'nav[aria-label="Pagination"]'` saved a 1151 × 32 image that was all black, at `devicePixelRatio` `0.8`. Scrolling the element into view and taking a plain viewport screenshot (`page.screenshot({ scale: 'css' })`) showed the pager correctly.
 
 ### A native `confirm` stops a `browser_run_code_unsafe` script
 
