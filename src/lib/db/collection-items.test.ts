@@ -2,12 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   itemFindMany: vi.fn(),
+  itemCount: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
-  prisma: { item: { findMany: mocks.itemFindMany } },
+  prisma: { item: { findMany: mocks.itemFindMany, count: mocks.itemCount } },
 }));
 
+import { ITEMS_PER_PAGE } from "@/lib/constants/pagination";
 import { getCollectionItems } from "@/lib/db/items";
 
 const CREATED_AT = new Date("2026-12-01T09:00:00Z");
@@ -32,17 +34,24 @@ function row(overrides: Record<string, unknown>) {
 }
 
 describe("getCollectionItems", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.itemCount.mockResolvedValue(2);
+  });
 
-  it("queries only the user's items linked to the collection, newest edit first", async () => {
+  it("queries one page of the user's items linked to the collection, newest edit first", async () => {
     mocks.itemFindMany.mockResolvedValue([]);
 
     await getCollectionItems("user_1", "col_1");
 
+    const where = { userId: "user_1", collections: { some: { collectionId: "col_1" } } };
+    expect(mocks.itemCount).toHaveBeenCalledWith({ where });
     expect(mocks.itemFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { userId: "user_1", collections: { some: { collectionId: "col_1" } } },
+        where,
         orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+        skip: 0,
+        take: ITEMS_PER_PAGE,
         select: expect.objectContaining({
           content: true,
           url: true,
@@ -66,8 +75,9 @@ describe("getCollectionItems", () => {
       }),
     ]);
 
-    const items = await getCollectionItems("user_1", "col_1");
+    const { items, total } = await getCollectionItems("user_1", "col_1");
 
+    expect(total).toBe(2);
     expect(items).toEqual([
       {
         id: "item_1",
@@ -101,7 +111,9 @@ describe("getCollectionItems", () => {
   it("gives custom-type items a null type", async () => {
     mocks.itemFindMany.mockResolvedValue([row({ itemType: { name: "recipe", isSystem: false } })]);
 
-    const [item] = await getCollectionItems("user_1", "col_1");
+    const {
+      items: [item],
+    } = await getCollectionItems("user_1", "col_1");
 
     expect(item?.type).toBeNull();
   });

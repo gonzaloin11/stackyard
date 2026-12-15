@@ -9,11 +9,13 @@ import { cn } from "@/lib/utils";
 
 interface ItemsByTypeContentProps {
   params: Promise<{ type: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 // Reads the route param, so it renders inside the page's <Suspense>: awaiting params above the
-// boundary would pull URL data into the shell that every /items link shares for instant navigation
-export async function ItemsByTypeContent({ params }: ItemsByTypeContentProps) {
+// boundary would pull URL data into the shell that every /items link shares for instant navigation.
+// ?page is read further down, inside the list's own <Suspense>, so the heading doesn't wait on it.
+export async function ItemsByTypeContent({ params, searchParams }: ItemsByTypeContentProps) {
   const segment = (await params).type;
   const type = typeFromRouteSegment(segment);
   if (!type) notFound();
@@ -32,7 +34,7 @@ export async function ItemsByTypeContent({ params }: ItemsByTypeContentProps) {
       </Suspense>
 
       <Suspense fallback={<ItemGridSkeleton type={type} />}>
-        <TypeItems type={type} />
+        <TypeItems type={type} searchParams={searchParams} path={`/items/${segment}`} />
       </Suspense>
     </>
   );

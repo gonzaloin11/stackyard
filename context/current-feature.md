@@ -1,16 +1,28 @@
-# Current Feature
+# Current Feature: Pagination
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- `/items/[type]`, `/collections/[id]` and `/collections` show at most one page of items, with pagination controls at the bottom
+- Controls show numbered page links plus Previous and Next links; Previous is disabled (greyed out) on the first page and Next on the last
+- Constants: `ITEMS_PER_PAGE = 21`, `COLLECTIONS_PER_PAGE = 21`, `DASHBOARD_COLLECTIONS_LIMIT = 6`, `DASHBOARD_RECENT_ITEMS_LIMIT = 10`
+- Queries fetch only the rows the current page needs (`skip` / `take` plus a count), never the whole list
+- The dashboard's recent collections and recently used items use the dashboard limit constants
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- Spec: `context/features/pagination-spec.md`.
+- Decided at start: `/collections` is paginated too (`COLLECTIONS_PER_PAGE`); `/collections/[id]` cuts the flat newest-first list, then groups that page into type sections (a type can span pages); an invalid `?page` is page 1 and a page past the end shows the last page.
+- TEMPORARY: `ITEMS_PER_PAGE` and `COLLECTIONS_PER_PAGE` are set to 2 in `src/lib/constants/pagination.ts` for browser review. Set both back to 21 before commit.
+- Existing limits to replace or rename: `RECENT_COLLECTIONS_LIMIT = 6` (`src/lib/db/collections.ts`, default of `getRecentCollections`, also used by the sidebar, which slices to 5) and `RECENT_ITEMS_LIMIT = 10` (`src/lib/db/items.ts`). `PINNED_ITEMS_LIMIT` and `SEARCH_ITEMS_LIMIT` are out of scope.
+- Unbounded queries today: `getItemsByType` and `getFileItems` (`/items/[type]`, files use their own list), `getCollectionItems` (`/collections/[id]`, grouped into sections by type), `getCollections` (`/collections`). `COLLECTIONS_PER_PAGE` implies `/collections` is paginated too, though the spec's first requirement names only the two item pages; confirm at start.
+- Open at start: on `/collections/[id]`, items are grouped by type sections (`groupItemsByType`); paginating the flat list (newest edit first) means one page can split a type across pages. Decide whether pages cut the flat list or each section.
+- Page number from `searchParams` (e.g. `?page=2`): with `cacheComponents`, read `searchParams` inside `<Suspense>`, never in the page body (lesson "Awaiting `params` in a dynamic page breaks instant navigation"). Validate it with Zod; out-of-range or invalid pages need a defined behaviour (clamp, first page or 404).
+- Page links must keep scoping by `userId`; counts too.
+- Unit tests for the paginated queries and any page-math helper (`src/lib/`), per `context/coding-standards.md`.
 
  ## History
  <!-- Keep this updated. Earliest to latest -->

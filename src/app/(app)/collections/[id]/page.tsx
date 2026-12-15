@@ -7,7 +7,7 @@ import { CollectionContent, CollectionSkeleton } from "@/components/collections/
 // The collection's name needs the database, so the tab title stays generic
 export const metadata: Metadata = { title: "Collection · DevStash" };
 
-export default function CollectionPage({ params }: PageProps<"/collections/[id]">) {
+export default function CollectionPage({ params, searchParams }: PageProps<"/collections/[id]">) {
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
       <Link
@@ -19,7 +19,7 @@ export default function CollectionPage({ params }: PageProps<"/collections/[id]"
       </Link>
 
       <Suspense fallback={<CollectionSkeleton />}>
-        <CollectionContent params={params} />
+        <CollectionContent params={params} searchParams={searchParams} />
       </Suspense>
     </div>
   );

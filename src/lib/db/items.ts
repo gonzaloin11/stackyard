@@ -1,8 +1,10 @@
 import { cache } from "react";
+import { DASHBOARD_RECENT_ITEMS_LIMIT, ITEMS_PER_PAGE } from "@/lib/constants/pagination";
 import { isSystemTypeSlug, SYSTEM_TYPE_SLUGS, type SystemTypeSlug } from "@/lib/constants/item-types";
 import type { Prisma } from "@/generated/prisma/client";
 import { assertOwnCollections } from "@/lib/db/collections";
 import { itemCopyText, itemEditFields, itemSearchPreview, type ItemEditFields } from "@/lib/item-fields";
+import { paginate, type Page } from "@/lib/pagination";
 import { prisma } from "@/lib/prisma";
 import type { CreateItemInput, UpdateItemInput } from "@/lib/validations/items";
 import type {
@@ -16,10 +18,12 @@ import type {
   SearchItem,
 } from "@/types/items";
 
-const RECENT_ITEMS_LIMIT = 10;
 const PINNED_ITEMS_LIMIT = 10;
 // The command palette searches in the browser, so it loads at most this many items
 export const SEARCH_ITEMS_LIMIT = 500;
+
+// Newest edit first; id breaks ties so seeded rows with equal timestamps keep a stable order
+const NEWEST_EDIT_FIRST = [{ updatedAt: "desc" }, { id: "asc" }] satisfies Prisma.ItemOrderByWithRelationInput[];
 
 const itemSummarySelect = {
   id: true,
@@ -55,8 +59,7 @@ type ItemDetailRow = Prisma.ItemGetPayload<{ select: typeof itemDetailSelect }>;
 export async function getPinnedItems(userId: string): Promise<ItemSummary[]> {
   const items = await prisma.item.findMany({
     where: { userId, isPinned: true },
-    // id breaks ties so seeded rows with equal timestamps keep a stable order
-    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+    orderBy: NEWEST_EDIT_FIRST,
     take: PINNED_ITEMS_LIMIT,
     select: itemSummarySelect,
   });
@@ -67,7 +70,7 @@ export async function getPinnedItems(userId: string): Promise<ItemSummary[]> {
 // "Recently used" only counts items that were opened or copied (lastUsedAt set).
 export async function getRecentItems(
   userId: string,
-  limit = RECENT_ITEMS_LIMIT,
+  limit = DASHBOARD_RECENT_ITEMS_LIMIT,
 ): Promise<ItemSummary[]> {
   const items = await prisma.item.findMany({
     where: { userId, lastUsedAt: { not: null } },
@@ -79,53 +82,80 @@ export async function getRecentItems(
   return items.map(toItemSummary);
 }
 
-// Every item of one system type, newest edit first. Free users hold at most 50 items in total.
+// One page of the user's items of one system type, newest edit first, with the total.
 // Each card can copy its item, so the text to copy comes with the list.
-export async function getItemsByType(userId: string, type: SystemTypeSlug): Promise<ItemCardSummary[]> {
-  const items = await prisma.item.findMany({
-    where: { userId, itemType: { name: type, isSystem: true } },
-    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
-    select: { ...itemSummarySelect, content: true, url: true },
-  });
+export async function getItemsByType(
+  userId: string,
+  type: SystemTypeSlug,
+  page = 1,
+): Promise<Page<ItemCardSummary>> {
+  const where = { userId, itemType: { name: type, isSystem: true } } satisfies Prisma.ItemWhereInput;
 
-  return items.map(({ content, url, ...item }) => ({
-    ...toItemSummary(item),
-    copyText: itemCopyText({ content, url }),
-  }));
+  return paginate(page, ITEMS_PER_PAGE, () => prisma.item.count({ where }), async (skip, take) => {
+    const items = await prisma.item.findMany({
+      where,
+      orderBy: NEWEST_EDIT_FIRST,
+      skip,
+      take,
+      select: { ...itemSummarySelect, content: true, url: true },
+    });
+
+    return items.map(({ content, url, ...item }) => ({
+      ...toItemSummary(item),
+      copyText: itemCopyText({ content, url }),
+    }));
+  });
 }
 
-// The user's file items for the file list: each summary plus the stored file's name and size
-export async function getFileItems(userId: string): Promise<FileItemSummary[]> {
-  const items = await prisma.item.findMany({
-    where: { userId, itemType: { name: "file", isSystem: true } },
-    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
-    select: { ...itemSummarySelect, fileName: true, fileSize: true, createdAt: true },
-  });
+// One page of the user's file items for the file list: each summary plus the stored file's name
+// and size
+export async function getFileItems(userId: string, page = 1): Promise<Page<FileItemSummary>> {
+  const where = { userId, itemType: { name: "file", isSystem: true } } satisfies Prisma.ItemWhereInput;
 
-  return items.map(({ fileName, fileSize, createdAt, ...item }) => ({
-    ...toItemSummary(item),
-    fileName,
-    fileSize,
-    createdAt,
-  }));
+  return paginate(page, ITEMS_PER_PAGE, () => prisma.item.count({ where }), async (skip, take) => {
+    const items = await prisma.item.findMany({
+      where,
+      orderBy: NEWEST_EDIT_FIRST,
+      skip,
+      take,
+      select: { ...itemSummarySelect, fileName: true, fileSize: true, createdAt: true },
+    });
+
+    return items.map(({ fileName, fileSize, createdAt, ...item }) => ({
+      ...toItemSummary(item),
+      fileName,
+      fileSize,
+      createdAt,
+    }));
+  });
 }
 
-// The user's items in one collection, every type, newest edit first. Returns [] for a collection
-// that isn't the user's, since the items are filtered by userId too.
-export async function getCollectionItems(userId: string, collectionId: string): Promise<CollectionItem[]> {
-  const items = await prisma.item.findMany({
-    where: { userId, collections: { some: { collectionId } } },
-    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
-    select: { ...itemSummarySelect, content: true, url: true, fileName: true, fileSize: true, createdAt: true },
-  });
+// One page of the user's items in one collection, every type, newest edit first, with the total.
+// Empty for a collection that isn't the user's, since the items are filtered by userId too.
+export async function getCollectionItems(
+  userId: string,
+  collectionId: string,
+  page = 1,
+): Promise<Page<CollectionItem>> {
+  const where = { userId, collections: { some: { collectionId } } } satisfies Prisma.ItemWhereInput;
 
-  return items.map(({ content, url, fileName, fileSize, createdAt, ...item }) => ({
-    ...toItemSummary(item),
-    copyText: itemCopyText({ content, url }),
-    fileName,
-    fileSize,
-    createdAt,
-  }));
+  return paginate(page, ITEMS_PER_PAGE, () => prisma.item.count({ where }), async (skip, take) => {
+    const items = await prisma.item.findMany({
+      where,
+      orderBy: NEWEST_EDIT_FIRST,
+      skip,
+      take,
+      select: { ...itemSummarySelect, content: true, url: true, fileName: true, fileSize: true, createdAt: true },
+    });
+
+    return items.map(({ content, url, fileName, fileSize, createdAt, ...item }) => ({
+      ...toItemSummary(item),
+      copyText: itemCopyText({ content, url }),
+      fileName,
+      fileSize,
+      createdAt,
+    }));
+  });
 }
 
 // The command palette's items: the user's newest edits first, each with a one-line preview.
@@ -133,7 +163,7 @@ export async function getCollectionItems(userId: string, collectionId: string): 
 export async function getSearchItems(userId: string): Promise<SearchItem[]> {
   const items = await prisma.item.findMany({
     where: { userId },
-    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+    orderBy: NEWEST_EDIT_FIRST,
     take: SEARCH_ITEMS_LIMIT,
     select: { ...itemSummarySelect, content: true, url: true, fileName: true },
   });

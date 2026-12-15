@@ -3,14 +3,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   collectionFindMany: vi.fn(),
   collectionFindFirst: vi.fn(),
+  collectionCount: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
-    collection: { findMany: mocks.collectionFindMany, findFirst: mocks.collectionFindFirst },
+    collection: {
+      findMany: mocks.collectionFindMany,
+      findFirst: mocks.collectionFindFirst,
+      count: mocks.collectionCount,
+    },
   },
 }));
 
+import { COLLECTIONS_PER_PAGE, DASHBOARD_COLLECTIONS_LIMIT } from "@/lib/constants/pagination";
 import { getCollection, getCollections, getRecentCollections } from "@/lib/db/collections";
 
 function joinRows(...typeNames: string[]) {
@@ -27,25 +33,42 @@ const REACT_ROW = {
 };
 
 describe("getCollections", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.collectionCount.mockResolvedValue(1);
+  });
 
-  it("queries every collection of the user, newest edit first, with no limit", async () => {
+  it("queries one page of the user's collections, newest edit first", async () => {
     mocks.collectionFindMany.mockResolvedValue([]);
 
     await getCollections("user_1");
 
-    const args = mocks.collectionFindMany.mock.calls[0]?.[0];
-    expect(args).toMatchObject({
+    expect(mocks.collectionCount).toHaveBeenCalledWith({ where: { userId: "user_1" } });
+    expect(mocks.collectionFindMany.mock.calls[0]?.[0]).toMatchObject({
       where: { userId: "user_1" },
       orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+      skip: 0,
+      take: COLLECTIONS_PER_PAGE,
     });
-    expect(args).not.toHaveProperty("take");
+  });
+
+  it("skips the earlier pages' collections and reports the page and total", async () => {
+    mocks.collectionCount.mockResolvedValue(COLLECTIONS_PER_PAGE + 1);
+    mocks.collectionFindMany.mockResolvedValue([]);
+
+    const result = await getCollections("user_1", 2);
+
+    expect(mocks.collectionFindMany.mock.calls[0]?.[0]).toMatchObject({
+      skip: COLLECTIONS_PER_PAGE,
+      take: COLLECTIONS_PER_PAGE,
+    });
+    expect(result).toMatchObject({ page: 2, totalPages: 2, total: COLLECTIONS_PER_PAGE + 1 });
   });
 
   it("returns summaries with the item count and types ranked by use", async () => {
     mocks.collectionFindMany.mockResolvedValue([REACT_ROW]);
 
-    expect(await getCollections("user_1")).toEqual([
+    expect((await getCollections("user_1")).items).toEqual([
       {
         id: "col_1",
         name: "React Patterns",
@@ -61,7 +84,9 @@ describe("getCollections", () => {
   it("ignores type names that aren't system slugs", async () => {
     mocks.collectionFindMany.mockResolvedValue([{ ...REACT_ROW, items: joinRows("recipe", "link") }]);
 
-    const [collection] = await getCollections("user_1");
+    const {
+      items: [collection],
+    } = await getCollections("user_1");
 
     expect(collection?.types).toEqual(["link"]);
   });
@@ -76,13 +101,13 @@ describe("getCollections", () => {
 describe("getRecentCollections", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("takes the 6 newest collections of the user by default", async () => {
+  it("takes the dashboard's number of newest collections by default", async () => {
     mocks.collectionFindMany.mockResolvedValue([REACT_ROW]);
 
     const collections = await getRecentCollections("user_recent");
 
     expect(mocks.collectionFindMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { userId: "user_recent" }, take: 6 }),
+      expect.objectContaining({ where: { userId: "user_recent" }, take: DASHBOARD_COLLECTIONS_LIMIT }),
     );
     expect(collections[0]?.itemCount).toBe(4);
   });
