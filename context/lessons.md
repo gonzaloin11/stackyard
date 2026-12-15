@@ -93,6 +93,7 @@ _2026-12-10_
 - **Cause:** the script's first queries opened the `pg` pool against a cold Neon compute. While connections were being opened, the 8 calls effectively ran one after another, so no two of them overlapped between the cooldown read and the insert.
 - **Fix:** opened 8 connections first (8 parallel `prisma.$transaction(async (tx) => { await tx.user.count(); await sleep(300) })`), then fired the calls. Old code: `8 token row(s), 8 send(s)`; new code: `1 token row(s), 1 send(s), 7 aborted`.
 - **Rule:** before trusting a concurrency check, run it against the old code and see it fail. Against Neon, open the pool's connections before firing the parallel calls.
+- **Update (2026-12-15):** the warm-up itself can fail on a suspended compute: 8 parallel `prisma.$transaction` calls threw `P2028` `Transaction API error: Unable to start a transaction in the given time.` (default `maxWait` 2 s). Wake the compute with one plain query (`await prisma.user.count()`) first, and pass `{ maxWait: 15000 }` to the warm-up transactions only, never to the calls under test.
 
 ## Local environment
 
