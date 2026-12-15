@@ -1,4 +1,4 @@
-# Current Feature
+# Current Feature: Collections Dropdown
 
 ## Status
 
@@ -6,9 +6,27 @@ Not Started
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- The Collections field in New item and in the item drawer's edit form is a multi-select dropdown (Base UI `Select` with `multiple`, through a new shadcn `src/components/ui/select.tsx`), replacing the checkbox list. `CollectionsField` keeps its props, so no form, action, schema, query or test changes
+- The trigger shows the selected names in options order, at most 2 and truncated, plus `+N`. Its screen reader name is the label plus every selected name. The list stays open while ticking and is named "Collections"
+- Loading shows a placeholder bar plus the hint line, so nothing below moves. With no collections, or a failed load, the trigger is disabled, reads "No collections yet" / "Couldn't load", and shows the message in the hint
+- Long names (up to 100 characters) don't widen New item at 390 px or overflow the list rows in the 448 px drawer
+- Esc with the list open closes only the list (no parent guard). A click on Save, Cancel or close with the list open only closes the list (accepted, default modal `Select`)
+- Docs: the Status line of `docs/audit-results/COLLECTIONS_DROPDOWN_RISK.md` says decided, a new dropdown screenshot replaces the `collections-checkbox-list.png` reference, and History records the switch
+- `npm test`, lint, types and `npm run build` pass; the browser checks in the spec pass with no console errors
 
 ## Notes
+
+- Spec: `context/features/collections-dropdown-spec.md`. It has all 6 audit items settled with the user on 2026-12-15, the test results, and the full spike code for `CollectionsField.tsx` and the `select.tsx` edit
+- Items 1–4 were tested on the throwaway branch `spike/collections-dropdown` (uncommitted). Items 5 and 6 were settled without a test (accept the extra click; update the docs in this build), so check item 5 in the browser during the build
+- Carry-over fixes, all required:
+  - `aria-labelledby` routed to `SelectPrimitive.List` in `select.tsx`
+  - The placeholder includes the hint line, with sr-only "Loading collections"
+  - The unavailable states use the same text for screen readers and on screen
+  - `[contain:inline-size]` on the trigger
+  - `*:first:min-w-0 *:first:shrink!` on `SelectItem`
+  - `self-center` on the count
+- `select.tsx` is a hand-edited generated file: running `shadcn add select` again would drop the listbox name
+- Out of scope: a "Try again" for the failed state, a timeout on server actions (a create hung over 30 s during a dev database outage), and the unverified 390 px widening of the old checkbox list
 
 <!-- Additional context, constraints, or details from the spec -->
 
