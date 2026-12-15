@@ -44,6 +44,7 @@ export function NewItemDialog() {
   const [isOpen, setIsOpen] = useState(false);
   const [type, setType] = useState<CreatableTypeSlug>(DEFAULT_TYPE);
   const [values, setValues] = useState(EMPTY_VALUES);
+  const [collectionIds, setCollectionIds] = useState<string[]>([]);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   // Files and images: the finished upload, saved with the item on Create
   const [upload, setUpload] = useState<UploadedFile | null>(null);
@@ -65,6 +66,7 @@ export function NewItemDialog() {
       // Every dialog starts blank
       setType(DEFAULT_TYPE);
       setValues(EMPTY_VALUES);
+      setCollectionIds([]);
       setFieldErrors({});
       setUpload(null);
       setIsUploading(false);
@@ -74,7 +76,11 @@ export function NewItemDialog() {
     // Esc or a click outside can't close it while saving, nor drop typed text or an upload
     // without asking. Closing unmounts FileUpload, which cancels or discards the upload.
     if (isPending) return;
-    const hasChanges = hasFormChanges(visibleFormValues(values, fields), EMPTY_VALUES) || upload !== null || isUploading;
+    const hasChanges =
+      hasFormChanges(visibleFormValues(values, fields), EMPTY_VALUES) ||
+      collectionIds.length > 0 ||
+      upload !== null ||
+      isUploading;
     if (hasChanges && !window.confirm("Discard this new item?")) return;
     setIsOpen(false);
   }
@@ -107,6 +113,7 @@ export function NewItemDialog() {
     const payload = {
       type,
       ...itemPayload(values, fields),
+      collectionIds,
       ...(fields.file && upload && { fileKey: upload.key, fileName: upload.name }),
     };
 
@@ -175,6 +182,8 @@ export function NewItemDialog() {
               values={values}
               fieldErrors={fieldErrors}
               onFieldChange={setField}
+              collectionIds={collectionIds}
+              onCollectionsChange={setCollectionIds}
               isUrlRequired
               autoFocusTitle={!fields.file}
             />

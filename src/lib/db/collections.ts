@@ -1,7 +1,9 @@
 import { cache } from "react";
+import type { Prisma } from "@/generated/prisma/client";
 import { isSystemTypeSlug, SYSTEM_TYPE_SLUGS, type SystemTypeSlug } from "@/lib/constants/item-types";
 import { prisma } from "@/lib/prisma";
 import type { CreateCollectionInput } from "@/lib/validations/collections";
+import type { CollectionOption } from "@/types/collections";
 
 const RECENT_COLLECTIONS_LIMIT = 6;
 
@@ -81,6 +83,40 @@ export async function createCollection(userId: string, input: CreateCollectionIn
     data: { userId, name: input.name, description: input.description },
     select: { id: true, name: true },
   });
+}
+
+// Every collection of the user for the item forms' picker, by name. Free users hold at most 3.
+// Cached per request, like the other queries the app shell and pages share.
+export const getCollectionOptions = cache(async function getCollectionOptions(
+  userId: string,
+): Promise<CollectionOption[]> {
+  const collections = await prisma.collection.findMany({
+    where: { userId },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
+    select: { id: true, name: true, _count: { select: { items: true } } },
+  });
+
+  return collections.map(({ _count, ...collection }) => ({ ...collection, itemCount: _count.items }));
+});
+
+// One of the ids is not one of the user's collections: another user's, deleted, or made up
+export class CollectionNotFoundError extends Error {
+  constructor() {
+    super("A collection to link is missing or not the user's");
+    this.name = "CollectionNotFoundError";
+  }
+}
+
+// Throws CollectionNotFoundError unless every id (deduplicated by the caller) is one of the
+// user's collections. Run it inside the transaction that links them, so the whole save rolls back.
+export async function assertOwnCollections(
+  tx: Pick<Prisma.TransactionClient, "collection">,
+  userId: string,
+  ids: string[],
+): Promise<void> {
+  if (ids.length === 0) return;
+  const owned = await tx.collection.count({ where: { id: { in: ids }, userId } });
+  if (owned !== ids.length) throw new CollectionNotFoundError();
 }
 
 // Distinct system types ordered by item count; ties keep the sidebar's type order.

@@ -1,6 +1,7 @@
 "use server";
 
 import { SIGNED_OUT_MESSAGE } from "@/lib/auth-errors";
+import { CollectionNotFoundError } from "@/lib/db/collections";
 import {
   createItem as addItem,
   deleteItem as removeItem,
@@ -30,7 +31,14 @@ function failure(error: string, fieldErrors: FieldErrors | null = null): UpdateI
   return { success: false, data: null, error, fieldErrors };
 }
 
-type UploadCheck = { file: ItemFile; failure: null } | { file: null; failure: UpdateItemState };
+// A picked collection was deleted (or was never the user's) after the form loaded the list
+const COLLECTION_GONE = "A collection you picked no longer exists. Pick again.";
+
+function collectionFailure(): UpdateItemState {
+  return failure(COLLECTION_GONE, { collectionIds: COLLECTION_GONE });
+}
+
+type UploadCheck ={ file: ItemFile; failure: null } | { file: null; failure: UpdateItemState };
 
 const UPLOAD_AGAIN = "Upload the file again.";
 
@@ -79,6 +87,8 @@ export async function updateItem(itemId: string, data: unknown): Promise<UpdateI
     if (file && previousFileKey) await deleteFileQuietly(previousFileKey);
     return { success: true, data: item, error: null, fieldErrors: null };
   } catch (error) {
+    // The transaction rolled back, so neither the fields nor the links were saved
+    if (error instanceof CollectionNotFoundError) return collectionFailure();
     console.error("Updating the item failed", error);
     return failure("Couldn't save the item. Try again.");
   }
@@ -110,6 +120,7 @@ export async function createItem(data: unknown): Promise<CreateItemState> {
     return { success: true, data: item, error: null, fieldErrors: null };
   } catch (error) {
     // The upload is kept for a retry; the form discards it if it closes unsaved
+    if (error instanceof CollectionNotFoundError) return collectionFailure();
     console.error("Creating the item failed", error);
     return failure("Couldn't create the item. Try again.");
   }

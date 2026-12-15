@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { isSystemTypeSlug, SYSTEM_TYPE_SLUGS, type SystemTypeSlug } from "@/lib/constants/item-types";
 import type { Prisma } from "@/generated/prisma/client";
+import { assertOwnCollections } from "@/lib/db/collections";
 import { itemCopyText, itemEditFields, type ItemEditFields } from "@/lib/item-fields";
 import { prisma } from "@/lib/prisma";
 import type { CreateItemInput, UpdateItemInput } from "@/lib/validations/items";
@@ -162,7 +163,9 @@ function tagConnectOrCreate(userId: string, names: string[]) {
 // doesn't exist or isn't theirs. Fields the item's type doesn't use (a link's content) are left
 // alone; `file`, an already verified upload, replaces a file or image item's file. Tags are
 // replaced: all are disconnected, then each name is connected or created for this user. Tags no
-// item uses any more are kept.
+// item uses any more are kept. When `collectionIds` is given, the item's collections become that
+// set: links to others are removed and new ones added, while kept links keep their addedAt. An id
+// that isn't one of the user's collections throws CollectionNotFoundError and nothing is saved.
 export async function updateItem(
   userId: string,
   id: string,
@@ -177,17 +180,28 @@ export async function updateItem(
 
   const fields = itemEditFields(systemType(existing.itemType));
   const where = { id, userId };
+  const collectionIds = input.collectionIds;
 
   // Interactive, so the disconnect finishes before the connects start
   const item = await prisma.$transaction(async (tx) => {
+    if (collectionIds) await assertOwnCollections(tx, userId, collectionIds);
     await tx.item.update({
       where,
-      data: { ...typeFieldData(fields, input, file), tags: { set: [] } },
+      data: {
+        ...typeFieldData(fields, input, file),
+        tags: { set: [] },
+        ...(collectionIds && { collections: { deleteMany: { collectionId: { notIn: collectionIds } } } }),
+      },
       select: { id: true },
     });
     return tx.item.update({
       where,
-      data: { tags: { connectOrCreate: tagConnectOrCreate(userId, input.tags) } },
+      data: {
+        tags: { connectOrCreate: tagConnectOrCreate(userId, input.tags) },
+        ...(collectionIds && collectionIds.length > 0 && {
+          collections: { createMany: { data: collectionLinks(collectionIds), skipDuplicates: true } },
+        }),
+      },
       select: itemDetailSelect,
     });
   });
@@ -198,7 +212,9 @@ export async function updateItem(
 // Creates an item of a system type for the user and returns it as the drawer shows it. The type
 // is looked up by name, never taken as an id from the client. Fields the type doesn't use (a
 // link's content) are not written; `file`, an already verified upload, is stored for file and
-// image items. Each tag name is connected or created for this user.
+// image items. Each tag name is connected or created for this user, and the item is linked to
+// each of `collectionIds`. An id that isn't one of the user's collections throws
+// CollectionNotFoundError and nothing is created.
 export async function createItem(userId: string, input: CreateItemInput, file?: ItemFile): Promise<ItemDetail> {
   const itemType = await prisma.itemType.findFirst({
     where: { name: input.type, isSystem: true, userId: null },
@@ -207,17 +223,28 @@ export async function createItem(userId: string, input: CreateItemInput, file?: 
   if (!itemType) throw new Error(`System item type "${input.type}" is missing; run the seed`);
 
   const fields = itemEditFields(input.type);
-  const item = await prisma.item.create({
-    data: {
-      userId,
-      itemTypeId: itemType.id,
-      ...typeFieldData(fields, input, file),
-      tags: { connectOrCreate: tagConnectOrCreate(userId, input.tags) },
-    },
-    select: itemDetailSelect,
+  const collectionIds = input.collectionIds ?? [];
+
+  const item = await prisma.$transaction(async (tx) => {
+    await assertOwnCollections(tx, userId, collectionIds);
+    return tx.item.create({
+      data: {
+        userId,
+        itemTypeId: itemType.id,
+        ...typeFieldData(fields, input, file),
+        tags: { connectOrCreate: tagConnectOrCreate(userId, input.tags) },
+        ...(collectionIds.length > 0 && { collections: { create: collectionLinks(collectionIds) } }),
+      },
+      select: itemDetailSelect,
+    });
   });
 
   return toItemDetail(item);
+}
+
+// The join rows that link an item to each collection; addedAt defaults to now
+function collectionLinks(collectionIds: string[]) {
+  return collectionIds.map((collectionId) => ({ collectionId }));
 }
 
 // Deletes one of the user's items and returns the R2 key of its file, if any, for the caller to

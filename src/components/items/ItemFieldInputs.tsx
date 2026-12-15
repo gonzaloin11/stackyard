@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CollectionsField } from "@/components/collections/CollectionsField";
 import { CODE_EDITOR_KEYBOARD_HINT, CodeEditor } from "@/components/items/CodeEditor";
 import { ItemFormField } from "@/components/items/ItemFormField";
 import { MarkdownEditor } from "@/components/items/MarkdownEditor";
@@ -15,6 +16,8 @@ interface ItemFieldInputsProps {
   values: ItemFormValues;
   fieldErrors: FieldErrors;
   onFieldChange: (field: keyof ItemFormValues, value: string) => void;
+  collectionIds: string[];
+  onCollectionsChange: (collectionIds: string[]) => void;
   isUrlRequired?: boolean;
   autoFocusTitle?: boolean;
   // Rendered after the description, such as the edit form's file field
@@ -22,13 +25,16 @@ interface ItemFieldInputsProps {
 }
 
 // The item forms' fields: title, description, then the URL, content and language this type shows,
-// then tags. Shared by New item and the drawer's edit mode, which own the values and the submit.
+// then collections and tags. Shared by New item and the drawer's edit mode, which own the values
+// and the submit.
 export function ItemFieldInputs({
   idPrefix,
   fields,
   values,
   fieldErrors,
   onFieldChange,
+  collectionIds,
+  onCollectionsChange,
   isUrlRequired = false,
   autoFocusTitle = false,
   children,
@@ -128,6 +134,13 @@ export function ItemFieldInputs({
           />
         </ItemFormField>
       )}
+
+      <CollectionsField
+        id={id("collections")}
+        value={collectionIds}
+        onChange={onCollectionsChange}
+        error={fieldErrors.collectionIds}
+      />
 
       <ItemFormField id={id("tags")} label="Tags" hint="Separate tags with commas" error={fieldErrors.tags}>
         <Input

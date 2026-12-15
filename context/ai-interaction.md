@@ -22,7 +22,7 @@ This is the common workflow that we will use for every single feature/fix:
 8. **Merge** - Merge to main
 9. **Delete Branch** - Delete branch after merge
 10. **Review** - Review AI-generated code periodically and on demand.
-11. Mark as completed in @context/current-feature.md and add to history
+11. Mark as completed in @context/current-feature.md and add to history, also add non-technical stakeholder brief explanation sourced from the complete.md skill in features
 
 Do NOT commit without permission and until `npm test` and the build pass. If either fails, fix the issues first.
 

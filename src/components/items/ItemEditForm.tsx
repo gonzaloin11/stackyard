@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { updateItem } from "@/actions/items";
 import { FilePreview } from "@/components/items/FilePreview";
 import { FileUpload } from "@/components/items/FileUpload";
-import { BadgeList, DateCard, DrawerSection } from "@/components/items/ItemDrawerParts";
+import { DateCard } from "@/components/items/ItemDrawerParts";
 import { ItemFieldInputs } from "@/components/items/ItemFieldInputs";
 import { ItemFormField } from "@/components/items/ItemFormField";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import {
   itemEditFields,
   itemFormValues,
   itemPayload,
+  sameIdSet,
   type ItemFormValues,
 } from "@/lib/item-fields";
 import type { UploadedFile } from "@/lib/upload-file";
@@ -32,8 +33,8 @@ interface ItemEditFormProps {
   onDirtyChange: (isDirty: boolean) => void;
 }
 
-// The drawer's edit mode: controlled inputs seeded from the item. Type, collections and dates
-// stay read-only. A file or image item shows its file and can replace it with a new upload, which
+// The drawer's edit mode: controlled inputs seeded from the item, its collections pre-ticked.
+// Type and dates stay read-only. A file or image item shows its file and can replace it with a new upload, which
 // takes over only on Save. The server action validates everything; the client only blocks an
 // empty title.
 export function ItemEditForm({ item, onCancel, onSaved, onDirtyChange }: ItemEditFormProps) {
@@ -42,32 +43,51 @@ export function ItemEditForm({ item, onCancel, onSaved, onDirtyChange }: ItemEdi
   // The form mounts fresh for each edit, so the item it starts from never changes
   const [initialValues] = useState(() => itemFormValues(item));
   const [values, setValues] = useState(initialValues);
+  const [initialCollectionIds] = useState(() => item.collections.map((collection) => collection.id));
+  const [collectionIds, setCollectionIds] = useState(initialCollectionIds);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   // A new upload that replaces the item's file on Save; FileUpload discards it if the form closes
   const [replacement, setReplacement] = useState<UploadedFile | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [isPending, startTransition] = useTransition();
-  // The latest values for handleReplacementChange, which runs when an upload finishes and would
-  // otherwise see the values from when it started
+  // The latest values and collections for handleReplacementChange, which runs when an upload
+  // finishes and would otherwise see the ones from when it started
   const valuesRef = useRef(initialValues);
+  const collectionIdsRef = useRef(initialCollectionIds);
+
+  function reportDirty(nextValues: ItemFormValues, nextCollectionIds: string[], nextReplacement: UploadedFile | null) {
+    onDirtyChange(
+      hasFormChanges(nextValues, initialValues) ||
+        !sameIdSet(nextCollectionIds, initialCollectionIds) ||
+        nextReplacement !== null,
+    );
+  }
 
   function setField(field: keyof ItemFormValues, value: string) {
     const next = { ...values, [field]: value };
     valuesRef.current = next;
     setValues(next);
-    onDirtyChange(hasFormChanges(next, initialValues) || replacement !== null);
+    reportDirty(next, collectionIds, replacement);
+  }
+
+  function handleCollectionsChange(next: string[]) {
+    collectionIdsRef.current = next;
+    setCollectionIds(next);
+    reportDirty(values, next, replacement);
   }
 
   function handleReplacementChange(file: UploadedFile | null) {
     setReplacement(file);
-    onDirtyChange(hasFormChanges(valuesRef.current, initialValues) || file !== null);
+    reportDirty(valuesRef.current, collectionIdsRef.current, file);
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    // Only the fields this type shows; the server ignores the rest anyway
+    // Only the fields this type shows; the server ignores the rest anyway. The collections go as
+    // the whole set, which replaces the item's.
     const payload = {
       ...itemPayload(values, fields),
+      collectionIds,
       ...(fields.file && replacement && { fileKey: replacement.key, fileName: replacement.name }),
     };
 
@@ -103,6 +123,8 @@ export function ItemEditForm({ item, onCancel, onSaved, onDirtyChange }: ItemEdi
           values={values}
           fieldErrors={fieldErrors}
           onFieldChange={setField}
+          collectionIds={collectionIds}
+          onCollectionsChange={handleCollectionsChange}
           autoFocusTitle
         >
           {fields.file && isFileItemType(item.type) && (
@@ -136,10 +158,6 @@ export function ItemEditForm({ item, onCancel, onSaved, onDirtyChange }: ItemEdi
           <DateCard label="Created" date={item.createdAt} />
           <DateCard label="Updated" date={item.updatedAt} />
         </dl>
-
-        <DrawerSection title="Collections">
-          <BadgeList names={item.collections.map((collection) => collection.name)} empty="Not in any collection." />
-        </DrawerSection>
       </div>
 
       <SheetFooter className="flex-row justify-end gap-2 border-t border-border p-3">

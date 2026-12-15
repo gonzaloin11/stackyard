@@ -19,6 +19,8 @@ vi.mock("@/lib/db/items", () => ({
   getItemFile: mocks.getItemFile,
   isFileKeyInUse: mocks.isFileKeyInUse,
 }));
+// The real CollectionNotFoundError comes from this module, so its Prisma import is stubbed
+vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 vi.mock("@/lib/r2", () => ({ deleteFileQuietly: mocks.deleteFileQuietly }));
 vi.mock("@/lib/uploads", async (importOriginal) => ({
   // The real key check: it is pure, and discardUpload depends on it
@@ -27,12 +29,14 @@ vi.mock("@/lib/uploads", async (importOriginal) => ({
 }));
 
 import { createItem, deleteItem, discardUpload, updateItem } from "@/actions/items";
+import { CollectionNotFoundError } from "@/lib/db/collections";
 
 const SESSION = { user: { id: "user_1" } };
 const VALID = { title: " useDebounce ", description: "", content: "code", tags: ["react"] };
 const SAVED = { id: "item_1", title: "useDebounce", tags: ["react"] };
 const NEW_KEY = "user_1/0b6f2c1e-1d2a-4c3b-9e8f-7a6b5c4d3e2f-report.pdf";
 const OLD_KEY = "user_1/1c7a3d2f-2e3b-4d4c-8f9a-8b7c6d5e4f3a-old.pdf";
+const COLLECTION_GONE = "A collection you picked no longer exists. Pick again.";
 const VERIFIED = { key: NEW_KEY, name: "Report.pdf", size: 2048, mimeType: "application/pdf" };
 
 describe("updateItem action", () => {
@@ -489,5 +493,79 @@ describe("discardUpload action", () => {
     await expect(discardUpload(NEW_KEY)).resolves.toBeUndefined();
     expect(console.error).toHaveBeenCalledWith("Discarding the upload failed", expect.any(Error));
     expect(mocks.deleteFileQuietly).not.toHaveBeenCalled();
+  });
+});
+
+describe("item actions with collections", () => {
+  const NEW_NOTE = { type: "note", title: "Standup", content: "notes", tags: [] };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.auth.mockResolvedValue(SESSION);
+  });
+
+  it("passes the deduplicated collection ids to the create", async () => {
+    mocks.createItem.mockResolvedValue(SAVED);
+
+    await createItem({ ...NEW_NOTE, collectionIds: ["col_1", "col_2", "col_1"] });
+
+    expect(mocks.createItem).toHaveBeenCalledWith(
+      "user_1",
+      expect.objectContaining({ collectionIds: ["col_1", "col_2"] }),
+      undefined,
+    );
+  });
+
+  it("passes the collection set to the update", async () => {
+    mocks.updateItem.mockResolvedValue(SAVED);
+
+    await updateItem("item_1", { ...VALID, collectionIds: [] });
+
+    expect(mocks.updateItem).toHaveBeenCalledWith(
+      "user_1",
+      "item_1",
+      expect.objectContaining({ collectionIds: [] }),
+      undefined,
+    );
+  });
+
+  it("rejects a malformed collection id under the Collections field without touching the database", async () => {
+    const result = await createItem({ ...NEW_NOTE, collectionIds: ["bad id!"] });
+
+    expect(result).toEqual({
+      success: false,
+      data: null,
+      error: "Pick collections from the list",
+      fieldErrors: { collectionIds: "Pick collections from the list" },
+    });
+    expect(mocks.createItem).not.toHaveBeenCalled();
+  });
+
+  it("answers a foreign or deleted collection on create with a field error, not a log", async () => {
+    mocks.createItem.mockRejectedValue(new CollectionNotFoundError());
+
+    const result = await createItem({ ...NEW_NOTE, collectionIds: ["col_other"] });
+
+    expect(result).toEqual({
+      success: false,
+      data: null,
+      error: COLLECTION_GONE,
+      fieldErrors: { collectionIds: COLLECTION_GONE },
+    });
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it("answers a foreign or deleted collection on update with a field error", async () => {
+    mocks.updateItem.mockRejectedValue(new CollectionNotFoundError());
+
+    const result = await updateItem("item_1", { ...VALID, collectionIds: ["col_other"] });
+
+    expect(result).toEqual({
+      success: false,
+      data: null,
+      error: COLLECTION_GONE,
+      fieldErrors: { collectionIds: COLLECTION_GONE },
+    });
   });
 });

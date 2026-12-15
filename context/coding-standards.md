@@ -81,7 +81,8 @@ Example v4 configuration:
 ## Data Fetching
 
 - Server components fetch directly with Prisma
-- Client components use Server Actions
+- Client components use Server Actions for mutations only; Next runs them one at a time, so never use one to read data
+- Client components get data from server components: as props, or as a promise started (not awaited) on the server and read with React `use()` inside `<Suspense>`; share one promise with many client components through a context provider
 - Validate all inputs with Zod
 
 ## Error Handling
