@@ -1,0 +1,5 @@
+Implement collection "create". We need a "New collection" button in the top bar, next to "New item", to create a new collection with a name and a description.
+
+We should follow the same patterns as items. Collections should be user-scoped, reads come from server components via `src/lib/db/collections.ts`, and the create runs as a server action (`createCollection` in `src/actions/collections.ts`), like `createItem`: session check, Zod validation (`src/lib/validations/collections.ts`), a `createCollection(userId, input)` query in `src/lib/db/collections.ts`, and a `{ success, data, error, fieldErrors }` answer. No API route is needed.
+
+The create button should open a modal (shadcn Dialog, like `NewItemDialog`) with the fields needed: name (required) and description (optional). A name the user already has (unique `userId` + `name`) shows a field error on the name. Show a toast on success or failure. Make sure everything is updated with the new collection on save: close the modal and call `router.refresh()` so the dashboard stats, recent collections and sidebar collections show it.

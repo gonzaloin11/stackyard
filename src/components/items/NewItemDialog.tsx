@@ -138,9 +138,10 @@ export function NewItemDialog() {
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogTrigger render={<Button />}>
+      {/* Icon-only below sm, where the top bar has no room for both labels */}
+      <DialogTrigger render={<Button aria-label="New item" />}>
         <Plus data-icon="inline-start" />
-        New item
+        <span className="hidden sm:inline">New item</span>
       </DialogTrigger>
       <DialogContent className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)] sm:max-w-lg">
         <DialogHeader>

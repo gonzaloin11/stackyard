@@ -1,16 +1,26 @@
-# Current Feature
+# Current Feature: Collection Create
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- A "New collection" button in the top bar, next to "New item", opens a shadcn `Dialog` (like `NewItemDialog`) with name (required) and description (optional)
+- `createCollection(data)` server action in `src/actions/collections.ts`: session check, Zod validation with a schema in `src/lib/validations/collections.ts`, answers `{ success, data, error, fieldErrors }`, like `createItem`
+- `createCollection(userId, input)` query in `src/lib/db/collections.ts`, scoped by `userId`
+- A name the user already has (unique `userId` + `name`, Prisma `P2002`) shows a field error on the name
+- Toast on success and on failure
+- On save: the dialog closes and `router.refresh()` updates the dashboard stats, recent collections and sidebar collections
+- Unit tests for the action, the query and the schema (success, validation and error paths); `npm test` and `npm run build` pass
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- Spec: `context/features/collection-create-spec.md`
+- No API route: the create runs as a server action
+- Reads stay in server components through `src/lib/db/collections.ts` (`getRecentCollections`, `getFavoriteCollections`, `getCollectionStats`); `getRecentCollections` is wrapped in React `cache()`
+- Follow `NewItemDialog` patterns: closing with typed text asks to discard, Esc/Cancel/outside clicks blocked while saving, a route change closes the dialog, each open starts blank
+- Out of scope: editing or deleting collections, assigning items to collections, `defaultTypeId`, free-tier limit of 3 collections (roadmap step 16)
 
  ## History
  <!-- Keep this updated. Earliest to latest -->

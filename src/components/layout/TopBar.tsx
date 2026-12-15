@@ -1,4 +1,5 @@
 import { Search } from "lucide-react";
+import { NewCollectionDialog } from "@/components/collections/NewCollectionDialog";
 import { NewItemDialog } from "@/components/items/NewItemDialog";
 import { Input } from "@/components/ui/input";
 import { SidebarTrigger } from "@/components/ui/sidebar";
@@ -11,7 +12,7 @@ export function TopBar() {
         <span className="text-lg font-semibold tracking-tight">devstash</span>
       </div>
 
-      <div className="relative mx-auto w-full max-w-md">
+      <div className="relative mx-auto w-full max-w-md min-w-0">
         <Search
           aria-hidden
           className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -27,7 +28,10 @@ export function TopBar() {
         </kbd>
       </div>
 
-      <NewItemDialog />
+      <div className="flex items-center gap-2">
+        <NewCollectionDialog />
+        <NewItemDialog />
+      </div>
     </header>
   );
 }

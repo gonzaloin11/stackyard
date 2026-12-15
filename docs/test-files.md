@@ -9,6 +9,7 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | Test file | Covers |
 | --- | --- |
 | `src/actions/auth.test.ts` | `src/actions/auth.ts` |
+| `src/actions/collections.test.ts` | `src/actions/collections.ts` |
 | `src/actions/items.test.ts` | `src/actions/items.ts` |
 | `src/actions/profile.test.ts` | `src/actions/profile.ts` |
 
@@ -55,15 +56,17 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/lib/uploads.test.ts` | `src/lib/uploads.ts` |
 | `src/lib/constants/item-types.test.ts` | `src/lib/constants/item-types.ts` |
 | `src/lib/validations/auth.test.ts` | `src/lib/validations/auth.ts` |
+| `src/lib/validations/collections.test.ts` | `src/lib/validations/collections.ts` |
 | `src/lib/validations/field-errors.test.ts` | `src/lib/validations/field-errors.ts` |
 | `src/lib/validations/items.test.ts` | `src/lib/validations/items.ts` |
 
 ## Database queries: `src/lib/db/`
 
-These ten files are named by topic, not after the file they cover.
+These eleven files are named by topic, not after the file they cover.
 
 | Test file | Covers |
 | --- | --- |
+| `src/lib/db/create-collection.test.ts` | `createCollection` in `src/lib/db/collections.ts` |
 | `src/lib/db/create-item.test.ts` | `createItem` in `src/lib/db/items.ts` |
 | `src/lib/db/current-user.test.ts` | `getCurrentUserId()` in `src/lib/db/users.ts` |
 | `src/lib/db/delete-item.test.ts` | `deleteItem` in `src/lib/db/items.ts` |

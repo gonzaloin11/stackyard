@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { isSystemTypeSlug, SYSTEM_TYPE_SLUGS, type SystemTypeSlug } from "@/lib/constants/item-types";
 import { prisma } from "@/lib/prisma";
+import type { CreateCollectionInput } from "@/lib/validations/collections";
 
 const RECENT_COLLECTIONS_LIMIT = 6;
 
@@ -72,6 +73,14 @@ export async function getCollectionStats(userId: string): Promise<CollectionStat
   ]);
 
   return { collections, favoriteCollections };
+}
+
+// Throws Prisma's P2002 when the user already has a collection with this name
+export async function createCollection(userId: string, input: CreateCollectionInput): Promise<CollectionLink> {
+  return prisma.collection.create({
+    data: { userId, name: input.name, description: input.description },
+    select: { id: true, name: true },
+  });
 }
 
 // Distinct system types ordered by item count; ties keep the sidebar's type order.
