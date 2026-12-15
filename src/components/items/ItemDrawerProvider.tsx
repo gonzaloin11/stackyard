@@ -8,7 +8,10 @@ import { fetchItemDetail, type ItemDetailState } from "@/lib/fetch-item-detail";
 import type { ItemDetail, ItemSummary } from "@/types/items";
 
 interface ItemDrawerContextValue {
-  openItem: (item: ItemSummary) => void;
+  // false when the user kept unsaved edits in the open drawer, so nothing opened
+  openItem: (item: ItemSummary) => boolean;
+  // true when there are no unsaved edits or the user agreed to drop them, before leaving the page
+  confirmDiscardEdits: () => boolean;
 }
 
 const ItemDrawerContext = createContext<ItemDrawerContextValue | null>(null);
@@ -51,7 +54,14 @@ export function ItemDrawerProvider({ children }: ItemDrawerProviderProps) {
 
   useEffect(() => () => requestRef.current?.abort(), []);
 
+  // The command palette can open an item or leave the page over a drawer with unsaved edits
+  const confirmDiscardEdits = useCallback(
+    () => !hasUnsavedEdits || window.confirm("Discard your unsaved changes?"),
+    [hasUnsavedEdits]
+  );
+
   const openItem = useCallback((item: ItemSummary) => {
+    if (!confirmDiscardEdits()) return false;
     requestRef.current?.abort();
     const controller = new AbortController();
     requestRef.current = controller;
@@ -66,12 +76,13 @@ export function ItemDrawerProvider({ children }: ItemDrawerProviderProps) {
     void fetchItemDetail(item.id, controller.signal).then((state) => {
       if (state && !controller.signal.aborted) setDetail(state);
     });
-  }, []);
+    return true;
+  }, [confirmDiscardEdits]);
 
   function handleOpenChange(open: boolean) {
     if (open) return;
     // Esc, the close button or a click outside would otherwise drop the edits silently
-    if (hasUnsavedEdits && !window.confirm("Discard your unsaved changes?")) return;
+    if (!confirmDiscardEdits()) return;
     requestRef.current?.abort();
     openItemIdRef.current = null;
     setHasUnsavedEdits(false);
@@ -97,7 +108,7 @@ export function ItemDrawerProvider({ children }: ItemDrawerProviderProps) {
     setIsOpen(false);
   }
 
-  const value = useMemo(() => ({ openItem }), [openItem]);
+  const value = useMemo(() => ({ openItem, confirmDiscardEdits }), [openItem, confirmDiscardEdits]);
 
   return (
     <ItemDrawerContext value={value}>
