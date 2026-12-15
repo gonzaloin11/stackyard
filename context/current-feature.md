@@ -1,16 +1,30 @@
-# Current Feature
+# Current Feature: Collection edit, delete & favorite actions
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- `/collections/[id]` header shows three actions: Edit, Delete and Favorite (star)
+- Edit opens a modal to change the collection's metadata (name, description), prefilled with the current values; saving updates the page, cards and sidebar
+- Delete opens a confirmation dialog; confirming deletes the collection and its item links only, never the items themselves, then leaves the deleted collection's page
+- Favorite is a button/icon only: it shows the collection's current favorite state (filled star when on) but does nothing yet
+- Collection cards on `/collections` and the dashboard get a three-dots (`MoreHorizontal`) button that opens a dropdown with Edit, Delete and Favorite; Edit and Delete open the same modal and confirmation as the collection page
+- Clicking anywhere else on a card still opens that collection's page; opening the dropdown or choosing an item in it does not navigate
+- Server actions `updateCollection` and `deleteCollection`: session check, Zod validation, every query scoped by `userId`, `{ success, data, error }` answers; another user's or a missing collection answers as not found
+- Unit tests for the new actions, queries and schema (success, validation and error paths)
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- Inline feature, no spec file
+- Items must survive: `ItemCollection.collection` is `onDelete: Cascade`, so deleting the `Collection` row removes only its join rows; items keep their other collections. Add a test that the delete touches only the collection
+- Duplicate names: an edit to a name the user already has hits `@@unique([userId, name])` (`P2002`); answer "You already have a collection with this name." under the name field, as `createCollection` does
+- Reuse: `createCollectionSchema` / `COLLECTION_LIMITS` for the edit schema, `NewCollectionDialog` patterns (blank-guard, discard prompt, no close while saving, route change closes), `DeleteItemDialog` patterns (`AlertDialog`, pending state, `focusableWhenDisabled`), item drawer's disabled Favorite button for the not-yet-working star
+- Cards today: `src/components/dashboard/CollectionCard.tsx` is a `<Link>` around the whole card with no three-dots button yet. A button can't sit inside a link, so the card needs the stretched-link pattern used by `ItemDrawerTrigger` (title link with `::after` covering the card, menu button `relative z-10` above it)
+- Delete from the collection page redirects to `/collections`; delete from a card stays on the page and refreshes. A toast reports each result; `router.refresh()` updates stats, sidebar and lists
+- Out of scope: toggling favorites (no `isFavorite` write), editing the collection's default type, free-tier limits, rate limiting
+- Open question for start: should Favorite in the card dropdown be disabled (like the page's star), or hidden until favorites work? Default: shown, disabled, with its current state
 
  ## History
  <!-- Keep this updated. Earliest to latest -->

@@ -31,3 +31,8 @@ export const createCollectionSchema = z.object({
 });
 
 export type CreateCollectionInput = z.infer<typeof createCollectionSchema>;
+
+// An edit changes the same metadata a new collection has
+export const updateCollectionSchema = createCollectionSchema;
+
+export type UpdateCollectionInput = z.infer<typeof updateCollectionSchema>;

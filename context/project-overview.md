@@ -992,7 +992,7 @@ FEATURE_GATING_ENABLED="false"
 7. [x] App shell: sidebar, topbar, drawer, dark mode
 8. [x] Items CRUD (text + link types) with Zod validation and `userId` scoping
 9. [x] Markdown editor + syntax highlighting + copy to clipboard
-10. [ ] Collections CRUD + assigning items to several collections (partial: create, assign items and view pages done; edit and delete not yet)
+10. [x] Collections CRUD + assigning items to several collections
 11. [ ] Tags, favorites, pins, recently used
 12. [ ] Search (v1: ILIKE) + `⌘K` command palette
 13. [ ] JSON export

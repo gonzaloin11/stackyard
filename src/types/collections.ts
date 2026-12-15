@@ -7,3 +7,11 @@ export interface CollectionOption {
   name: string;
   itemCount: number;
 }
+
+// A collection's page header, and what its Edit, Delete and Favorite actions need
+export interface CollectionHeader {
+  id: string;
+  name: string;
+  description: string | null;
+  isFavorite: boolean;
+}
