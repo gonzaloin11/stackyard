@@ -1,10 +1,8 @@
 "use client";
 
 import Editor, { loader, type BeforeMount, type OnMount } from "@monaco-editor/react";
-import { Check, Copy } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { COPY_LABELS, useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
+import { CopyIconButton } from "@/components/items/CopyIconButton";
 import {
   CODE_EDITOR_EDIT_MIN_HEIGHT,
   CODE_EDITOR_MIN_HEIGHT,
@@ -78,7 +76,6 @@ export function CodeEditor({
   const [height, setHeight] = useState(() =>
     clampEditorHeight(value.split("\n").length * LINE_HEIGHT + VERTICAL_PADDING * 2, minHeight),
   );
-  const { status: copyStatus, copy } = useCopyToClipboard();
   const languageLabel = language?.trim() || "plain text";
 
   const handleMount: OnMount = (editor, monaco) => {
@@ -129,19 +126,7 @@ export function CodeEditor({
           <span className="size-2.5 rounded-full bg-[#28c840]" />
         </span>
         <span className="ml-auto font-mono text-xs text-muted-foreground">{languageLabel}</span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          onClick={() => void copy(value)}
-          disabled={value === ""}
-          aria-label={copyStatus === "idle" ? "Copy code" : COPY_LABELS[copyStatus]}
-        >
-          {copyStatus === "copied" ? <Check aria-hidden /> : <Copy aria-hidden />}
-        </Button>
-        <span role="status" className="sr-only">
-          {copyStatus === "idle" ? "" : COPY_LABELS[copyStatus]}
-        </span>
+        <CopyIconButton text={value} idleLabel="Copy code" disabled={value === ""} />
       </div>
 
       <Editor

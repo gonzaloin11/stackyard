@@ -6,9 +6,9 @@ import { DeleteItemDialog } from "@/components/items/DeleteItemDialog";
 import { Button } from "@/components/ui/button";
 import { SheetFooter } from "@/components/ui/sheet";
 import { COPY_LABELS, useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
-import type { ItemDetail } from "@/lib/db/items";
 import { itemCopyText } from "@/lib/item-fields";
 import { cn } from "@/lib/utils";
+import type { ItemDetail } from "@/types/items";
 
 interface ItemDrawerActionsProps {
   // null while the detail loads or after it failed

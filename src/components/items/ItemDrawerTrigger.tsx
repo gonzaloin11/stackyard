@@ -2,8 +2,8 @@
 
 import type { ReactNode } from "react";
 import { useItemDrawer } from "@/components/items/ItemDrawerProvider";
-import type { ItemSummary } from "@/lib/db/items";
 import { cn } from "@/lib/utils";
+import type { ItemSummary } from "@/types/items";
 
 interface ItemDrawerTriggerProps {
   item: ItemSummary;

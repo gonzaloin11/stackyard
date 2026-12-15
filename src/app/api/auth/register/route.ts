@@ -1,15 +1,12 @@
 import { NextResponse } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
+import { errorResponse, rateLimitedResponse } from "@/lib/api-response";
 import { sendVerificationLink } from "@/lib/email-verification";
 import { isEmailVerificationEnabled } from "@/lib/flags";
 import { hashPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
-import { checkRateLimit, clientIpFrom, rateLimitMessage, retryAfterSeconds } from "@/lib/rate-limit";
+import { checkRateLimit, clientIpFrom } from "@/lib/rate-limit";
 import { registerSchema } from "@/lib/validations/auth";
-
-function errorResponse(error: string, status: number, headers?: HeadersInit) {
-  return NextResponse.json({ success: false, data: null, error }, { status, headers });
-}
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -25,11 +22,7 @@ export async function POST(request: Request) {
   }
 
   const limit = await checkRateLimit("register", clientIpFrom(request.headers));
-  if (!limit.success) {
-    return errorResponse(rateLimitMessage(limit.reset), 429, {
-      "Retry-After": String(retryAfterSeconds(limit.reset)),
-    });
-  }
+  if (!limit.success) return rateLimitedResponse(limit.reset);
 
   const { name, email, password } = parsed.data;
 

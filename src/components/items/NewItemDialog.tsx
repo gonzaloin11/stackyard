@@ -5,11 +5,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
 import { createItem } from "@/actions/items";
-import { CODE_EDITOR_KEYBOARD_HINT, CodeEditor } from "@/components/items/CodeEditor";
 import { FileUpload } from "@/components/items/FileUpload";
+import { ItemFieldInputs } from "@/components/items/ItemFieldInputs";
 import { ItemFormField } from "@/components/items/ItemFormField";
 import { ItemTypePicker } from "@/components/items/ItemTypePicker";
-import { MarkdownEditor } from "@/components/items/MarkdownEditor";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -20,14 +19,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import type { CreatableTypeSlug } from "@/lib/constants/item-types";
-import { fileExtension, isFileItemType } from "@/lib/files";
+import { fileBaseName, isFileItemType } from "@/lib/files";
 import {
   hasFormChanges,
   itemEditFields,
-  parseTagInput,
+  itemPayload,
   visibleFormValues,
   type ItemFormValues,
 } from "@/lib/item-fields";
@@ -96,8 +93,7 @@ export function NewItemDialog() {
   function handleUploadChange(file: UploadedFile | null) {
     setUpload(file);
     if (!file) return;
-    const extension = fileExtension(file.name);
-    const title = (extension ? file.name.slice(0, -(extension.length + 1)) : file.name).slice(0, ITEM_LIMITS.title);
+    const title = fileBaseName(file.name).slice(0, ITEM_LIMITS.title);
     setValues((current) => (current.title.trim() === "" ? { ...current, title } : current));
   }
 
@@ -110,12 +106,7 @@ export function NewItemDialog() {
     // Only the fields this type shows; values typed under another type are left behind
     const payload = {
       type,
-      title: values.title,
-      description: values.description,
-      tags: parseTagInput(values.tags),
-      ...(fields.content && { content: values.content }),
-      ...(fields.language && { language: values.language }),
-      ...(fields.url && { url: values.url }),
+      ...itemPayload(values, fields),
       ...(fields.file && upload && { fileKey: upload.key, fileName: upload.name }),
     };
 
@@ -177,105 +168,15 @@ export function NewItemDialog() {
               </ItemFormField>
             )}
 
-            <ItemFormField id="new-item-title" label="Title" error={fieldErrors.title}>
-              <Input
-                id="new-item-title"
-                value={values.title}
-                onChange={(event) => setField("title", event.target.value)}
-                maxLength={ITEM_LIMITS.title}
-                required
-                autoFocus={!fields.file}
-                aria-invalid={Boolean(fieldErrors.title)}
-                aria-describedby={fieldErrors.title ? "new-item-title-error" : undefined}
-              />
-            </ItemFormField>
-
-            <ItemFormField id="new-item-description" label="Description" error={fieldErrors.description}>
-              <Textarea
-                id="new-item-description"
-                value={values.description}
-                onChange={(event) => setField("description", event.target.value)}
-                maxLength={ITEM_LIMITS.description}
-                rows={2}
-                aria-invalid={Boolean(fieldErrors.description)}
-                aria-describedby={fieldErrors.description ? "new-item-description-error" : undefined}
-              />
-            </ItemFormField>
-
-            {fields.url && (
-              <ItemFormField id="new-item-url" label="URL" error={fieldErrors.url}>
-                <Input
-                  id="new-item-url"
-                  type="url"
-                  value={values.url}
-                  onChange={(event) => setField("url", event.target.value)}
-                  maxLength={ITEM_LIMITS.url}
-                  placeholder="https://"
-                  spellCheck={false}
-                  required
-                  aria-invalid={Boolean(fieldErrors.url)}
-                  aria-describedby={fieldErrors.url ? "new-item-url-error" : undefined}
-                />
-              </ItemFormField>
-            )}
-
-            {fields.content && (
-              <ItemFormField
-                id="new-item-content"
-                label="Content"
-                hint={fields.language ? CODE_EDITOR_KEYBOARD_HINT : undefined}
-                error={fieldErrors.content}
-              >
-                {fields.language ? (
-                  <CodeEditor
-                    value={values.content}
-                    language={values.language}
-                    onChange={(content) => setField("content", content)}
-                    maxLength={ITEM_LIMITS.content}
-                    ariaLabel="Content"
-                    labelId="new-item-content-label"
-                    describedById={fieldErrors.content ? "new-item-content-error" : "new-item-content-hint"}
-                    isInvalid={Boolean(fieldErrors.content)}
-                  />
-                ) : (
-                  <MarkdownEditor
-                    id="new-item-content"
-                    value={values.content}
-                    onChange={(content) => setField("content", content)}
-                    maxLength={ITEM_LIMITS.content}
-                    ariaLabel="Content"
-                    describedById={fieldErrors.content ? "new-item-content-error" : undefined}
-                    isInvalid={Boolean(fieldErrors.content)}
-                  />
-                )}
-              </ItemFormField>
-            )}
-
-            {fields.language && (
-              <ItemFormField id="new-item-language" label="Language" error={fieldErrors.language}>
-                <Input
-                  id="new-item-language"
-                  value={values.language}
-                  onChange={(event) => setField("language", event.target.value)}
-                  maxLength={ITEM_LIMITS.language}
-                  placeholder="typescript"
-                  spellCheck={false}
-                  aria-invalid={Boolean(fieldErrors.language)}
-                  aria-describedby={fieldErrors.language ? "new-item-language-error" : undefined}
-                />
-              </ItemFormField>
-            )}
-
-            <ItemFormField id="new-item-tags" label="Tags" hint="Separate tags with commas" error={fieldErrors.tags}>
-              <Input
-                id="new-item-tags"
-                value={values.tags}
-                onChange={(event) => setField("tags", event.target.value)}
-                placeholder="react, hooks"
-                aria-invalid={Boolean(fieldErrors.tags)}
-                aria-describedby={fieldErrors.tags ? "new-item-tags-error" : "new-item-tags-hint"}
-              />
-            </ItemFormField>
+            <ItemFieldInputs
+              idPrefix="new-item"
+              fields={fields}
+              values={values}
+              fieldErrors={fieldErrors}
+              onFieldChange={setField}
+              isUrlRequired
+              autoFocusTitle={!fields.file}
+            />
           </div>
 
           <DialogFooter className="mt-0">

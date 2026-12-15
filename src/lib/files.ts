@@ -116,10 +116,16 @@ export function attachmentDisposition(fileName: string): string {
   return `attachment; filename="${fallback}"; filename*=UTF-8''${encoded}`;
 }
 
+// "notes.config.yaml" -> "notes.config": the name without its last extension
+export function fileBaseName(name: string): string {
+  const extension = fileExtension(name);
+  return extension ? name.slice(0, -(extension.length + 1)) : name;
+}
+
 // "Mon Rapport (1).pdf" -> "Mon-Rapport-1.pdf": safe in an object key and a URL path
 export function sanitizeFileName(name: string): string {
   const extension = fileExtension(name);
-  const base = (extension ? name.slice(0, -(extension.length + 1)) : name)
+  const base = fileBaseName(name)
     .normalize("NFKD")
     // "é" decomposes to "e" plus a combining accent; drop the accent rather than dash it
     .replace(/\p{M}/gu, "")

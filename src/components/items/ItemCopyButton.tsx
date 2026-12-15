@@ -1,8 +1,6 @@
 "use client";
 
-import { Check, Copy } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { COPY_LABELS, useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
+import { CopyIconButton } from "@/components/items/CopyIconButton";
 
 interface ItemCopyButtonProps {
   text: string;
@@ -13,24 +11,7 @@ interface ItemCopyButtonProps {
 // A card's quick copy button. It sits above the title button's ::after overlay (relative z-10),
 // so a click copies instead of opening the drawer.
 export function ItemCopyButton({ text, title }: ItemCopyButtonProps) {
-  const { status, copy } = useCopyToClipboard();
-
   return (
-    <>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-xs"
-        onClick={() => void copy(text)}
-        aria-label={status === "idle" ? `Copy ${title}` : COPY_LABELS[status]}
-        title="Copy"
-        className="relative z-10 text-muted-foreground"
-      >
-        {status === "copied" ? <Check aria-hidden /> : <Copy aria-hidden />}
-      </Button>
-      <span role="status" className="sr-only">
-        {status === "idle" ? "" : COPY_LABELS[status]}
-      </span>
-    </>
+    <CopyIconButton text={text} idleLabel={`Copy ${title}`} title="Copy" className="relative z-10 text-muted-foreground" />
   );
 }

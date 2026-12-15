@@ -4,10 +4,10 @@ import { ItemDrawerTrigger } from "@/components/items/ItemDrawerTrigger";
 import { buttonVariants } from "@/components/ui/button";
 import { ITEM_TYPE_META } from "@/lib/constants/item-types";
 import { shortDateFormat } from "@/lib/date-format";
-import type { FileItemSummary } from "@/lib/db/items";
 import { fileIcon } from "@/lib/file-icons";
 import { formatFileSize, itemFileUrl } from "@/lib/files";
 import { cn } from "@/lib/utils";
+import type { FileItemSummary } from "@/types/items";
 
 interface FileRowProps {
   item: FileItemSummary;

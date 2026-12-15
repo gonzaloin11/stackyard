@@ -1,20 +1,20 @@
 "use server";
 
-import { auth } from "@/auth";
+import { SIGNED_OUT_MESSAGE } from "@/lib/auth-errors";
 import {
   createItem as addItem,
   deleteItem as removeItem,
   getItemFile,
   isFileKeyInUse,
   updateItem as saveItem,
-  type ItemDetail,
-  type ItemFile,
 } from "@/lib/db/items";
 import { isFileItemType, type FileItemType } from "@/lib/files";
 import { deleteFileQuietly } from "@/lib/r2";
+import { getSignedInUserId } from "@/lib/session";
 import { isUserFileKey, verifyUploadedFile } from "@/lib/uploads";
 import { firstFieldErrors, type FieldErrors } from "@/lib/validations/field-errors";
 import { createItemSchema, fileKeySchema, itemIdSchema, updateItemSchema } from "@/lib/validations/items";
+import type { ItemDetail, ItemFile } from "@/types/items";
 
 export interface UpdateItemState {
   success: boolean;
@@ -24,7 +24,6 @@ export interface UpdateItemState {
   fieldErrors: FieldErrors | null;
 }
 
-const SIGNED_OUT = "Your session has ended. Sign in again.";
 const NOT_FOUND = "This item no longer exists.";
 
 function failure(error: string, fieldErrors: FieldErrors | null = null): UpdateItemState {
@@ -45,9 +44,8 @@ async function checkUpload(userId: string, type: FileItemType, key: string, name
 }
 
 export async function updateItem(itemId: string, data: unknown): Promise<UpdateItemState> {
-  const session = await auth();
-  const userId = session?.user?.id;
-  if (!userId) return failure(SIGNED_OUT);
+  const userId = await getSignedInUserId();
+  if (!userId) return failure(SIGNED_OUT_MESSAGE);
 
   const id = itemIdSchema.safeParse(itemId);
   if (!id.success) return failure(NOT_FOUND);
@@ -90,9 +88,8 @@ export async function updateItem(itemId: string, data: unknown): Promise<UpdateI
 export type CreateItemState = UpdateItemState;
 
 export async function createItem(data: unknown): Promise<CreateItemState> {
-  const session = await auth();
-  const userId = session?.user?.id;
-  if (!userId) return failure(SIGNED_OUT);
+  const userId = await getSignedInUserId();
+  if (!userId) return failure(SIGNED_OUT_MESSAGE);
 
   const parsed = createItemSchema.safeParse(data);
   if (!parsed.success) {
@@ -131,9 +128,8 @@ function deleteFailure(error: string, notFound = false): DeleteItemState {
 }
 
 export async function deleteItem(itemId: string): Promise<DeleteItemState> {
-  const session = await auth();
-  const userId = session?.user?.id;
-  if (!userId) return deleteFailure(SIGNED_OUT);
+  const userId = await getSignedInUserId();
+  if (!userId) return deleteFailure(SIGNED_OUT_MESSAGE);
 
   const id = itemIdSchema.safeParse(itemId);
   if (!id.success) return deleteFailure(NOT_FOUND, true);
@@ -155,8 +151,7 @@ export async function deleteItem(itemId: string): Promise<DeleteItemState> {
 // saving). Best-effort and silent: only the user's own keys, and never one an item points at, so
 // a call that races a save can't delete the saved file.
 export async function discardUpload(fileKey: string): Promise<void> {
-  const session = await auth();
-  const userId = session?.user?.id;
+  const userId = await getSignedInUserId();
   if (!userId) return;
 
   const key = fileKeySchema.safeParse(fileKey);

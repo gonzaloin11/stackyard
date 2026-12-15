@@ -5,8 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ITEM_TYPE_META } from "@/lib/constants/item-types";
 import { shortDateFormat } from "@/lib/date-format";
-import type { ItemCardSummary } from "@/lib/db/items";
 import { cn } from "@/lib/utils";
+import type { ItemCardSummary } from "@/types/items";
 
 interface ItemCardProps {
   item: ItemCardSummary;

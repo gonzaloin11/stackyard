@@ -3,6 +3,7 @@ import {
   acceptAttribute,
   attachmentDisposition,
   checkFile,
+  fileBaseName,
   fileExtension,
   fileRulesHint,
   formatFileSize,
@@ -31,6 +32,18 @@ describe("fileExtension", () => {
   it("returns an empty string without an extension or for a dotfile", () => {
     expect(fileExtension("Makefile")).toBe("");
     expect(fileExtension(".env")).toBe("");
+  });
+});
+
+describe("fileBaseName", () => {
+  it("drops only the last extension, whatever its case", () => {
+    expect(fileBaseName("notes.config.yaml")).toBe("notes.config");
+    expect(fileBaseName("Report.PDF")).toBe("Report");
+  });
+
+  it("keeps names without an extension, and dotfiles, whole", () => {
+    expect(fileBaseName("Makefile")).toBe("Makefile");
+    expect(fileBaseName(".env")).toBe(".env");
   });
 });
 

@@ -2,13 +2,25 @@
 
 ## Status
 
-Not Started
+In Progress: Refactor splits (branch `feature/refactor-splits`)
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+From the code-scanner split audit (2026-12-14), items 1–5 and 9. Behaviour stays the same; only structure changes.
+
+1. Shared `ItemFieldInputs` (`src/components/items/`) for the title, description, URL, content, language and tags fields of `NewItemDialog` and `ItemEditForm`, and `itemPayload(values, fields)` in `src/lib/item-fields.ts` for the payload both forms build. Field ids stay exactly as they are (`new-item-*`, `item-*`).
+2. Shared `CopyIconButton` for the icon copy buttons in `CodeEditor`, `MarkdownEditor` and `ItemCopyButton`.
+3. Server-boundary helpers: `errorResponse` and `rateLimitedResponse` in `src/lib/api-response.ts` for the 4 route handlers, `getSignedInUserId()` (calls `auth()` directly) for actions and routes, and one `SIGNED_OUT_MESSAGE` constant in `src/lib/auth-errors.ts`.
+4. `fileBaseName(name)` in `src/lib/files.ts`, used by `sanitizeFileName` and `NewItemDialog`.
+5. `src/lib/db/items.ts`: private helpers for the type-specific write data and the tag `connectOrCreate` in `createItem` and `updateItem`; the item types move to `src/types/items.ts`.
+9. `ItemDrawer.tsx` split: view-mode body into `ItemDetailBody.tsx`, skeleton and error into `ItemDetailStatus.tsx`.
+
+Out of scope by decision: token issuance with cooldown (next, on its own branch); editor frame and color tokens; neutral type meta; `FileUpload` hook; skeleton file move; pathname hook.
 
 ## Notes
+
+- Unit tests for `itemPayload`, `fileBaseName`, the response helpers and `getSignedInUserId`; existing tests must pass unchanged apart from import paths.
+- Route handlers keep reading `params` and the session outside their `try`.
 
 <!-- Additional context, constraints, or details from the spec -->
 

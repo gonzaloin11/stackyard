@@ -4,8 +4,8 @@ import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ItemDrawer } from "@/components/items/ItemDrawer";
 import { Sheet } from "@/components/ui/sheet";
-import type { ItemDetail, ItemSummary } from "@/lib/db/items";
 import { fetchItemDetail, type ItemDetailState } from "@/lib/fetch-item-detail";
+import type { ItemDetail, ItemSummary } from "@/types/items";
 
 interface ItemDrawerContextValue {
   openItem: (item: ItemSummary) => void;

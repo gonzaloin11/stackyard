@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import type { ItemFile } from "@/lib/db/items";
 import { checkFile, fileExtension, FILE_RULES, sanitizeFileName, type FileItemType } from "@/lib/files";
 import { deleteFileQuietly, headFile } from "@/lib/r2";
+import type { ItemFile } from "@/types/items";
 
 // Every object key starts with its owner's id, so a key alone shows whose file it is
 export function userFilePrefix(userId: string): string {
