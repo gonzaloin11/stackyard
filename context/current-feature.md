@@ -1,16 +1,30 @@
-# Current Feature
+# Current Feature: Token Store
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- New `src/lib/token-store.ts` exports `issueTokenWithCooldown(identifier, { ttlMs, cooldownMs })`, returning `Promise<string | null>` (raw token, or `null` while the cooldown runs)
+- It moves the shared transaction body unchanged: `Serializable` isolation; cooldown check (newest row's creation time taken as `expires - TTL`), then `deleteMany`, then `create`, in that order; only the SHA-256 hash stored; an aborted transaction still throws to the caller
+- `issueResendVerificationToken` (`src/lib/email-verification.ts`) and `issuePasswordResetToken` (`src/lib/password-reset.ts`) keep their exports and signatures, each a one-line call with its own identifier and constants (`TOKEN_TTL_MS`, `RESEND_COOLDOWN_MS` / `REQUEST_COOLDOWN_MS` stay in their modules); callers unchanged
+- `src/lib/tokens.ts` stays free of Prisma
+- New `src/lib/token-store.test.ts` (mocks `@/lib/prisma` like `email-verification.test.ts`): one `Serializable` transaction; no earlier row deletes by identifier, then creates one row with the hashed token and `expires = now + ttlMs`, returning a 43-character token whose hash matches; returns `null` and writes nothing inside the cooldown (fake timers just inside and just outside); an aborted transaction rejects with the same error
+- `email-verification.test.ts` and `password-reset.test.ts` pass unchanged; the new test file is listed in `docs/test-files.md`
+- Concurrency check on the development branch: 8 parallel calls each for both functions on a throwaway email leave exactly 1 row per identifier and 7 aborted or `null` calls, run on `main` first, then on the branch; throwaway rows deleted afterwards
+- `npm test`, `npx tsc --noEmit`, `npm run lint` and `npm run build` (development `DATABASE_URL`) pass; one forgot-password submit still answers the same way
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- Spec: `context/features/token-store-spec.md`. Item 6 of the code-scanner split audit (2026-12-14); items 1–5 and 9 shipped as Refactor splits (2026-12-15).
+- Duplicated today: `issueResendVerificationToken` (`email-verification.ts:57-80`, `verify-email:<email>`, 24 h TTL, 60 s cooldown) and `issuePasswordResetToken` (`password-reset.ts:39-62`, `reset-password:<email>`, 1 h TTL, 60 s cooldown).
+- Why now: the "check, then insert" guard from the lessons file; if one copy changes, the other keeps the old behaviour until a race happens in production.
+- No behaviour change: same queries, same order, same isolation level, same error flow. Only the location changes.
+- Name `token-store.ts`, not `tokens.ts`: it owns the `VerificationToken` table writes, while `tokens.ts` stays pure crypto.
+- Out of scope: `createVerificationToken` (registration's first link: no cooldown, array transaction, by decision in Auth audit fixes, 2026-12-10); the lookup by hash, prefix check and single-use `deleteMany` in `verifyEmailToken` and `findResetToken` / `resetPasswordWithToken`.
+- Concurrency check per lessons: scratchpad `.mts` script, `file:///` imports, inline `DATABASE_URL`, warm the `pg` pool with 8 parallel transactions before firing the calls.
+- No UI changes; in the browser, only one forgot-password submit.
 
  ## History
  <!-- Keep this updated. Earliest to latest -->

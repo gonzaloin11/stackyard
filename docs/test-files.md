@@ -49,6 +49,7 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/lib/safe-url.test.ts` | `src/lib/safe-url.ts` |
 | `src/lib/session.test.ts` | `src/lib/session.ts` |
 | `src/lib/session-user.test.ts` | `src/lib/session-user.ts` |
+| `src/lib/token-store.test.ts` | `src/lib/token-store.ts` |
 | `src/lib/tokens.test.ts` | `src/lib/tokens.ts` |
 | `src/lib/upload-file.test.ts` | `src/lib/upload-file.ts` |
 | `src/lib/uploads.test.ts` | `src/lib/uploads.ts` |
