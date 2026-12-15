@@ -285,6 +285,15 @@ _2026-12-15_
 - **Fix:** removed the handler (`page.removeAllListeners('dialog')`) and replaced `window.confirm` in the page with a stub that records the message and returns `false`; each step then returned its state plus the list of prompts asked.
 - **Rule:** when a scripted browser check can trigger `confirm`, stub `window.confirm` in the page and assert on the recorded messages; never add a `page.on('dialog')` handler inside a script. A navigation removes the stub, so set it again after each `goto`.
 
+### Playwright can't check New item's type radios
+
+_2026-12-15_
+
+- **Symptom:** a script picking the File type in New item failed: `Error: locator.check: Element is outside of the viewport`, with the locator resolved to `<input type="radio" value="file" class="sr-only" name="new-item-type"/>`, even with `{ force: true }`.
+- **Cause:** `ItemTypePicker` renders native radios with `sr-only` and styles their labels as the pills. The 1 px clipped input has no point Playwright can click, so `check()` fails and the dialog stays open with nothing picked.
+- **Fix:** clicked the pill's label instead: `dialog.locator('label', { has: page.locator('input[value=file]') }).click()`. The type switched and the file upload and Create worked.
+- **Rule:** to pick an item type in a scripted test, click the label that holds the radio, never `check()` the `sr-only` input.
+
 ## Dependencies
 
 ### ESLint 10 breaks `eslint-config-next` peer dependencies
