@@ -1,6 +1,7 @@
 import { getAppUrl } from "@/lib/app-url";
 import { sendVerificationEmail } from "@/lib/email";
 import { prisma } from "@/lib/prisma";
+import { issueTokenWithCooldown } from "@/lib/token-store";
 import { generateToken, hashToken, isWellFormedToken } from "@/lib/tokens";
 
 // Prefixed so other token kinds (password reset) can share the VerificationToken table
@@ -52,31 +53,12 @@ export async function verifyEmailToken(token: unknown): Promise<VerifyEmailResul
 }
 
 // Like createVerificationToken, but returns null when a link was issued less than a cooldown ago.
-// Serializable, so two requests at once can't both pass the cooldown check and send two emails:
-// Postgres aborts one of them instead.
+// Two requests at once can't both pass the cooldown check and send two emails: Postgres aborts one.
 export async function issueResendVerificationToken(email: string): Promise<string | null> {
-  const identifier = emailVerificationIdentifier(email);
-  const token = generateToken();
-
-  const isIssued = await prisma.$transaction(
-    async (tx) => {
-      const latest = await tx.verificationToken.findFirst({
-        where: { identifier },
-        select: { expires: true },
-        orderBy: { expires: "desc" },
-      });
-      // A token's creation time is its expiry minus the TTL
-      if (latest && latest.expires.getTime() - TOKEN_TTL_MS > Date.now() - RESEND_COOLDOWN_MS) return false;
-
-      await tx.verificationToken.deleteMany({ where: { identifier } });
-      await tx.verificationToken.create({
-        data: { identifier, token: hashToken(token), expires: new Date(Date.now() + TOKEN_TTL_MS) },
-      });
-      return true;
-    },
-    { isolationLevel: "Serializable" },
-  );
-  return isIssued ? token : null;
+  return issueTokenWithCooldown(emailVerificationIdentifier(email), {
+    ttlMs: TOKEN_TTL_MS,
+    cooldownMs: RESEND_COOLDOWN_MS,
+  });
 }
 
 // Returns false instead of throwing: a failed send must not fail the caller, because the user

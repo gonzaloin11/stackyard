@@ -2,7 +2,8 @@ import { getAppUrl } from "@/lib/app-url";
 import { sendPasswordResetEmail } from "@/lib/email";
 import { hashPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
-import { generateToken, hashToken, isWellFormedToken } from "@/lib/tokens";
+import { issueTokenWithCooldown } from "@/lib/token-store";
+import { hashToken, isWellFormedToken } from "@/lib/tokens";
 
 // Shares the VerificationToken table with email verification ("verify-email:")
 const IDENTIFIER_PREFIX = "reset-password:";
@@ -34,31 +35,13 @@ async function findResetToken(token: unknown): Promise<ResetTokenRecord | null> 
 }
 
 // Replaces any earlier token for this email, so only the newest link works. Returns null when a
-// link was issued less than a cooldown ago. Serializable, so two requests at once can't both pass
-// the cooldown check and leave two live tokens: Postgres aborts one of them instead.
+// link was issued less than a cooldown ago. Two requests at once can't both pass the cooldown check
+// and leave two live tokens: Postgres aborts one of them instead.
 export async function issuePasswordResetToken(email: string): Promise<string | null> {
-  const identifier = passwordResetIdentifier(email);
-  const token = generateToken();
-
-  const isIssued = await prisma.$transaction(
-    async (tx) => {
-      const latest = await tx.verificationToken.findFirst({
-        where: { identifier },
-        select: { expires: true },
-        orderBy: { expires: "desc" },
-      });
-      // A token's creation time is its expiry minus the TTL
-      if (latest && latest.expires.getTime() - TOKEN_TTL_MS > Date.now() - REQUEST_COOLDOWN_MS) return false;
-
-      await tx.verificationToken.deleteMany({ where: { identifier } });
-      await tx.verificationToken.create({
-        data: { identifier, token: hashToken(token), expires: new Date(Date.now() + TOKEN_TTL_MS) },
-      });
-      return true;
-    },
-    { isolationLevel: "Serializable" },
-  );
-  return isIssued ? token : null;
+  return issueTokenWithCooldown(passwordResetIdentifier(email), {
+    ttlMs: TOKEN_TTL_MS,
+    cooldownMs: REQUEST_COOLDOWN_MS,
+  });
 }
 
 // Does nothing for unknown and OAuth-only accounts, and at most one email per cooldown. Errors
