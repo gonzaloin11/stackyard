@@ -187,6 +187,15 @@ _2026-12-12_
 - **Fix:** `<Toaster theme="dark" position="top-center" />` in `src/app/layout.tsx`.
 - **Rule:** place toasts away from the drawer (right side, actions at the bottom). After adding an overlay (toast, popover, banner), click the controls under it while it is visible.
 
+### A second top bar button pushes "New item" off-screen on phones
+
+_2026-12-15_
+
+- **Symptom:** after adding "New collection" next to "New item", the dashboard at 390 px scrolled sideways and "New item" was cut off at the right edge. Measured: header children 119 + 225 + 80 px plus gaps and padding = 488 px.
+- **Cause:** the search box's wrapper (`w-full max-w-md`) is a flex item, and a flex item's default `min-width: auto` keeps it at its input's intrinsic width (about 225 px), so it couldn't shrink. Two labelled buttons then no longer fit.
+- **Fix:** `min-w-0` on the search wrapper in `src/components/layout/TopBar.tsx`, and both buttons icon-only below `sm` (`<span className="hidden sm:inline">` for the label, `aria-label` on the trigger so the accessible name stays). At 390 px the bar then measured 390 px wide.
+- **Rule:** a flex child that holds an input or long text needs `min-w-0` to shrink. After adding anything to the top bar, measure `document.documentElement.scrollWidth` at 390 px.
+
 ## Auth (Auth.js)
 
 ### GitHub sign-in fails with `OAuthAccountNotLinked`
@@ -248,6 +257,15 @@ _2026-12-13_
 - **Cause:** the Playwright MCP server only reads files under the project folder.
 - **Fix:** copied the fixtures to `.playwright-mcp/fixtures/`, which `.playwright-mcp/.gitignore` (`*`) keeps out of git, and uploaded from there.
 - **Rule:** put browser-test fixtures in `.playwright-mcp/`, never elsewhere in the repo.
+
+### Playwright's viewport won't go below 488 px
+
+_2026-12-15_
+
+- **Symptom:** after `browser_resize` to 390 × 844, `innerWidth` and `document.documentElement.clientWidth` still read `488`, and a navigation reset the page to 488 again, so a 390 px layout check measured the wrong width.
+- **Cause:** the Playwright MCP browser runs as a headed Chrome window, which has a minimum window width; `setViewportSize` below it does not take effect.
+- **Fix:** measured inside a same-origin iframe: `browser_evaluate` appends `<iframe src="/dashboard" style="position:fixed;width:390px;height:800px">`, waits for `onload` plus a few seconds, then reads `f.contentDocument.documentElement.scrollWidth` and element rects. It reported `clientWidth: 390`.
+- **Rule:** after resizing below 500 px, check `innerWidth` before trusting a mobile measurement; if it didn't follow, measure in a 390 px iframe.
 
 ## Dependencies
 
