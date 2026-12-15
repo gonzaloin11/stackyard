@@ -5,28 +5,24 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
 import { updateItem } from "@/actions/items";
-import { CODE_EDITOR_KEYBOARD_HINT, CodeEditor } from "@/components/items/CodeEditor";
 import { FilePreview } from "@/components/items/FilePreview";
 import { FileUpload } from "@/components/items/FileUpload";
 import { BadgeList, DateCard, DrawerSection } from "@/components/items/ItemDrawerParts";
+import { ItemFieldInputs } from "@/components/items/ItemFieldInputs";
 import { ItemFormField } from "@/components/items/ItemFormField";
-import { MarkdownEditor } from "@/components/items/MarkdownEditor";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { SheetFooter } from "@/components/ui/sheet";
-import { Textarea } from "@/components/ui/textarea";
-import type { ItemDetail } from "@/lib/db/items";
 import { isFileItemType, itemFileUrl } from "@/lib/files";
 import {
   hasFormChanges,
   itemEditFields,
   itemFormValues,
-  parseTagInput,
+  itemPayload,
   type ItemFormValues,
 } from "@/lib/item-fields";
 import type { UploadedFile } from "@/lib/upload-file";
 import type { FieldErrors } from "@/lib/validations/field-errors";
-import { ITEM_LIMITS } from "@/lib/validations/items";
+import type { ItemDetail } from "@/types/items";
 
 interface ItemEditFormProps {
   item: ItemDetail;
@@ -71,12 +67,7 @@ export function ItemEditForm({ item, onCancel, onSaved, onDirtyChange }: ItemEdi
     event.preventDefault();
     // Only the fields this type shows; the server ignores the rest anyway
     const payload = {
-      title: values.title,
-      description: values.description,
-      tags: parseTagInput(values.tags),
-      ...(fields.content && { content: values.content }),
-      ...(fields.language && { language: values.language }),
-      ...(fields.url && { url: values.url }),
+      ...itemPayload(values, fields),
       ...(fields.file && replacement && { fileKey: replacement.key, fileName: replacement.name }),
     };
 
@@ -106,130 +97,40 @@ export function ItemEditForm({ item, onCancel, onSaved, onDirtyChange }: ItemEdi
   return (
     <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
       <div className="flex-1 space-y-5 overflow-y-auto p-6">
-        <ItemFormField id="item-title" label="Title" error={fieldErrors.title}>
-          <Input
-            id="item-title"
-            value={values.title}
-            onChange={(event) => setField("title", event.target.value)}
-            maxLength={ITEM_LIMITS.title}
-            required
-            autoFocus
-            aria-invalid={Boolean(fieldErrors.title)}
-            aria-describedby={fieldErrors.title ? "item-title-error" : undefined}
-          />
-        </ItemFormField>
-
-        <ItemFormField id="item-description" label="Description" error={fieldErrors.description}>
-          <Textarea
-            id="item-description"
-            value={values.description}
-            onChange={(event) => setField("description", event.target.value)}
-            maxLength={ITEM_LIMITS.description}
-            rows={2}
-            aria-invalid={Boolean(fieldErrors.description)}
-            aria-describedby={fieldErrors.description ? "item-description-error" : undefined}
-          />
-        </ItemFormField>
-
-        {fields.file && isFileItemType(item.type) && (
-          <ItemFormField id="item-file" label={item.type === "image" ? "Image" : "File"} error={fieldErrors.file}>
-            <div className="space-y-2">
-              {!replacement && !isUploading && item.fileName && (
-                <FilePreview
-                  name={item.fileName}
-                  size={item.fileSize}
-                  mimeType={item.mimeType}
-                  imageSrc={item.type === "image" ? itemFileUrl(item.id) : null}
+        <ItemFieldInputs
+          idPrefix="item"
+          fields={fields}
+          values={values}
+          fieldErrors={fieldErrors}
+          onFieldChange={setField}
+          autoFocusTitle
+        >
+          {fields.file && isFileItemType(item.type) && (
+            <ItemFormField id="item-file" label={item.type === "image" ? "Image" : "File"} error={fieldErrors.file}>
+              <div className="space-y-2">
+                {!replacement && !isUploading && item.fileName && (
+                  <FilePreview
+                    name={item.fileName}
+                    size={item.fileSize}
+                    mimeType={item.mimeType}
+                    imageSrc={item.type === "image" ? itemFileUrl(item.id) : null}
+                  />
+                )}
+                <FileUpload
+                  id="item-file"
+                  type={item.type}
+                  value={replacement}
+                  onChange={handleReplacementChange}
+                  onUploadingChange={setIsUploading}
+                  prompt={item.fileName ? "Drag a new file here to replace it, or browse" : undefined}
+                  disabled={isPending}
+                  describedById={fieldErrors.file ? "item-file-error" : undefined}
+                  isInvalid={Boolean(fieldErrors.file)}
                 />
-              )}
-              <FileUpload
-                id="item-file"
-                type={item.type}
-                value={replacement}
-                onChange={handleReplacementChange}
-                onUploadingChange={setIsUploading}
-                prompt={item.fileName ? "Drag a new file here to replace it, or browse" : undefined}
-                disabled={isPending}
-                describedById={fieldErrors.file ? "item-file-error" : undefined}
-                isInvalid={Boolean(fieldErrors.file)}
-              />
-            </div>
-          </ItemFormField>
-        )}
-
-        {fields.content && (
-          <ItemFormField
-            id="item-content"
-            label="Content"
-            hint={fields.language ? CODE_EDITOR_KEYBOARD_HINT : undefined}
-            error={fieldErrors.content}
-          >
-            {fields.language ? (
-              <CodeEditor
-                value={values.content}
-                language={values.language}
-                onChange={(content) => setField("content", content)}
-                maxLength={ITEM_LIMITS.content}
-                ariaLabel="Content"
-                labelId="item-content-label"
-                describedById={fieldErrors.content ? "item-content-error" : "item-content-hint"}
-                isInvalid={Boolean(fieldErrors.content)}
-              />
-            ) : (
-              <MarkdownEditor
-                id="item-content"
-                value={values.content}
-                onChange={(content) => setField("content", content)}
-                maxLength={ITEM_LIMITS.content}
-                ariaLabel="Content"
-                describedById={fieldErrors.content ? "item-content-error" : undefined}
-                isInvalid={Boolean(fieldErrors.content)}
-              />
-            )}
-          </ItemFormField>
-        )}
-
-        {fields.language && (
-          <ItemFormField id="item-language" label="Language" error={fieldErrors.language}>
-            <Input
-              id="item-language"
-              value={values.language}
-              onChange={(event) => setField("language", event.target.value)}
-              maxLength={ITEM_LIMITS.language}
-              placeholder="typescript"
-              spellCheck={false}
-              aria-invalid={Boolean(fieldErrors.language)}
-              aria-describedby={fieldErrors.language ? "item-language-error" : undefined}
-            />
-          </ItemFormField>
-        )}
-
-        {fields.url && (
-          <ItemFormField id="item-url" label="URL" error={fieldErrors.url}>
-            <Input
-              id="item-url"
-              type="url"
-              value={values.url}
-              onChange={(event) => setField("url", event.target.value)}
-              maxLength={ITEM_LIMITS.url}
-              placeholder="https://"
-              spellCheck={false}
-              aria-invalid={Boolean(fieldErrors.url)}
-              aria-describedby={fieldErrors.url ? "item-url-error" : undefined}
-            />
-          </ItemFormField>
-        )}
-
-        <ItemFormField id="item-tags" label="Tags" hint="Separate tags with commas" error={fieldErrors.tags}>
-          <Input
-            id="item-tags"
-            value={values.tags}
-            onChange={(event) => setField("tags", event.target.value)}
-            placeholder="react, hooks"
-            aria-invalid={Boolean(fieldErrors.tags)}
-            aria-describedby={fieldErrors.tags ? "item-tags-error" : "item-tags-hint"}
-          />
-        </ItemFormField>
+              </div>
+            </ItemFormField>
+          )}
+        </ItemFieldInputs>
 
         <dl className="grid grid-cols-2 gap-3">
           <DateCard label="Created" date={item.createdAt} />

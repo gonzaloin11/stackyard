@@ -1,62 +1,20 @@
 import { cache } from "react";
 import { isSystemTypeSlug, SYSTEM_TYPE_SLUGS, type SystemTypeSlug } from "@/lib/constants/item-types";
 import type { Prisma } from "@/generated/prisma/client";
-import { itemCopyText, itemEditFields } from "@/lib/item-fields";
+import { itemCopyText, itemEditFields, type ItemEditFields } from "@/lib/item-fields";
 import { prisma } from "@/lib/prisma";
 import type { CreateItemInput, UpdateItemInput } from "@/lib/validations/items";
+import type {
+  FileItemSummary,
+  ItemCardSummary,
+  ItemDetail,
+  ItemFile,
+  ItemStats,
+  ItemSummary,
+} from "@/types/items";
 
 const RECENT_ITEMS_LIMIT = 10;
 const PINNED_ITEMS_LIMIT = 10;
-
-export interface ItemSummary {
-  id: string;
-  title: string;
-  description: string | null;
-  // null for custom types: they have no icon or color yet
-  type: SystemTypeSlug | null;
-  tags: string[];
-  lastUsedAt: Date | null;
-  updatedAt: Date;
-}
-
-// Everything the item drawer shows, fetched when an item is opened
-export interface ItemDetail extends ItemSummary {
-  content: string | null;
-  url: string | null;
-  fileName: string | null;
-  fileSize: number | null;
-  mimeType: string | null;
-  language: string | null;
-  isFavorite: boolean;
-  isPinned: boolean;
-  createdAt: Date;
-  collections: { id: string; name: string }[];
-}
-
-// An item card: the summary plus the text its copy button copies (null when there is none)
-export interface ItemCardSummary extends ItemSummary {
-  copyText: string | null;
-}
-
-// A row of the file list: the summary plus what the row shows about the file
-export interface FileItemSummary extends ItemSummary {
-  fileName: string | null;
-  fileSize: number | null;
-  createdAt: Date;
-}
-
-// An uploaded file as an item stores it: the R2 key (never a URL), original name, size and type
-export interface ItemFile {
-  key: string;
-  name: string;
-  size: number;
-  mimeType: string;
-}
-
-export interface ItemStats {
-  items: number;
-  favoriteItems: number;
-}
 
 const itemSummarySelect = {
   id: true,
@@ -179,6 +137,27 @@ function fileData(file: ItemFile | undefined) {
   return file && { fileKey: file.key, fileName: file.name, fileSize: file.size, mimeType: file.mimeType };
 }
 
+// The fields an item's type uses, for a create or an update. Fields the type doesn't use (a
+// link's content) are left out, so they are never written.
+function typeFieldData(fields: ItemEditFields, input: UpdateItemInput, file: ItemFile | undefined) {
+  return {
+    title: input.title,
+    description: input.description,
+    ...(fields.content && { content: input.content }),
+    ...(fields.language && { language: input.language }),
+    ...(fields.url && { url: input.url }),
+    ...(fields.file && fileData(file)),
+  };
+}
+
+// Connects each tag name to the item, creating the user's tag when it doesn't exist yet
+function tagConnectOrCreate(userId: string, names: string[]) {
+  return names.map((name) => ({
+    where: { userId_name: { userId, name } },
+    create: { name, userId },
+  }));
+}
+
 // Saves an edit to one of the user's items and returns it as the drawer shows it; null when it
 // doesn't exist or isn't theirs. Fields the item's type doesn't use (a link's content) are left
 // alone; `file`, an already verified upload, replaces a file or image item's file. Tags are
@@ -203,27 +182,12 @@ export async function updateItem(
   const item = await prisma.$transaction(async (tx) => {
     await tx.item.update({
       where,
-      data: {
-        title: input.title,
-        description: input.description,
-        ...(fields.content && { content: input.content }),
-        ...(fields.language && { language: input.language }),
-        ...(fields.url && { url: input.url }),
-        ...(fields.file && fileData(file)),
-        tags: { set: [] },
-      },
+      data: { ...typeFieldData(fields, input, file), tags: { set: [] } },
       select: { id: true },
     });
     return tx.item.update({
       where,
-      data: {
-        tags: {
-          connectOrCreate: input.tags.map((name) => ({
-            where: { userId_name: { userId, name } },
-            create: { name, userId },
-          })),
-        },
-      },
+      data: { tags: { connectOrCreate: tagConnectOrCreate(userId, input.tags) } },
       select: itemDetailSelect,
     });
   });
@@ -247,18 +211,8 @@ export async function createItem(userId: string, input: CreateItemInput, file?: 
     data: {
       userId,
       itemTypeId: itemType.id,
-      title: input.title,
-      description: input.description,
-      ...(fields.content && { content: input.content }),
-      ...(fields.language && { language: input.language }),
-      ...(fields.url && { url: input.url }),
-      ...(fields.file && fileData(file)),
-      tags: {
-        connectOrCreate: input.tags.map((name) => ({
-          where: { userId_name: { userId, name } },
-          create: { name, userId },
-        })),
-      },
+      ...typeFieldData(fields, input, file),
+      tags: { connectOrCreate: tagConnectOrCreate(userId, input.tags) },
     },
     select: itemDetailSelect,
   });

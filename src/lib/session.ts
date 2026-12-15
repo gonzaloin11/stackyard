@@ -12,3 +12,11 @@ export const getSession = cache(async (): Promise<Session | null> => {
   await io();
   return auth();
 });
+
+// The signed-in user's id for server actions and route handlers, or null when signed out. They
+// call auth() directly, as above. Route handlers must call it outside any try/catch: during a
+// prerender it throws Next's bail-out, which must not be caught.
+export async function getSignedInUserId(): Promise<string | null> {
+  const session = await auth();
+  return session?.user?.id ?? null;
+}

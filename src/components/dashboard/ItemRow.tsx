@@ -3,8 +3,8 @@ import { ItemDrawerTrigger } from "@/components/items/ItemDrawerTrigger";
 import { Badge } from "@/components/ui/badge";
 import { ITEM_TYPE_META } from "@/lib/constants/item-types";
 import { shortDateFormat } from "@/lib/date-format";
-import type { ItemSummary } from "@/lib/db/items";
 import { cn } from "@/lib/utils";
+import type { ItemSummary } from "@/types/items";
 
 interface ItemRowProps {
   item: ItemSummary;

@@ -1,11 +1,9 @@
 "use client";
 
-import { Check, Copy } from "lucide-react";
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { Button } from "@/components/ui/button";
-import { COPY_LABELS, useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
+import { CopyIconButton } from "@/components/items/CopyIconButton";
 import { cn } from "@/lib/utils";
 
 type Tab = "write" | "preview";
@@ -56,7 +54,6 @@ export function MarkdownEditor({
   isInvalid = false,
 }: MarkdownEditorProps) {
   const [tab, setTab] = useState<Tab>(readOnly ? "preview" : "write");
-  const { status: copyStatus, copy } = useCopyToClipboard();
   const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ write: null, preview: null });
   const baseId = useId();
   const panelId = (which: Tab) => `${baseId}-${which}-panel`;
@@ -133,20 +130,7 @@ export function MarkdownEditor({
             ))}
           </div>
         )}
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          className="ml-auto"
-          onClick={() => void copy(value)}
-          disabled={value === ""}
-          aria-label={copyStatus === "idle" ? "Copy content" : COPY_LABELS[copyStatus]}
-        >
-          {copyStatus === "copied" ? <Check aria-hidden /> : <Copy aria-hidden />}
-        </Button>
-        <span role="status" className="sr-only">
-          {copyStatus === "idle" ? "" : COPY_LABELS[copyStatus]}
-        </span>
+        <CopyIconButton text={value} idleLabel="Copy content" className="ml-auto" disabled={value === ""} />
       </div>
 
       {!readOnly && (

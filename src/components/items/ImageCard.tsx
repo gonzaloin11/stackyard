@@ -3,9 +3,9 @@ import { ItemDrawerTrigger } from "@/components/items/ItemDrawerTrigger";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { ITEM_TYPE_META } from "@/lib/constants/item-types";
 import { shortDateFormat } from "@/lib/date-format";
-import type { ItemSummary } from "@/lib/db/items";
 import { itemFileUrl } from "@/lib/files";
 import { cn } from "@/lib/utils";
+import type { ItemSummary } from "@/types/items";
 
 interface ImageCardProps {
   item: ItemSummary;

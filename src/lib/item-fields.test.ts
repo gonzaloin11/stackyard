@@ -4,6 +4,7 @@ import {
   itemCopyText,
   itemEditFields,
   itemFormValues,
+  itemPayload,
   parseTagInput,
   visibleFormValues,
 } from "@/lib/item-fields";
@@ -112,6 +113,42 @@ describe("visibleFormValues", () => {
   it("never touches title, description or tags", () => {
     const visible = visibleFormValues(VALUES, itemEditFields(null));
     expect([visible.title, visible.description, visible.tags]).toEqual(["T", "D", "a"]);
+  });
+});
+
+describe("itemPayload", () => {
+  const VALUES = { title: "T", description: "D", content: "C", language: "L", url: "https://u.dev", tags: "b, a, b" };
+
+  it("sends content and language for a snippet, not the URL", () => {
+    expect(itemPayload(VALUES, itemEditFields("snippet"))).toEqual({
+      title: "T",
+      description: "D",
+      tags: ["b", "a"],
+      content: "C",
+      language: "L",
+    });
+  });
+
+  it("sends only the URL for a link", () => {
+    expect(itemPayload(VALUES, itemEditFields("link"))).toEqual({
+      title: "T",
+      description: "D",
+      tags: ["b", "a"],
+      url: "https://u.dev",
+    });
+  });
+
+  it("sends content without language for a note", () => {
+    const payload = itemPayload(VALUES, itemEditFields("note"));
+    expect(payload.content).toBe("C");
+    expect(payload).not.toHaveProperty("language");
+    expect(payload).not.toHaveProperty("url");
+  });
+
+  it("sends only title, description and tags for a file or a custom type", () => {
+    for (const type of ["file", null] as const) {
+      expect(itemPayload(VALUES, itemEditFields(type))).toEqual({ title: "T", description: "D", tags: ["b", "a"] });
+    }
   });
 });
 

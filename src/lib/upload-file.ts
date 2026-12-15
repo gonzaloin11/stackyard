@@ -1,3 +1,4 @@
+import { SIGNED_OUT_MESSAGE } from "@/lib/auth-errors";
 import { checkFile, type FileItemType } from "@/lib/files";
 
 // Browser side of an upload: asks POST /api/upload for a signed URL, then PUTs the file
@@ -6,7 +7,7 @@ import { checkFile, type FileItemType } from "@/lib/files";
 const UPLOAD_FAILED = "Upload failed. Try again.";
 
 const STATUS_ERRORS: Record<number, string> = {
-  401: "Your session has ended. Sign in again.",
+  401: SIGNED_OUT_MESSAGE,
 };
 
 // A finished upload, ready to save with an item

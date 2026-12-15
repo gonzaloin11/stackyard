@@ -17,7 +17,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import type { ItemDetail } from "@/lib/db/items";
+import type { ItemDetail } from "@/types/items";
 
 const DELETE_FAILED = "Couldn't delete the item. Try again.";
 

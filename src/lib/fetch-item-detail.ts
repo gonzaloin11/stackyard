@@ -1,10 +1,11 @@
-import type { ItemDetail } from "@/lib/db/items";
+import { SIGNED_OUT_MESSAGE } from "@/lib/auth-errors";
+import type { ItemDetail } from "@/types/items";
 
 const REQUEST_TIMEOUT_MS = 10_000;
 const LOAD_FAILED = "Couldn't load this item. Try again.";
 
 const STATUS_ERRORS: Record<number, string> = {
-  401: "Your session has ended. Sign in again.",
+  401: SIGNED_OUT_MESSAGE,
   404: "This item no longer exists.",
 };
 

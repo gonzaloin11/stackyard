@@ -72,6 +72,28 @@ export function visibleFormValues(values: ItemFormValues, fields: ItemEditFields
   };
 }
 
+// What the create and edit forms send, apart from the type and the upload: title, description and
+// tags always, plus only the fields this type shows, so text typed under another type is left behind
+export interface ItemPayload {
+  title: string;
+  description: string;
+  tags: string[];
+  content?: string;
+  language?: string;
+  url?: string;
+}
+
+export function itemPayload(values: ItemFormValues, fields: ItemEditFields): ItemPayload {
+  return {
+    title: values.title,
+    description: values.description,
+    tags: parseTagInput(values.tags),
+    ...(fields.content && { content: values.content }),
+    ...(fields.language && { language: values.language }),
+    ...(fields.url && { url: values.url }),
+  };
+}
+
 // True when saving would change something. Tags compare as parsed lists, so retyping
 // "a, b" as "a,b" is not a change.
 export function hasFormChanges(values: ItemFormValues, initial: ItemFormValues): boolean {

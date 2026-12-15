@@ -1,6 +1,6 @@
 import { EmptyState } from "@/components/dashboard/EmptyState";
 import { ItemRow } from "@/components/dashboard/ItemRow";
-import type { ItemSummary } from "@/lib/db/items";
+import type { ItemSummary } from "@/types/items";
 
 interface ItemListProps {
   items: ItemSummary[];

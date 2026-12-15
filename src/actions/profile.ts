@@ -1,13 +1,15 @@
 "use server";
 
-import { auth, signOut } from "@/auth";
+import { signOut } from "@/auth";
 import {
   changeUserPassword,
   deleteUserAccount,
   type ChangePasswordResult,
   type DeleteAccountResult,
 } from "@/lib/account";
+import { SIGNED_OUT_MESSAGE } from "@/lib/auth-errors";
 import { checkRateLimit, rateLimitMessage } from "@/lib/rate-limit";
+import { getSignedInUserId } from "@/lib/session";
 import { changePasswordSchema, deleteAccountSchema } from "@/lib/validations/auth";
 
 export interface ChangePasswordState {
@@ -24,7 +26,6 @@ export interface DeleteAccountState {
 
 const SIGN_IN_PAGE = "/sign-in";
 const SIGN_IN_AFTER_DELETE = "/sign-in?deleted=1";
-const SIGNED_OUT = "Your session has ended. Sign in again.";
 const DEMO_LOCKED = "The demo account is shared, so it can't be changed or deleted.";
 
 const CHANGE_PASSWORD_ERRORS: Record<Exclude<ChangePasswordResult, "changed" | "not-found">, string> = {
@@ -39,14 +40,9 @@ const DELETE_ACCOUNT_ERRORS: Record<Exclude<DeleteAccountResult, "deleted" | "no
   demo: DEMO_LOCKED,
 };
 
-async function currentUserId(): Promise<string | null> {
-  const session = await auth();
-  return session?.user?.id ?? null;
-}
-
 export async function changePassword(formData: FormData): Promise<ChangePasswordState> {
-  const userId = await currentUserId();
-  if (!userId) return { success: false, data: null, error: SIGNED_OUT };
+  const userId = await getSignedInUserId();
+  if (!userId) return { success: false, data: null, error: SIGNED_OUT_MESSAGE };
 
   const parsed = changePasswordSchema.safeParse({
     currentPassword: formData.get("currentPassword"),
@@ -75,8 +71,8 @@ export async function changePassword(formData: FormData): Promise<ChangePassword
 }
 
 export async function deleteAccount(formData: FormData): Promise<DeleteAccountState> {
-  const userId = await currentUserId();
-  if (!userId) return { success: false, data: null, error: SIGNED_OUT };
+  const userId = await getSignedInUserId();
+  if (!userId) return { success: false, data: null, error: SIGNED_OUT_MESSAGE };
 
   // FormData.get returns null for a missing field; the schema treats absent as undefined
   const parsed = deleteAccountSchema.safeParse({

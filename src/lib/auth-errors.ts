@@ -2,6 +2,8 @@
 export const INVALID_CREDENTIALS = "Invalid email or password";
 export const SIGN_IN_FAILED = "Sign-in failed. Try again.";
 export const EMAIL_NOT_VERIFIED = "Verify your email before signing in. Check your inbox for the link.";
+// For a request made after the session ended: server actions, uploads and the item drawer
+export const SIGNED_OUT_MESSAGE = "Your session has ended. Sign in again.";
 
 const URL_ERROR_MESSAGES: Record<string, string> = {
   CredentialsSignin: INVALID_CREDENTIALS,

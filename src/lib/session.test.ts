@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/auth", () => ({ auth: mocks.auth }));
 vi.mock("next/cache", () => ({ io: mocks.io }));
 
-import { getSession } from "@/lib/session";
+import { getSession, getSignedInUserId } from "@/lib/session";
 
 describe("getSession", () => {
   beforeEach(() => {
@@ -49,5 +49,26 @@ describe("getSession", () => {
 
     await expect(getSession()).rejects.toThrow("prerender aborted");
     expect(mocks.auth).not.toHaveBeenCalled();
+  });
+});
+
+describe("getSignedInUserId", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("returns the session user's id without waiting for io()", async () => {
+    mocks.auth.mockResolvedValue({ user: { id: "user_1" }, expires: "2027-01-01T00:00:00.000Z" });
+
+    await expect(getSignedInUserId()).resolves.toBe("user_1");
+    expect(mocks.io).not.toHaveBeenCalled();
+  });
+
+  it("returns null when signed out or the session has no user id", async () => {
+    mocks.auth.mockResolvedValueOnce(null);
+    await expect(getSignedInUserId()).resolves.toBeNull();
+
+    mocks.auth.mockResolvedValueOnce({ user: {}, expires: "2027-01-01T00:00:00.000Z" });
+    await expect(getSignedInUserId()).resolves.toBeNull();
   });
 });
