@@ -48,6 +48,11 @@ export interface CollectionItem extends ItemCardSummary {
   createdAt: Date;
 }
 
+// A command palette result: the summary plus a short one-line preview of its content, URL or file name
+export interface SearchItem extends ItemSummary {
+  preview: string | null;
+}
+
 // An uploaded file as an item stores it: the R2 key (never a URL), original name, size and type
 export interface ItemFile {
   key: string;

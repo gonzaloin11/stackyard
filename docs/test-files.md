@@ -35,6 +35,7 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/lib/auth-redirect.test.ts` | `src/lib/auth-redirect.ts` |
 | `src/lib/code-editor.test.ts` | `src/lib/code-editor.ts` |
 | `src/lib/collection-options.test.ts` | `src/lib/collection-options.ts` |
+| `src/lib/search-items.test.ts` | `src/lib/search-items.ts` |
 | `src/lib/collection-sections.test.ts` | `src/lib/collection-sections.ts` |
 | `src/lib/credentials.test.ts` | `src/lib/credentials.ts` |
 | `src/lib/email.test.ts` | `src/lib/email.ts` |
@@ -45,6 +46,7 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/lib/flags.test.ts` | `src/lib/flags.ts` |
 | `src/lib/initials.test.ts` | `src/lib/initials.ts` |
 | `src/lib/item-fields.test.ts` | `src/lib/item-fields.ts` |
+| `src/lib/search-rank.test.ts` | `src/lib/search-rank.ts` |
 | `src/lib/password.test.ts` | `src/lib/password.ts` |
 | `src/lib/password-reset.test.ts` | `src/lib/password-reset.ts` |
 | `src/lib/r2.test.ts` | `src/lib/r2.ts` |
@@ -80,6 +82,7 @@ These twelve files are named by topic, not after the file they cover.
 | `src/lib/db/item-detail.test.ts` | `getItemDetail` in `src/lib/db/items.ts` |
 | `src/lib/db/item-file.test.ts` | `getItemFile` and `isFileKeyInUse` in `src/lib/db/items.ts` |
 | `src/lib/db/items-by-type.test.ts` | `getItemsByType` in `src/lib/db/items.ts` |
+| `src/lib/db/search-items.test.ts` | `getSearchItems` in `src/lib/db/items.ts` |
 | `src/lib/db/pinned-items.test.ts` | `getPinnedItems` in `src/lib/db/items.ts` |
 | `src/lib/db/profile-queries.test.ts` | profile queries in `src/lib/db/items.ts` and `src/lib/db/users.ts` |
 | `src/lib/db/update-item.test.ts` | `updateItem` in `src/lib/db/items.ts` |

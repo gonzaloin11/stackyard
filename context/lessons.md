@@ -196,6 +196,27 @@ _2026-12-15_
 - **Fix:** `min-w-0` on the search wrapper in `src/components/layout/TopBar.tsx`, and both buttons icon-only below `sm` (`<span className="hidden sm:inline">` for the label, `aria-label` on the trigger so the accessible name stays). At 390 px the bar then measured 390 px wide.
 - **Rule:** a flex child that holds an input or long text needs `min-w-0` to shrink. After adding anything to the top bar, measure `document.documentElement.scrollWidth` at 390 px.
 
+## UI (cmdk command palette)
+
+### cmdk keeps a weak item match above an exact collection match
+
+_2026-12-15_
+
+- **Symptom:** in the command palette, typing `devops` and pressing Enter opened the prompt "Documentation generator" instead of the DevOps collection. The DOM order was `Items: Documentation generator`, `Items: Deploy with migrations`, ..., `Collections: DevOps`, although the scores were 0.026 against 0.9998.
+- **Cause:** cmdk 1.1.1 sorts items inside a group, but its group sort looks groups up by their `useId` (`[cmdk-group][data-value="<id>"]`) while the DOM carries the group's value (its heading), so groups never move. Enter picks the first item in the DOM, which is in the first rendered group.
+- **Fix:** `shouldFilter={false}` on the palette's `Command`. `rankResults` and `searchScore` (`src/lib/search-rank.ts`) filter and sort, and `SearchResults` renders the group with the best match first. `devops` then selected the collection.
+- **Update (2026-12-15):** cmdk's fuzzy score was also too loose for ranking on its own: `test` matched letters scattered through long titles and previews, and a mid-word hit (`debounce` in `useDebounce`, 0.168) scored the same as a typo (`dockr` in `Docker`, 0.168), so no threshold separates them. `searchScore` now matches each word by tier (title start, title word start incl. camelCase, inside the title, tag, type, preview word start) and uses cmdk's score only as a title-only typo fallback (words of 4+ letters, score at least 0.08).
+- **Rule:** with cmdk and more than one group, don't rely on its built-in sorting across groups. Rank the results yourself and check which item is selected after typing a query that should favour the second group.
+
+### Ctrl+K can't close a cmdk palette it opened
+
+_2026-12-15_
+
+- **Symptom:** pressing Ctrl+K a second time left the palette open; a Playwright wait for the dialog to detach timed out with the focus still in `[cmdk-input]`.
+- **Cause:** cmdk's `vimBindings` (on by default) treat Ctrl+J/K/N/P as list navigation and call `preventDefault()`. The global shortcut handler skips events that are already `defaultPrevented` (so Monaco can keep its own Ctrl+K chords), so it never saw the second press.
+- **Fix:** `vimBindings={false}` on the palette's `Command` in `src/components/search/CommandPalette.tsx`; the arrow keys still move through the results.
+- **Rule:** when a global shortcut must also work inside a cmdk list, turn off `vimBindings` or pick a key cmdk doesn't bind.
+
 ## Auth (Auth.js)
 
 ### GitHub sign-in fails with `OAuthAccountNotLinked`

@@ -2,7 +2,7 @@ import { cache } from "react";
 import { isSystemTypeSlug, SYSTEM_TYPE_SLUGS, type SystemTypeSlug } from "@/lib/constants/item-types";
 import type { Prisma } from "@/generated/prisma/client";
 import { assertOwnCollections } from "@/lib/db/collections";
-import { itemCopyText, itemEditFields, type ItemEditFields } from "@/lib/item-fields";
+import { itemCopyText, itemEditFields, itemSearchPreview, type ItemEditFields } from "@/lib/item-fields";
 import { prisma } from "@/lib/prisma";
 import type { CreateItemInput, UpdateItemInput } from "@/lib/validations/items";
 import type {
@@ -13,10 +13,13 @@ import type {
   ItemFile,
   ItemStats,
   ItemSummary,
+  SearchItem,
 } from "@/types/items";
 
 const RECENT_ITEMS_LIMIT = 10;
 const PINNED_ITEMS_LIMIT = 10;
+// The command palette searches in the browser, so it loads at most this many items
+export const SEARCH_ITEMS_LIMIT = 500;
 
 const itemSummarySelect = {
   id: true,
@@ -122,6 +125,22 @@ export async function getCollectionItems(userId: string, collectionId: string): 
     fileName,
     fileSize,
     createdAt,
+  }));
+}
+
+// The command palette's items: the user's newest edits first, each with a one-line preview.
+// The full content is read to build the preview but never leaves the server.
+export async function getSearchItems(userId: string): Promise<SearchItem[]> {
+  const items = await prisma.item.findMany({
+    where: { userId },
+    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+    take: SEARCH_ITEMS_LIMIT,
+    select: { ...itemSummarySelect, content: true, url: true, fileName: true },
+  });
+
+  return items.map(({ content, url, fileName, ...item }) => ({
+    ...toItemSummary(item),
+    preview: itemSearchPreview({ content, url, fileName }),
   }));
 }
 

@@ -5,7 +5,9 @@ import {
   itemEditFields,
   itemFormValues,
   itemPayload,
+  itemSearchPreview,
   parseTagInput,
+  SEARCH_PREVIEW_LENGTH,
   sameIdSet,
   visibleFormValues,
 } from "@/lib/item-fields";
@@ -166,6 +168,42 @@ describe("itemCopyText", () => {
   it("gives nothing to copy when the item has neither", () => {
     expect(itemCopyText({ content: "", url: null })).toBeNull();
     expect(itemCopyText({ content: null, url: null })).toBeNull();
+  });
+});
+
+describe("itemSearchPreview", () => {
+  it("collapses the content's whitespace into one line", () => {
+    expect(itemSearchPreview({ content: "  git reset\n\n  --soft\tHEAD~1  ", url: null, fileName: null })).toBe(
+      "git reset --soft HEAD~1"
+    );
+  });
+
+  it("falls back to the URL, then the file name, when the content is empty", () => {
+    expect(itemSearchPreview({ content: "   ", url: "https://lucide.dev", fileName: null })).toBe("https://lucide.dev");
+    expect(itemSearchPreview({ content: null, url: null, fileName: "notes config.yaml" })).toBe("notes config.yaml");
+  });
+
+  it("gives no preview when the item has no content, URL or file name", () => {
+    expect(itemSearchPreview({ content: "", url: null, fileName: null })).toBeNull();
+  });
+
+  it("keeps a preview of exactly the limit whole", () => {
+    const content = "a".repeat(SEARCH_PREVIEW_LENGTH);
+
+    expect(itemSearchPreview({ content, url: null, fileName: null })).toBe(content);
+  });
+
+  it("cuts longer content to the limit and adds an ellipsis", () => {
+    const preview = itemSearchPreview({ content: "word ".repeat(30_000), url: null, fileName: null });
+
+    expect(preview?.endsWith("…")).toBe(true);
+    expect(Array.from(preview ?? "")).toHaveLength(SEARCH_PREVIEW_LENGTH);
+  });
+
+  it("never splits a character made of two code units at the cut", () => {
+    const preview = itemSearchPreview({ content: "😀".repeat(SEARCH_PREVIEW_LENGTH + 5), url: null, fileName: null });
+
+    expect(preview).toBe(`${"😀".repeat(SEARCH_PREVIEW_LENGTH)}…`);
   });
 });
 

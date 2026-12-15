@@ -119,3 +119,24 @@ export function sameIdSet(ids: string[], otherIds: string[]): boolean {
 export function itemCopyText(item: { content: string | null; url: string | null }): string | null {
   return item.content || item.url || null;
 }
+
+export const SEARCH_PREVIEW_LENGTH = 100;
+
+// The command palette's one-line preview: the content, else the URL, else the file name, with
+// whitespace collapsed and cut to SEARCH_PREVIEW_LENGTH characters plus an ellipsis
+export function itemSearchPreview(item: {
+  content: string | null;
+  url: string | null;
+  fileName: string | null;
+}): string | null {
+  const source = item.content?.trim() || item.url || item.fileName;
+  if (!source) return null;
+
+  // Collapsing whitespace only shortens the text, so a head a few times the length is enough,
+  // even for content of 100,000 characters
+  const collapsed = source.slice(0, SEARCH_PREVIEW_LENGTH * 4).replace(/\s+/g, " ").trim();
+  // By code point, so an emoji at the cut isn't split in half
+  const characters = Array.from(collapsed);
+  if (characters.length <= SEARCH_PREVIEW_LENGTH) return collapsed;
+  return `${characters.slice(0, SEARCH_PREVIEW_LENGTH).join("").trimEnd()}…`;
+}

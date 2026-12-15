@@ -1,14 +1,34 @@
-# Current Feature
+# Current Feature: Global Search / Command Palette
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- Cmd+K (Mac) / Ctrl+K (Windows) opens a global command palette from any page in the `(app)` group
+- Fuzzy search across all of the signed-in user's items and collections, client-side, with no server round trip per keystroke
+- Results grouped in two sections: Items and Collections
+- Keyboard navigation: arrow keys move, Enter selects, Esc closes
+- Item results show their type icon; collection results show their item count
+- Selecting an item opens it in the item drawer; selecting a collection navigates to `/collections/[id]`
+- Clicking the TopBar search input opens the palette
+- The search input placeholder shows the ⌘K hint (Ctrl+K off Mac)
 
 ## Notes
+
+- Spec: `context/features/global-search-spec.md`.
+- UI: shadcn `Command` component (built on `cmdk`). Neither `cmdk` nor `src/components/ui/command.tsx` exists yet; check the base-nova registry version and its `CommandDialog` (Base UI `Dialog`) before adding.
+- Data: items (id, title, type, content preview) and collections (id, name, itemCount), pre-fetched on app load. Follow the existing streamed-promise pattern: `AppShell` starts `loadCollectionOptions` without awaiting and a provider shares it, read with `use()` inside `<Suspense>` (see `context/coding-standards.md` "Data Fetching": no server actions for reads).
+- Reuse: `getCollectionOptions` (`src/lib/db/collections.ts`) already returns id, name and item count, and `loadCollectionOptions` already streams it. There is no all-items query yet; `getItemsByType` and `getCollectionItems` are per type or per collection. A new `userId`-scoped query (no full content, only a short preview) is likely needed.
+- Drawer: `useItemDrawer().openItem(item: ItemSummary)` (`src/components/items/ItemDrawerProvider.tsx`) opens an item; search results must carry an `ItemSummary`-shaped value.
+- `router.refresh()` after create, edit or delete should refresh the search data, as it does for the collection options.
+- Security: every query scoped by `userId`; content previews rendered as plain text.
+- Decided at start: load the 500 most recently edited items; items match on title, a ~100-character preview (content, else URL, else file name), tag names and type name (no Fuse.js); the TopBar search becomes a button styled as the input that opens the palette.
+- Built: `cmdk@1.1.1` with shadcn `command` and `input-group`; `getSearchItems` and `itemSearchPreview`; `loadSearchItems` streamed from `AppShell`; `SearchProvider`, `CommandPalette`, `SearchResult`, `SearchTrigger` in `src/components/search/`; `useIsMac`. `ItemDrawerProvider` now wraps the top bar, and `openItem` asks before dropping unsaved edits (returns `false` when kept), with `confirmDiscardEdits` for leaving the page.
+- Changed during the build: cmdk's own filter is off (`shouldFilter={false}`) and `src/lib/search-rank.ts` ranks results, because cmdk 1.1.1 never reorders groups; each query word is scored separately, so word order doesn't matter; after user feedback (`test` listed many unrelated items) matching is tiered instead of cmdk's loose fuzzy score: title start 1.0, title word start (camelCase too) 0.9, inside the title 0.8, tag start 0.7, inside a tag or type start 0.6, preview word start 0.5, title-only typo (4+ letters, cmdk score at least 0.08) 0.3; every word must match; `vimBindings={false}` so Ctrl+K also closes the palette (both in `context/lessons.md`).
+- From the review: the shortcut handler ignores keydown events without a `key` (Chrome autofill sends them). Verified after the review: a link created through New item appeared in the palette after the save's `router.refresh()`, and was gone after deleting it through the drawer.
+- Open points before start (now decided above): size of the content preview, a cap on items loaded (free users hold at most 50), whether `⌘K` vs `Ctrl+K` in the placeholder is picked on the client (platform detection must avoid a hydration mismatch), and whether the palette also offers "create" actions (not in the spec, so no by default).
 
 <!-- Additional context, constraints, or details from the spec -->
 

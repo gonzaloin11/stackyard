@@ -4,9 +4,11 @@ import { CollectionOptionsProvider } from "@/components/collections/CollectionOp
 import { ItemDrawerProvider } from "@/components/items/ItemDrawerProvider";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { TopBar } from "@/components/layout/TopBar";
+import { SearchProvider } from "@/components/search/SearchProvider";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { loadCollectionOptions } from "@/lib/collection-options";
+import { loadSearchItems } from "@/lib/search-items";
 
 // Written by SidebarProvider on every toggle (src/components/ui/sidebar.tsx)
 const SIDEBAR_COOKIE = "sidebar_state";
@@ -25,15 +27,18 @@ export async function AppShell({ children }: AppShellProps) {
   return (
     <TooltipProvider>
       <SidebarProvider defaultOpen={defaultOpen} className="h-dvh min-h-0 flex-col">
-        {/* Not awaited: only the forms' picker waits for it, inside its own <Suspense> */}
+        {/* Not awaited: only the forms' picker and the palette wait for them, inside their own <Suspense> */}
         <CollectionOptionsProvider options={loadCollectionOptions()}>
-          <TopBar />
-          <div className="flex min-h-0 flex-1">
-            <AppSidebar />
-            <main className="min-w-0 flex-1 overflow-y-auto p-6">
-              <ItemDrawerProvider>{children}</ItemDrawerProvider>
-            </main>
-          </div>
+          {/* Around the top bar too: the command palette opens items in the drawer */}
+          <ItemDrawerProvider>
+            <SearchProvider items={loadSearchItems()}>
+              <TopBar />
+              <div className="flex min-h-0 flex-1">
+                <AppSidebar />
+                <main className="min-w-0 flex-1 overflow-y-auto p-6">{children}</main>
+              </div>
+            </SearchProvider>
+          </ItemDrawerProvider>
         </CollectionOptionsProvider>
       </SidebarProvider>
     </TooltipProvider>
