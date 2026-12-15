@@ -1,13 +1,13 @@
 import { cache } from "react";
 import type { Prisma } from "@/generated/prisma/client";
+import { COLLECTIONS_PER_PAGE, DASHBOARD_COLLECTIONS_LIMIT } from "@/lib/constants/pagination";
 import { isSystemTypeSlug, SYSTEM_TYPE_SLUGS, type SystemTypeSlug } from "@/lib/constants/item-types";
+import { paginate, type Page } from "@/lib/pagination";
 import { prisma } from "@/lib/prisma";
 import type { CreateCollectionInput, UpdateCollectionInput } from "@/lib/validations/collections";
 import type { CollectionHeader, CollectionOption } from "@/types/collections";
 
 export type { CollectionHeader };
-
-const RECENT_COLLECTIONS_LIMIT = 6;
 
 export interface CollectionSummary {
   id: string;
@@ -52,7 +52,7 @@ const NEWEST_EDIT_FIRST = [{ updatedAt: "desc" }, { id: "asc" }] satisfies Prism
 // so callers that need fewer slice the default list instead of passing a smaller limit.
 export const getRecentCollections = cache(async function getRecentCollections(
   userId: string,
-  limit = RECENT_COLLECTIONS_LIMIT,
+  limit = DASHBOARD_COLLECTIONS_LIMIT,
 ): Promise<CollectionSummary[]> {
   const collections = await prisma.collection.findMany({
     where: { userId },
@@ -64,15 +64,21 @@ export const getRecentCollections = cache(async function getRecentCollections(
   return collections.map(toCollectionSummary);
 });
 
-// Every collection of the user for /collections, newest edit first. Free users hold at most 3.
-export async function getCollections(userId: string): Promise<CollectionSummary[]> {
-  const collections = await prisma.collection.findMany({
-    where: { userId },
-    orderBy: NEWEST_EDIT_FIRST,
-    select: collectionSummarySelect,
-  });
+// One page of the user's collections for /collections, newest edit first, with the total
+export async function getCollections(userId: string, page = 1): Promise<Page<CollectionSummary>> {
+  const where = { userId } satisfies Prisma.CollectionWhereInput;
 
-  return collections.map(toCollectionSummary);
+  return paginate(page, COLLECTIONS_PER_PAGE, () => prisma.collection.count({ where }), async (skip, take) => {
+    const collections = await prisma.collection.findMany({
+      where,
+      orderBy: NEWEST_EDIT_FIRST,
+      skip,
+      take,
+      select: collectionSummarySelect,
+    });
+
+    return collections.map(toCollectionSummary);
+  });
 }
 
 // One of the user's collections for its page header; null when it doesn't exist or isn't theirs

@@ -47,6 +47,7 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/lib/initials.test.ts` | `src/lib/initials.ts` |
 | `src/lib/item-fields.test.ts` | `src/lib/item-fields.ts` |
 | `src/lib/search-rank.test.ts` | `src/lib/search-rank.ts` |
+| `src/lib/pagination.test.ts` | `src/lib/pagination.ts` |
 | `src/lib/password.test.ts` | `src/lib/password.ts` |
 | `src/lib/password-reset.test.ts` | `src/lib/password-reset.ts` |
 | `src/lib/r2.test.ts` | `src/lib/r2.ts` |

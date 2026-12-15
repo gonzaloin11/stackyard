@@ -8,7 +8,7 @@ import { CardGridSkeleton } from "@/components/dashboard/CardGridSkeleton";
 
 export const metadata: Metadata = { title: "Collections · DevStash" };
 
-export default function CollectionsPage() {
+export default function CollectionsPage({ searchParams }: PageProps<"/collections">) {
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
       <h1 className="flex items-center gap-2 text-2xl font-semibold">
@@ -23,7 +23,7 @@ export default function CollectionsPage() {
       <Suspense
         fallback={<CardGridSkeleton count={6} className={COLLECTION_GRID_CLASS} cardClassName="h-32 rounded-xl" />}
       >
-        <CollectionsList />
+        <CollectionsList searchParams={searchParams} />
       </Suspense>
     </div>
   );

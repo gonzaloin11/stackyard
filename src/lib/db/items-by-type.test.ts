@@ -2,31 +2,52 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   itemFindMany: vi.fn(),
+  itemCount: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
-  prisma: { item: { findMany: mocks.itemFindMany } },
+  prisma: { item: { findMany: mocks.itemFindMany, count: mocks.itemCount } },
 }));
 
+import { ITEMS_PER_PAGE } from "@/lib/constants/pagination";
 import { getItemsByType } from "@/lib/db/items";
 
 const UPDATED_AT = new Date("2026-12-10T10:00:00Z");
 
 describe("getItemsByType", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.itemCount.mockResolvedValue(1);
+  });
 
-  it("queries only the user's items of that system type, newest edit first", async () => {
+  it("queries one page of the user's items of that system type, newest edit first", async () => {
     mocks.itemFindMany.mockResolvedValue([]);
 
     await getItemsByType("user_1", "snippet");
 
+    const where = { userId: "user_1", itemType: { name: "snippet", isSystem: true } };
+    expect(mocks.itemCount).toHaveBeenCalledWith({ where });
     expect(mocks.itemFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { userId: "user_1", itemType: { name: "snippet", isSystem: true } },
+        where,
         orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+        skip: 0,
+        take: ITEMS_PER_PAGE,
         select: expect.objectContaining({ content: true, url: true }),
       })
     );
+  });
+
+  it("skips the earlier pages' items and reports the page and total", async () => {
+    mocks.itemCount.mockResolvedValue(ITEMS_PER_PAGE * 2 + 1);
+    mocks.itemFindMany.mockResolvedValue([]);
+
+    const result = await getItemsByType("user_1", "snippet", 2);
+
+    expect(mocks.itemFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({ skip: ITEMS_PER_PAGE, take: ITEMS_PER_PAGE })
+    );
+    expect(result).toMatchObject({ page: 2, totalPages: 3, total: ITEMS_PER_PAGE * 2 + 1 });
   });
 
   it("returns item summaries with the type and tag names", async () => {
@@ -44,7 +65,7 @@ describe("getItemsByType", () => {
       },
     ]);
 
-    const items = await getItemsByType("user_1", "snippet");
+    const { items } = await getItemsByType("user_1", "snippet");
 
     expect(items).toEqual([
       {
@@ -73,7 +94,7 @@ describe("getItemsByType", () => {
       { ...row, id: "note_1", itemType: { name: "note", isSystem: true }, content: "", url: null },
     ]);
 
-    const items = await getItemsByType("user_1", "link");
+    const { items } = await getItemsByType("user_1", "link");
 
     expect(items.map((item) => item.copyText)).toEqual(["https://nextjs.org", null]);
   });

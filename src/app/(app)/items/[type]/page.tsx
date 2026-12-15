@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: PageProps<"/items/[type]">): 
   return { title: `${type ? ITEM_TYPE_META[type].label : "Items"} · DevStash` };
 }
 
-export default function ItemsPage({ params }: PageProps<"/items/[type]">) {
+export default function ItemsPage({ params, searchParams }: PageProps<"/items/[type]">) {
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
       <Suspense
@@ -25,7 +25,7 @@ export default function ItemsPage({ params }: PageProps<"/items/[type]">) {
           </>
         }
       >
-        <ItemsByTypeContent params={params} />
+        <ItemsByTypeContent params={params} searchParams={searchParams} />
       </Suspense>
     </div>
   );
