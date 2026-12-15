@@ -20,15 +20,15 @@ This is the common workflow that we will use for every single feature/fix:
 6. **Lessons** - If the work hit an error or bug that you fixed (build, deploy, database, dependency, tooling), add a lesson to @context/lessons.md in its format. Only real failures count: a session with none adds nothing
 7. **Commit** - Only after tests and build pass and everything works
 8. **Merge** - Merge to main
-9. **Delete Branch** - Delete branch after merge
+9. **Delete Branch** - Delete the branch only after it is merged and main is pushed
 10. **Review** - Review AI-generated code periodically and on demand.
-11. **History** - Mark as completed in @context/current-feature.md and add the History entry, ending with its `**For non-technical stakeholders:**` sub-bullet (format in step 4 of `.claude/skills/feature/actions/complete.md`)
+11. **History** - Mark as completed in @context/current-feature.md and add the History entry, ending with its `**For non-technical stakeholders:**` sub-bullet (format in step 3 of `.claude/skills/feature/actions/complete.md`)
 
 Do NOT commit without permission and until `npm test` and the build pass. If either fails, fix the issues first.
 
 ## Branching
 
-We will create a new branch for every feature/fix. Name branch **feature/[feature]** or **fix[fix]**, etc. Ask to delete the branch once merged.
+We will create a new branch for every feature/fix. Name branch **feature/[feature]** or **fix[fix]**, etc. Delete it, locally and on origin if it was pushed, only after it is merged to main and main is pushed; `/feature complete` does this without asking.
 
 ## Commits
 
