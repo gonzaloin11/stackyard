@@ -22,10 +22,35 @@ export interface CollectionLink {
   name: string;
 }
 
+export interface CollectionHeader {
+  id: string;
+  name: string;
+  description: string | null;
+}
+
 export interface CollectionStats {
   collections: number;
   favoriteCollections: number;
 }
+
+const collectionSummarySelect = {
+  id: true,
+  name: true,
+  description: true,
+  isFavorite: true,
+  // Counts every join row, custom types included
+  _count: { select: { items: true } },
+  // Only system types rank: custom types have no icon or color yet
+  items: {
+    where: { item: { itemType: { isSystem: true } } },
+    select: { item: { select: { itemType: { select: { name: true } } } } },
+  },
+} satisfies Prisma.CollectionSelect;
+
+type CollectionSummaryRow = Prisma.CollectionGetPayload<{ select: typeof collectionSummarySelect }>;
+
+// id breaks ties so seeded rows with equal timestamps keep a stable order
+const NEWEST_EDIT_FIRST = [{ updatedAt: "desc" }, { id: "asc" }] satisfies Prisma.CollectionOrderByWithRelationInput[];
 
 // Cached per request: the dashboard and the sidebar both ask for it on /dashboard,
 // so callers that need fewer slice the default list instead of passing a smaller limit.
@@ -35,30 +60,32 @@ export const getRecentCollections = cache(async function getRecentCollections(
 ): Promise<CollectionSummary[]> {
   const collections = await prisma.collection.findMany({
     where: { userId },
-    // id breaks ties so seeded rows with equal timestamps keep a stable order
-    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+    orderBy: NEWEST_EDIT_FIRST,
     take: limit,
-    select: {
-      id: true,
-      name: true,
-      description: true,
-      isFavorite: true,
-      // Counts every join row, custom types included
-      _count: { select: { items: true } },
-      // Only system types rank: custom types have no icon or color yet
-      items: {
-        where: { item: { itemType: { isSystem: true } } },
-        select: { item: { select: { itemType: { select: { name: true } } } } },
-      },
-    },
+    select: collectionSummarySelect,
   });
 
-  return collections.map(({ _count, items, ...collection }) => ({
-    ...collection,
-    itemCount: _count.items,
-    types: rankTypes(items.map(({ item }) => item.itemType.name)),
-  }));
+  return collections.map(toCollectionSummary);
 });
+
+// Every collection of the user for /collections, newest edit first. Free users hold at most 3.
+export async function getCollections(userId: string): Promise<CollectionSummary[]> {
+  const collections = await prisma.collection.findMany({
+    where: { userId },
+    orderBy: NEWEST_EDIT_FIRST,
+    select: collectionSummarySelect,
+  });
+
+  return collections.map(toCollectionSummary);
+}
+
+// One of the user's collections for its page header; null when it doesn't exist or isn't theirs
+export async function getCollection(userId: string, id: string): Promise<CollectionHeader | null> {
+  return prisma.collection.findFirst({
+    where: { id, userId },
+    select: { id: true, name: true, description: true },
+  });
+}
 
 export async function getFavoriteCollections(userId: string): Promise<CollectionLink[]> {
   return prisma.collection.findMany({
@@ -117,6 +144,14 @@ export async function assertOwnCollections(
   if (ids.length === 0) return;
   const owned = await tx.collection.count({ where: { id: { in: ids }, userId } });
   if (owned !== ids.length) throw new CollectionNotFoundError();
+}
+
+function toCollectionSummary({ _count, items, ...collection }: CollectionSummaryRow): CollectionSummary {
+  return {
+    ...collection,
+    itemCount: _count.items,
+    types: rankTypes(items.map(({ item }) => item.itemType.name)),
+  };
 }
 
 // Distinct system types ordered by item count; ties keep the sidebar's type order.

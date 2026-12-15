@@ -35,6 +35,7 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/lib/auth-redirect.test.ts` | `src/lib/auth-redirect.ts` |
 | `src/lib/code-editor.test.ts` | `src/lib/code-editor.ts` |
 | `src/lib/collection-options.test.ts` | `src/lib/collection-options.ts` |
+| `src/lib/collection-sections.test.ts` | `src/lib/collection-sections.ts` |
 | `src/lib/credentials.test.ts` | `src/lib/credentials.ts` |
 | `src/lib/email.test.ts` | `src/lib/email.ts` |
 | `src/lib/email-verification.test.ts` | `src/lib/email-verification.ts` |
@@ -69,6 +70,8 @@ These twelve files are named by topic, not after the file they cover.
 | --- | --- |
 | `src/lib/db/collection-options.test.ts` | `getCollectionOptions` and `assertOwnCollections` in `src/lib/db/collections.ts` |
 | `src/lib/db/create-collection.test.ts` | `createCollection` in `src/lib/db/collections.ts` |
+| `src/lib/db/collection-pages.test.ts` | `getCollections`, `getRecentCollections` and `getCollection` in `src/lib/db/collections.ts` |
+| `src/lib/db/collection-items.test.ts` | `getCollectionItems` in `src/lib/db/items.ts` |
 | `src/lib/db/create-item.test.ts` | `createItem` in `src/lib/db/items.ts` |
 | `src/lib/db/current-user.test.ts` | `getCurrentUserId()` in `src/lib/db/users.ts` |
 | `src/lib/db/delete-item.test.ts` | `deleteItem` in `src/lib/db/items.ts` |

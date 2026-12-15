@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COLLECTION_LIMITS, createCollectionSchema } from "@/lib/validations/collections";
+import { COLLECTION_LIMITS, collectionIdSchema, createCollectionSchema } from "@/lib/validations/collections";
 
 function messageFor(input: Record<string, unknown>): string | undefined {
   const result = createCollectionSchema.safeParse(input);
@@ -48,5 +48,21 @@ describe("createCollectionSchema", () => {
   it("rejects values that aren't strings", () => {
     expect(messageFor({ name: 42 })).toBeDefined();
     expect(messageFor({ name: "React", description: 42 })).toBeDefined();
+  });
+});
+
+describe("collectionIdSchema", () => {
+  it("accepts a cuid", () => {
+    expect(collectionIdSchema.safeParse("cmj4x2k9z0001abcd1234efgh").success).toBe(true);
+  });
+
+  it.each([
+    ["an empty id", ""],
+    ["an id over 64 characters", "a".repeat(65)],
+    ["an id with a slash", "col/1"],
+    ["an id with a dot", "col.1"],
+    ["an id with spaces", "col 1"],
+  ])("rejects %s", (_label, id) => {
+    expect(collectionIdSchema.safeParse(id).success).toBe(false);
   });
 });
