@@ -11,3 +11,4 @@
 6. Commit the reset (and `context/lessons.md` if changed): `chore: reset current-feature.md after completing [feature]`
 7. Push main to origin ONCE (single push with all changes)
 8. If feature branch was previously pushed, delete it from origin
+9. A brief explanation for non-technical stakeholders to understand what was shipped 
