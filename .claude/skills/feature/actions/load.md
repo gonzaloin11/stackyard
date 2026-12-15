@@ -12,3 +12,10 @@
    - Set Status to "Not Started"
 
 3. Confirm spec loaded and show the feature summary
+
+4. After showing feature summary, add explanation for a non-technical stakeholder including:
+- What we are shipping
+- What users will see
+- What will change
+- How we will know it works
+- Impact 
