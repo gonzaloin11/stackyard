@@ -994,7 +994,7 @@ FEATURE_GATING_ENABLED="false"
 9. [x] Markdown editor + syntax highlighting + copy to clipboard
 10. [x] Collections CRUD + assigning items to several collections
 11. [ ] Tags, favorites, pins, recently used
-12. [ ] Search (v1: ILIKE) + `⌘K` command palette
+12. [x] Search (v1: client-side, in the `⌘K` command palette)
 13. [ ] JSON export
 
 ### Phase 3: Pro
