@@ -874,23 +874,30 @@ devstash/
 ├── src/
 │   ├── app/
 │   │   ├── (auth)/
-│   │   │   ├── login/
+│   │   │   ├── sign-in/
 │   │   │   ├── register/
 │   │   │   ├── verify-email/
+│   │   │   ├── forgot-password/
 │   │   │   └── reset-password/
 │   │   ├── (app)/                     # route group: no URL segment
 │   │   │   ├── layout.tsx             # shared app shell: sidebar + topbar
 │   │   │   ├── dashboard/             # dashboard home (/dashboard)
 │   │   │   ├── profile/               # account info, stats, password, delete (/profile)
-│   │   │   ├── items/[type]/          # planned: /items/snippets, /items/prompts…
-│   │   │   ├── collections/[id]/      # planned
+│   │   │   ├── items/[type]/          # /items/snippets, /items/prompts…
+│   │   │   ├── collections/           # all collections (/collections)
+│   │   │   │   └── [id]/              # one collection, items grouped by type
 │   │   │   └── settings/              # planned: billing, export
 │   │   ├── api/
-│   │   │   ├── auth/[...nextauth]/
+│   │   │   ├── auth/
+│   │   │   │   ├── [...nextauth]/
+│   │   │   │   ├── register/
+│   │   │   │   └── verify-email/
+│   │   │   ├── items/[id]/            # item detail for the drawer
+│   │   │   │   └── file/              # redirect to a presigned R2 download
 │   │   │   ├── upload/                # presigned URLs
-│   │   │   ├── ai/
-│   │   │   ├── export/
-│   │   │   └── webhooks/stripe/
+│   │   │   ├── ai/                    # planned
+│   │   │   ├── export/                # planned
+│   │   │   └── webhooks/stripe/       # planned
 │   │   ├── globals.css                # Tailwind v4 + @theme
 │   │   └── layout.tsx
 │   ├── actions/                       # server actions (items, collections, tags)
@@ -985,7 +992,7 @@ FEATURE_GATING_ENABLED="false"
 7. [x] App shell: sidebar, topbar, drawer, dark mode
 8. [x] Items CRUD (text + link types) with Zod validation and `userId` scoping
 9. [x] Markdown editor + syntax highlighting + copy to clipboard
-10. [ ] Collections CRUD + assigning items to several collections
+10. [ ] Collections CRUD + assigning items to several collections (partial: create, assign items and view pages done; edit and delete not yet)
 11. [ ] Tags, favorites, pins, recently used
 12. [ ] Search (v1: ILIKE) + `⌘K` command palette
 13. [ ] JSON export
