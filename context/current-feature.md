@@ -1,16 +1,34 @@
-# Current Feature
+# Current Feature: Add Items to Collections
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- The New item dialog and the item drawer's edit form have a "Collections" input that lists the signed-in user's collections and lets them pick none, one or several
+- Creating an item links it to every chosen collection (`ItemCollection` rows) in the same write as the item
+- Editing an item shows its current collections pre-selected; saving replaces the set (added ones linked, removed ones unlinked, others untouched so `addedAt` is kept)
+- `createItemSchema` and `updateItemSchema` accept `collectionIds` (array of ids, deduplicated, capped); the server checks every id belongs to the user before linking and rejects the whole save otherwise, with a field error on Collections
+- The drawer's view mode, which already lists collections, shows the new set after a save without a refetch; `router.refresh()` updates dashboard collection counts and type dots
+- A user with no collections sees an empty state in the input (e.g. "No collections yet") instead of an empty list
+- The discard prompts ("Discard this new item?", "Discard your unsaved changes?") count a changed collection selection as an edit
+- Unit tests for the schema changes, the ownership check, and the create and update queries (success, validation failure, foreign or unknown collection id, error paths); `npm test` and `npm run build` pass
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- Inline feature from `/feature load`. Out of scope: collection pages (`/collections/[id]`), showing collections on item cards, creating a collection from inside the item forms
+- Schema already supports it: `ItemCollection` join (`itemId`, `collectionId`, `addedAt`), cascade on both sides. No migration expected
+- `getItemDetail` already selects `collections` (`id`, `name`, by name asc) into `ItemDetail.collections`
+- Needs a query for all of the user's collections (id, name, item count) for the picker; `getRecentCollections` only returns 6
+- **Decided (2026-12-15, prototype https://claude.ai/artifact/Qdn5Ams54nS7evhndTLwRM, option 1 of a codebase scan): collections stream from the server as a promise.** New `getCollectionOptions(userId)` in `src/lib/db/collections.ts` (React `cache()`, scoped by `userId`, selects id, name and item count, ordered by name). `AppShell` starts it without awaiting and passes the promise to a new client `CollectionOptionsProvider` (context) that wraps `TopBar` and the `ItemDrawerProvider` content. The Collections checkbox list in `NewItemDialog` and `ItemEditForm` reads it with React `use()` inside its own small `<Suspense>` (skeleton rows), so neither the shell nor the forms wait on the query. `router.refresh()` after `createCollection` re-renders `AppShell`, which starts a fresh promise. Pattern from Next 16's `app/getting-started/fetching-data.md` ("Streaming data with the `use` API", sharing through context) and the existing rule to pass `params` down as a promise
+- Rejected: a Suspense-wrapped server wrapper passing a plain array (covers `NewItemDialog` only; the drawer would need a second pattern), a new `GET /api/collections` fetched on open (route, auth, tests, loading and error states, a request per open), and a read through a server action (every action in `src/actions/` is a mutation; Next runs them one at a time)
+- Check at start: `getCurrentUserId()` redirects without a session; inside a promise sent to the client that redirect would reach the form as an error. Build the promise so a signed-out request can't get that far (`RequireSession` and the sidebar already redirect first)
+- Doc fix done with this decision: `context/coding-standards.md` "Data Fetching" now says server actions are for mutations only and client components get data as props or as a streamed promise read with `use()`
+- Ownership: count `collection.findMany({ where: { id: { in }, userId } })` against the deduplicated ids, inside the same transaction as the write, per rule 1 in `project-overview.md` (every query scoped by `userId`)
+- **Decided (2026-12-15): a plain checkbox list, not a dropdown.** Visual reference `context/Screenshots/collections-checkbox-list.png` (option B of the prototype). A "Collections" label with "N selected" on the right, a bordered box with one native checkbox row per collection (name left, "N items" muted right), capped at 5 rows (about 188 px) and scrolling inside the box beyond that, and the hint "Optional. Pick any number." below. While collections can't be shown the box says "No collections yet. Create one with New collection in the top bar." Native checkboxes give Tab, Space and screen-reader support with no extra focus code, and nothing has to layer above the drawer. The field sits between Description and Tags, wrapped in `role="group"` labelled by the field label
+- Shared form fields live in `ItemFieldInputs.tsx`; payload built by `itemPayload` in `src/lib/item-fields.ts`; change detection in `hasFormChanges` / `visibleFormValues`
+- Free-tier collection limits are not affected (linking does not create collections)
 
  ## History
  <!-- Keep this updated. Earliest to latest -->

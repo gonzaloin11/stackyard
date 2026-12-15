@@ -6,6 +6,7 @@ import {
   itemFormValues,
   itemPayload,
   parseTagInput,
+  sameIdSet,
   visibleFormValues,
 } from "@/lib/item-fields";
 
@@ -165,5 +166,24 @@ describe("itemCopyText", () => {
   it("gives nothing to copy when the item has neither", () => {
     expect(itemCopyText({ content: "", url: null })).toBeNull();
     expect(itemCopyText({ content: null, url: null })).toBeNull();
+  });
+});
+
+describe("sameIdSet", () => {
+  it("is true for the same ids in another order", () => {
+    expect(sameIdSet(["col_1", "col_2"], ["col_2", "col_1"])).toBe(true);
+  });
+
+  it("is true for two empty lists", () => {
+    expect(sameIdSet([], [])).toBe(true);
+  });
+
+  it("is false when an id was added or removed", () => {
+    expect(sameIdSet(["col_1"], ["col_1", "col_2"])).toBe(false);
+    expect(sameIdSet(["col_1", "col_2"], ["col_1"])).toBe(false);
+  });
+
+  it("is false for the same size with a different id", () => {
+    expect(sameIdSet(["col_1", "col_2"], ["col_1", "col_3"])).toBe(false);
   });
 });

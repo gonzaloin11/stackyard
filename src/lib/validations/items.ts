@@ -17,7 +17,10 @@ export const ITEM_LIMITS = {
   url: 2048,
   tag: 50,
   tags: 20,
+  collections: 100,
 } as const;
+
+const PICK_FROM_LIST = "Pick collections from the list";
 
 // Trimmed; blank becomes null so an emptied field clears the column
 function optionalText(max: number, message: string) {
@@ -65,6 +68,13 @@ const itemFieldsSchema = z.object({
     )
     .max(ITEM_LIMITS.tags, `Use ${ITEM_LIMITS.tags} tags or fewer`)
     .transform((tags) => [...new Set(tags)]),
+  // The collections the item belongs to, as a whole set. Absent on an edit means "leave them as
+  // they are"; the server checks every id is one of the user's collections before linking.
+  collectionIds: z
+    .array(z.string().min(1, PICK_FROM_LIST).max(64, PICK_FROM_LIST).regex(/^[A-Za-z0-9_-]+$/, PICK_FROM_LIST))
+    .max(ITEM_LIMITS.collections, `Pick ${ITEM_LIMITS.collections} collections or fewer`)
+    .transform((ids) => [...new Set(ids)])
+    .optional(),
   // A file or image upload: the key the upload route returned and the file's original name.
   // Only file and image items use them; the server checks the stored object before saving.
   fileKey: z.string().min(1).max(300).optional(),

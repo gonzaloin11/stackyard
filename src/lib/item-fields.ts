@@ -107,6 +107,14 @@ export function hasFormChanges(values: ItemFormValues, initial: ItemFormValues):
   return tags.length !== initialTags.length || tags.some((tag, index) => tag !== initialTags[index]);
 }
 
+// True when two id lists hold the same ids, in any order: the edit form's collections
+// are a set, so unticking and ticking one again is not a change
+export function sameIdSet(ids: string[], otherIds: string[]): boolean {
+  const set = new Set(ids);
+  const otherSet = new Set(otherIds);
+  return set.size === otherSet.size && [...set].every((id) => otherSet.has(id));
+}
+
 // What Copy copies, on item cards and in the drawer alike: the content when not empty, else the URL
 export function itemCopyText(item: { content: string | null; url: string | null }): string | null {
   return item.content || item.url || null;

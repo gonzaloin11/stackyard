@@ -185,3 +185,35 @@ describe("uploadRequestSchema", () => {
     expect(uploadRequestSchema.safeParse({ type: "file", fileName: "a.txt", fileSize: "1" }).success).toBe(false);
   });
 });
+
+describe("collectionIds", () => {
+  it("is optional on an edit, so a payload without it leaves the collections alone", () => {
+    expect(updateItemSchema.parse(VALID)).not.toHaveProperty("collectionIds");
+  });
+
+  it("keeps an empty list, which clears the collections", () => {
+    expect(updateItemSchema.parse({ ...VALID, collectionIds: [] }).collectionIds).toEqual([]);
+  });
+
+  it("removes duplicate ids", () => {
+    expect(createItemSchema.parse({ ...VALID, type: "snippet", collectionIds: ["col_1", "col_2", "col_1"] }).collectionIds).toEqual([
+      "col_1",
+      "col_2",
+    ]);
+  });
+
+  it("rejects ids that can't be collection ids", () => {
+    for (const id of ["", "has space", "a".repeat(65), "col_1;drop"]) {
+      expect(messageFor({ ...VALID, collectionIds: [id] })).toBe("Pick collections from the list");
+    }
+  });
+
+  it("rejects more ids than the cap", () => {
+    const ids = Array.from({ length: ITEM_LIMITS.collections + 1 }, (_, index) => `col_${index}`);
+    expect(messageFor({ ...VALID, collectionIds: ids })).toBe(`Pick ${ITEM_LIMITS.collections} collections or fewer`);
+  });
+
+  it("rejects a value that isn't a list", () => {
+    expect(updateItemSchema.safeParse({ ...VALID, collectionIds: "col_1" }).success).toBe(false);
+  });
+});

@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   itemFindFirst: vi.fn(),
   itemUpdate: vi.fn(),
   transaction: vi.fn(),
+  collectionCount: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -13,6 +14,7 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 
+import { CollectionNotFoundError } from "@/lib/db/collections";
 import { updateItem } from "@/lib/db/items";
 import type { UpdateItemInput } from "@/lib/validations/items";
 
@@ -62,7 +64,9 @@ describe("updateItem", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     // The transaction runs its callback with the same mocked client; the second update returns the row
-    mocks.transaction.mockImplementation((run: (tx: unknown) => unknown) => run({ item: { update: mocks.itemUpdate } }));
+    mocks.transaction.mockImplementation((run: (tx: unknown) => unknown) =>
+      run({ item: { update: mocks.itemUpdate }, collection: { count: mocks.collectionCount } }),
+    );
     // Reset first: once-values a test didn't use would otherwise leak into the next one
     mocks.itemUpdate.mockReset().mockResolvedValueOnce({ id: "item_1" }).mockResolvedValueOnce(UPDATED_ROW);
   });
@@ -213,5 +217,51 @@ describe("updateItem", () => {
     mocks.itemUpdate.mockReset().mockRejectedValue(new Error("connection lost"));
 
     await expect(updateItem("user_1", "item_1", INPUT)).rejects.toThrow("connection lost");
+  });
+
+  describe("collections", () => {
+    it("leaves the item's collections alone when no ids are given", async () => {
+      existingType("command");
+
+      await updateItem("user_1", "item_1", INPUT);
+
+      expect(mocks.collectionCount).not.toHaveBeenCalled();
+      expect(updateData(0)).not.toHaveProperty("collections");
+      expect(updateData(1)).not.toHaveProperty("collections");
+    });
+
+    it("checks the ids, unlinks the others and adds the new ones, keeping existing links", async () => {
+      existingType("command");
+      mocks.collectionCount.mockResolvedValue(2);
+
+      await updateItem("user_1", "item_1", { ...INPUT, collectionIds: ["col_1", "col_2"] });
+
+      expect(mocks.collectionCount).toHaveBeenCalledWith({ where: { id: { in: ["col_1", "col_2"] }, userId: "user_1" } });
+      expect(updateData(0).collections).toEqual({ deleteMany: { collectionId: { notIn: ["col_1", "col_2"] } } });
+      // skipDuplicates keeps the rows already there, so their addedAt is untouched
+      expect(updateData(1).collections).toEqual({
+        createMany: { data: [{ collectionId: "col_1" }, { collectionId: "col_2" }], skipDuplicates: true },
+      });
+    });
+
+    it("unlinks every collection for an empty set, without a check or a create", async () => {
+      existingType("command");
+
+      await updateItem("user_1", "item_1", { ...INPUT, collectionIds: [] });
+
+      expect(mocks.collectionCount).not.toHaveBeenCalled();
+      expect(updateData(0).collections).toEqual({ deleteMany: { collectionId: { notIn: [] } } });
+      expect(updateData(1)).not.toHaveProperty("collections");
+    });
+
+    it("throws CollectionNotFoundError before writing when an id isn't the user's", async () => {
+      existingType("command");
+      mocks.collectionCount.mockResolvedValue(0);
+
+      await expect(updateItem("user_1", "item_1", { ...INPUT, collectionIds: ["col_other"] })).rejects.toBeInstanceOf(
+        CollectionNotFoundError,
+      );
+      expect(mocks.itemUpdate).not.toHaveBeenCalled();
+    });
   });
 });

@@ -3,15 +3,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   itemTypeFindFirst: vi.fn(),
   itemCreate: vi.fn(),
+  collectionCount: vi.fn(),
+  transaction: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     itemType: { findFirst: mocks.itemTypeFindFirst },
     item: { create: mocks.itemCreate },
+    $transaction: mocks.transaction,
   },
 }));
 
+import { CollectionNotFoundError } from "@/lib/db/collections";
 import { createItem } from "@/lib/db/items";
 import type { CreateItemInput } from "@/lib/validations/items";
 
@@ -55,6 +59,10 @@ describe("createItem", () => {
     vi.clearAllMocks();
     mocks.itemTypeFindFirst.mockResolvedValue({ id: "sys_command" });
     mocks.itemCreate.mockResolvedValue(CREATED_ROW);
+    // The transaction runs its callback with the same mocked client
+    mocks.transaction.mockImplementation((run: (tx: unknown) => unknown) =>
+      run({ item: { create: mocks.itemCreate }, collection: { count: mocks.collectionCount } }),
+    );
   });
 
   it("looks the type up as a system type by name", async () => {
@@ -147,5 +155,33 @@ describe("createItem", () => {
 
     await expect(createItem("user_1", INPUT)).rejects.toThrow('System item type "command" is missing');
     expect(mocks.itemCreate).not.toHaveBeenCalled();
+  });
+
+  describe("collections", () => {
+    it("links no collection and checks none when no ids are given", async () => {
+      await createItem("user_1", INPUT);
+
+      expect(mocks.collectionCount).not.toHaveBeenCalled();
+      expect(createData()).not.toHaveProperty("collections");
+    });
+
+    it("checks every id belongs to the user, then links each in the same create", async () => {
+      mocks.collectionCount.mockResolvedValue(2);
+
+      await createItem("user_1", { ...INPUT, collectionIds: ["col_1", "col_2"] });
+
+      expect(mocks.collectionCount).toHaveBeenCalledWith({ where: { id: { in: ["col_1", "col_2"] }, userId: "user_1" } });
+      expect(createData().collections).toEqual({ create: [{ collectionId: "col_1" }, { collectionId: "col_2" }] });
+      expect(mocks.transaction).toHaveBeenCalledTimes(1);
+    });
+
+    it("throws CollectionNotFoundError without creating when an id isn't the user's", async () => {
+      mocks.collectionCount.mockResolvedValue(1);
+
+      await expect(createItem("user_1", { ...INPUT, collectionIds: ["col_1", "col_other"] })).rejects.toBeInstanceOf(
+        CollectionNotFoundError,
+      );
+      expect(mocks.itemCreate).not.toHaveBeenCalled();
+    });
   });
 });
