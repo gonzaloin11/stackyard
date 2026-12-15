@@ -92,15 +92,16 @@ describe("getCollection", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("looks the collection up by id and user", async () => {
-    mocks.collectionFindFirst.mockResolvedValue({ id: "col_1", name: "React Patterns", description: null });
+    const row = { id: "col_1", name: "React Patterns", description: null, isFavorite: true };
+    mocks.collectionFindFirst.mockResolvedValue(row);
 
     const collection = await getCollection("user_1", "col_1");
 
     expect(mocks.collectionFindFirst).toHaveBeenCalledWith({
       where: { id: "col_1", userId: "user_1" },
-      select: { id: true, name: true, description: true },
+      select: { id: true, name: true, description: true, isFavorite: true },
     });
-    expect(collection).toEqual({ id: "col_1", name: "React Patterns", description: null });
+    expect(collection).toEqual(row);
   });
 
   it("returns null for a collection that is missing or another user's", async () => {

@@ -5,16 +5,24 @@ import { SIGNED_OUT_MESSAGE } from "@/lib/auth-errors";
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
   createCollection: vi.fn(),
+  updateCollection: vi.fn(),
+  deleteCollection: vi.fn(),
 }));
 
 vi.mock("@/auth", () => ({ auth: mocks.auth }));
-vi.mock("@/lib/db/collections", () => ({ createCollection: mocks.createCollection }));
+vi.mock("@/lib/db/collections", () => ({
+  createCollection: mocks.createCollection,
+  updateCollection: mocks.updateCollection,
+  deleteCollection: mocks.deleteCollection,
+}));
 
-import { createCollection } from "@/actions/collections";
+import { createCollection, deleteCollection, updateCollection } from "@/actions/collections";
 
 const SESSION = { user: { id: "user_1" } };
 const CREATED = { id: "col_new", name: "React Patterns" };
 const DUPLICATE = "You already have a collection with this name.";
+const NOT_FOUND = "This collection no longer exists.";
+const COLLECTION_ID = "clx0000000000000000000001";
 
 function uniqueViolation() {
   return new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
@@ -86,6 +94,149 @@ describe("createCollection action", () => {
       data: null,
       error: "Couldn't create the collection. Try again.",
       fieldErrors: null,
+    });
+    expect(console.error).toHaveBeenCalled();
+  });
+});
+
+describe("updateCollection action", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.auth.mockResolvedValue(SESSION);
+    mocks.updateCollection.mockResolvedValue({ id: COLLECTION_ID, name: "Hooks" });
+  });
+
+  it("updates the validated collection for the signed-in user", async () => {
+    const result = await updateCollection(COLLECTION_ID, { name: " Hooks ", description: "" });
+
+    expect(result).toEqual({
+      success: true,
+      data: { id: COLLECTION_ID, name: "Hooks" },
+      error: null,
+      fieldErrors: null,
+      notFound: false,
+    });
+    expect(mocks.updateCollection).toHaveBeenCalledWith("user_1", COLLECTION_ID, { name: "Hooks", description: null });
+  });
+
+  it("refuses a signed-out request without touching the database", async () => {
+    mocks.auth.mockResolvedValue(null);
+
+    const result = await updateCollection(COLLECTION_ID, { name: "Hooks" });
+
+    expect(result).toEqual({
+      success: false,
+      data: null,
+      error: SIGNED_OUT_MESSAGE,
+      fieldErrors: null,
+      notFound: false,
+    });
+    expect(mocks.updateCollection).not.toHaveBeenCalled();
+  });
+
+  it("answers not found for a malformed id", async () => {
+    const result = await updateCollection("not a valid id!", { name: "Hooks" });
+
+    expect(result).toMatchObject({ success: false, error: NOT_FOUND, notFound: true });
+    expect(mocks.updateCollection).not.toHaveBeenCalled();
+  });
+
+  it("returns a field error for an empty name", async () => {
+    const result = await updateCollection(COLLECTION_ID, { name: "  " });
+
+    expect(result).toEqual({
+      success: false,
+      data: null,
+      error: "Name is required",
+      fieldErrors: { name: "Name is required" },
+      notFound: false,
+    });
+    expect(mocks.updateCollection).not.toHaveBeenCalled();
+  });
+
+  it("answers not found for a collection that is missing or another user's", async () => {
+    mocks.updateCollection.mockResolvedValue(null);
+
+    const result = await updateCollection(COLLECTION_ID, { name: "Hooks" });
+
+    expect(result).toMatchObject({ success: false, error: NOT_FOUND, notFound: true });
+  });
+
+  it("puts a duplicate name under the name field", async () => {
+    mocks.updateCollection.mockRejectedValue(uniqueViolation());
+
+    const result = await updateCollection(COLLECTION_ID, { name: "React Patterns" });
+
+    expect(result).toEqual({
+      success: false,
+      data: null,
+      error: DUPLICATE,
+      fieldErrors: { name: DUPLICATE },
+      notFound: false,
+    });
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it("logs other database errors and answers with a generic message", async () => {
+    mocks.updateCollection.mockRejectedValue(new Error("connection lost"));
+
+    const result = await updateCollection(COLLECTION_ID, { name: "Hooks" });
+
+    expect(result).toMatchObject({ success: false, error: "Couldn't save the collection. Try again.", notFound: false });
+    expect(console.error).toHaveBeenCalled();
+  });
+});
+
+describe("deleteCollection action", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.auth.mockResolvedValue(SESSION);
+    mocks.deleteCollection.mockResolvedValue(true);
+  });
+
+  it("deletes the signed-in user's collection", async () => {
+    const result = await deleteCollection(COLLECTION_ID);
+
+    expect(result).toEqual({ success: true, data: { id: COLLECTION_ID }, error: null, notFound: false });
+    expect(mocks.deleteCollection).toHaveBeenCalledWith("user_1", COLLECTION_ID);
+  });
+
+  it("refuses a signed-out request without touching the database", async () => {
+    mocks.auth.mockResolvedValue(null);
+
+    const result = await deleteCollection(COLLECTION_ID);
+
+    expect(result).toEqual({ success: false, data: null, error: SIGNED_OUT_MESSAGE, notFound: false });
+    expect(mocks.deleteCollection).not.toHaveBeenCalled();
+  });
+
+  it("answers not found for a malformed id", async () => {
+    const result = await deleteCollection(42);
+
+    expect(result).toEqual({ success: false, data: null, error: NOT_FOUND, notFound: true });
+    expect(mocks.deleteCollection).not.toHaveBeenCalled();
+  });
+
+  it("answers not found for a collection that is missing or another user's", async () => {
+    mocks.deleteCollection.mockResolvedValue(false);
+
+    const result = await deleteCollection(COLLECTION_ID);
+
+    expect(result).toEqual({ success: false, data: null, error: NOT_FOUND, notFound: true });
+  });
+
+  it("logs database errors and answers with a generic message", async () => {
+    mocks.deleteCollection.mockRejectedValue(new Error("connection lost"));
+
+    const result = await deleteCollection(COLLECTION_ID);
+
+    expect(result).toEqual({
+      success: false,
+      data: null,
+      error: "Couldn't delete the collection. Try again.",
+      notFound: false,
     });
     expect(console.error).toHaveBeenCalled();
   });

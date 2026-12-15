@@ -2,8 +2,10 @@ import { cache } from "react";
 import type { Prisma } from "@/generated/prisma/client";
 import { isSystemTypeSlug, SYSTEM_TYPE_SLUGS, type SystemTypeSlug } from "@/lib/constants/item-types";
 import { prisma } from "@/lib/prisma";
-import type { CreateCollectionInput } from "@/lib/validations/collections";
-import type { CollectionOption } from "@/types/collections";
+import type { CreateCollectionInput, UpdateCollectionInput } from "@/lib/validations/collections";
+import type { CollectionHeader, CollectionOption } from "@/types/collections";
+
+export type { CollectionHeader };
 
 const RECENT_COLLECTIONS_LIMIT = 6;
 
@@ -20,12 +22,6 @@ export interface CollectionSummary {
 export interface CollectionLink {
   id: string;
   name: string;
-}
-
-export interface CollectionHeader {
-  id: string;
-  name: string;
-  description: string | null;
 }
 
 export interface CollectionStats {
@@ -83,7 +79,7 @@ export async function getCollections(userId: string): Promise<CollectionSummary[
 export async function getCollection(userId: string, id: string): Promise<CollectionHeader | null> {
   return prisma.collection.findFirst({
     where: { id, userId },
-    select: { id: true, name: true, description: true },
+    select: { id: true, name: true, description: true, isFavorite: true },
   });
 }
 
@@ -110,6 +106,29 @@ export async function createCollection(userId: string, input: CreateCollectionIn
     data: { userId, name: input.name, description: input.description },
     select: { id: true, name: true },
   });
+}
+
+// Updates one of the user's collections and returns its new name and description; null when it
+// doesn't exist or isn't theirs. Throws Prisma's P2002 when the user already has a collection
+// with the new name.
+export async function updateCollection(
+  userId: string,
+  id: string,
+  input: UpdateCollectionInput,
+): Promise<CollectionLink | null> {
+  // Scoped by userId in the same statement, so another user's collection is never touched
+  const { count } = await prisma.collection.updateMany({
+    where: { id, userId },
+    data: { name: input.name, description: input.description },
+  });
+  return count > 0 ? { id, name: input.name } : null;
+}
+
+// Deletes one of the user's collections; false when it doesn't exist or isn't theirs. Its
+// ItemCollection rows cascade in the database, so items leave the collection but are kept.
+export async function deleteCollection(userId: string, id: string): Promise<boolean> {
+  const { count } = await prisma.collection.deleteMany({ where: { id, userId } });
+  return count > 0;
 }
 
 // Every collection of the user for the item forms' picker, by name. Free users hold at most 3.

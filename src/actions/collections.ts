@@ -2,9 +2,14 @@
 
 import { Prisma } from "@/generated/prisma/client";
 import { SIGNED_OUT_MESSAGE } from "@/lib/auth-errors";
-import { createCollection as addCollection, type CollectionLink } from "@/lib/db/collections";
+import {
+  createCollection as addCollection,
+  deleteCollection as removeCollection,
+  updateCollection as editCollection,
+  type CollectionLink,
+} from "@/lib/db/collections";
 import { getSignedInUserId } from "@/lib/session";
-import { createCollectionSchema } from "@/lib/validations/collections";
+import { collectionIdSchema, createCollectionSchema, updateCollectionSchema } from "@/lib/validations/collections";
 import { firstFieldErrors, type FieldErrors } from "@/lib/validations/field-errors";
 
 export interface CreateCollectionState {
@@ -16,6 +21,11 @@ export interface CreateCollectionState {
 }
 
 const DUPLICATE_NAME = "You already have a collection with this name.";
+const NOT_FOUND = "This collection no longer exists.";
+
+function isDuplicateName(error: unknown): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
+}
 
 function failure(error: string, fieldErrors: FieldErrors | null = null): CreateCollectionState {
   return { success: false, data: null, error, fieldErrors };
@@ -35,10 +45,75 @@ export async function createCollection(data: unknown): Promise<CreateCollectionS
     return { success: true, data: collection, error: null, fieldErrors: null };
   } catch (error) {
     // The unique userId + name constraint: no check-then-insert, so two racing creates can't both pass
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      return failure(DUPLICATE_NAME, { name: DUPLICATE_NAME });
-    }
+    if (isDuplicateName(error)) return failure(DUPLICATE_NAME, { name: DUPLICATE_NAME });
     console.error("Creating the collection failed", error);
     return failure("Couldn't create the collection. Try again.");
+  }
+}
+
+export interface UpdateCollectionState extends CreateCollectionState {
+  // The collection is already gone (deleted elsewhere, or never the user's)
+  notFound: boolean;
+}
+
+function updateFailure(
+  error: string,
+  fieldErrors: FieldErrors | null = null,
+  notFound = false,
+): UpdateCollectionState {
+  return { success: false, data: null, error, fieldErrors, notFound };
+}
+
+export async function updateCollection(collectionId: unknown, data: unknown): Promise<UpdateCollectionState> {
+  const userId = await getSignedInUserId();
+  if (!userId) return updateFailure(SIGNED_OUT_MESSAGE);
+
+  const id = collectionIdSchema.safeParse(collectionId);
+  if (!id.success) return updateFailure(NOT_FOUND, null, true);
+
+  const parsed = updateCollectionSchema.safeParse(data);
+  if (!parsed.success) {
+    return updateFailure(parsed.error.issues[0]?.message ?? "Check the highlighted fields", firstFieldErrors(parsed.error));
+  }
+
+  try {
+    // Scoped by userId: another user's collection answers the same as a missing one
+    const collection = await editCollection(userId, id.data, parsed.data);
+    if (!collection) return updateFailure(NOT_FOUND, null, true);
+    return { success: true, data: collection, error: null, fieldErrors: null, notFound: false };
+  } catch (error) {
+    if (isDuplicateName(error)) return updateFailure(DUPLICATE_NAME, { name: DUPLICATE_NAME });
+    console.error("Updating the collection failed", error);
+    return updateFailure("Couldn't save the collection. Try again.");
+  }
+}
+
+export interface DeleteCollectionState {
+  success: boolean;
+  data: { id: string } | null;
+  error: string | null;
+  // The collection is already gone: the page and cards treat it as deleted
+  notFound: boolean;
+}
+
+function deleteFailure(error: string, notFound = false): DeleteCollectionState {
+  return { success: false, data: null, error, notFound };
+}
+
+// Deletes the collection only: its items stay, minus their link to it
+export async function deleteCollection(collectionId: unknown): Promise<DeleteCollectionState> {
+  const userId = await getSignedInUserId();
+  if (!userId) return deleteFailure(SIGNED_OUT_MESSAGE);
+
+  const id = collectionIdSchema.safeParse(collectionId);
+  if (!id.success) return deleteFailure(NOT_FOUND, true);
+
+  try {
+    const deleted = await removeCollection(userId, id.data);
+    if (!deleted) return deleteFailure(NOT_FOUND, true);
+    return { success: true, data: { id: id.data }, error: null, notFound: false };
+  } catch (error) {
+    console.error("Deleting the collection failed", error);
+    return deleteFailure("Couldn't delete the collection. Try again.");
   }
 }

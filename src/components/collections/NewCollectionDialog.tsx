@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
 import { createCollection } from "@/actions/collections";
-import { ItemFormField } from "@/components/items/ItemFormField";
+import { CollectionFormFields, type CollectionFormValues } from "@/components/collections/CollectionFormFields";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,13 +16,10 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { COLLECTION_LIMITS } from "@/lib/validations/collections";
 import type { FieldErrors } from "@/lib/validations/field-errors";
 
 const CREATE_FAILED = "Couldn't create the collection. Try again.";
-const EMPTY_VALUES = { name: "", description: "" };
+const EMPTY_VALUES: CollectionFormValues = { name: "", description: "" };
 
 // The top bar's "New collection" button and its dialog. The server action validates everything
 // (a name the user already has comes back as a name error); the client only blocks an empty name.
@@ -57,7 +54,7 @@ export function NewCollectionDialog() {
     setIsOpen(false);
   }
 
-  function setField(field: keyof typeof EMPTY_VALUES, value: string) {
+  function setField(field: keyof CollectionFormValues, value: string) {
     setValues({ ...values, [field]: value });
   }
 
@@ -88,8 +85,6 @@ export function NewCollectionDialog() {
     });
   }
 
-  const errorId = (field: string) => (fieldErrors[field] ? `new-collection-${field}-error` : undefined);
-
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       {/* Icon-only below sm, where the top bar has no room for both labels */}
@@ -104,30 +99,7 @@ export function NewCollectionDialog() {
         </DialogHeader>
 
         <form onSubmit={handleSubmit} noValidate className="space-y-5">
-          <ItemFormField id="new-collection-name" label="Name" error={fieldErrors.name}>
-            <Input
-              id="new-collection-name"
-              value={values.name}
-              onChange={(event) => setField("name", event.target.value)}
-              maxLength={COLLECTION_LIMITS.name}
-              required
-              autoFocus
-              aria-invalid={Boolean(fieldErrors.name)}
-              aria-describedby={errorId("name")}
-            />
-          </ItemFormField>
-
-          <ItemFormField id="new-collection-description" label="Description" error={fieldErrors.description}>
-            <Textarea
-              id="new-collection-description"
-              value={values.description}
-              onChange={(event) => setField("description", event.target.value)}
-              maxLength={COLLECTION_LIMITS.description}
-              rows={3}
-              aria-invalid={Boolean(fieldErrors.description)}
-              aria-describedby={errorId("description")}
-            />
-          </ItemFormField>
+          <CollectionFormFields idPrefix="new-collection" values={values} fieldErrors={fieldErrors} onChange={setField} />
 
           <DialogFooter className="mt-0">
             <Button type="button" variant="ghost" onClick={() => handleOpenChange(false)} disabled={isPending}>

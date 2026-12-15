@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { CollectionHeaderActions } from "@/components/collections/CollectionHeaderActions";
 import { CollectionTypeSection } from "@/components/collections/CollectionTypeSection";
 import { EmptyState } from "@/components/dashboard/EmptyState";
 import { groupItemsByType } from "@/lib/collection-sections";
@@ -27,12 +28,15 @@ export async function CollectionDetail({ collectionId }: CollectionDetailProps) 
 
   return (
     <>
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold break-words">{collection.name}</h1>
-        {collection.description && (
-          <p className="text-sm text-muted-foreground whitespace-pre-line">{collection.description}</p>
-        )}
-        <p className="text-xs text-muted-foreground tabular-nums">{countLabel}</p>
+      <header className="flex items-start gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <h1 className="text-2xl font-semibold break-words">{collection.name}</h1>
+          {collection.description && (
+            <p className="text-sm text-muted-foreground whitespace-pre-line">{collection.description}</p>
+          )}
+          <p className="text-xs text-muted-foreground tabular-nums">{countLabel}</p>
+        </div>
+        <CollectionHeaderActions collection={collection} itemCount={items.length} />
       </header>
 
       {items.length === 0 ? (
