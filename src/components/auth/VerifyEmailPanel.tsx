@@ -52,7 +52,9 @@ export async function VerifyEmailPanel({ searchParams }: VerifyEmailPanelProps) 
   if (!isEmailVerificationEnabled()) {
     return (
       <CardHeader>
-        <CardTitle>{VERIFICATION_OFF_COPY.title}</CardTitle>
+        <CardTitle>
+          <h1>{VERIFICATION_OFF_COPY.title}</h1>
+        </CardTitle>
         <CardDescription>{VERIFICATION_OFF_COPY.description}</CardDescription>
       </CardHeader>
     );
@@ -65,7 +67,9 @@ export async function VerifyEmailPanel({ searchParams }: VerifyEmailPanelProps) 
   return (
     <>
       <CardHeader>
-        <CardTitle>{copy.title}</CardTitle>
+        <CardTitle>
+          <h1>{copy.title}</h1>
+        </CardTitle>
         <CardDescription>{copy.description}</CardDescription>
       </CardHeader>
       <CardContent>

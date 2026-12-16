@@ -9,7 +9,9 @@ export default function RegisterPage() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Create an account</CardTitle>
+        <CardTitle>
+          <h1>Create an account</h1>
+        </CardTitle>
         <CardDescription>Keep your snippets, prompts and commands in one place.</CardDescription>
       </CardHeader>
       <CardContent>

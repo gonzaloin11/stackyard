@@ -10,7 +10,7 @@ export function AiSection() {
   return (
     <HomeSection
       titleId="ai-title"
-      className="grid items-center gap-[clamp(2rem,5vw,4.5rem)] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]"
+      className="grid grid-cols-[minmax(0,1fr)] items-center gap-[clamp(2rem,5vw,4.5rem)] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]"
     >
       <Reveal>
         <Badge variant="outline" className="mb-4 border-snippet/50 bg-snippet/12 font-mono text-blue-300">

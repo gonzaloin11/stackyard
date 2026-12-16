@@ -1,19 +1,34 @@
-# Current Feature
+# Current Feature: UI Review Fixes
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- **High 1, homepage AI section:** at 375 px every text block in "Let AI do the filing" ends inside the viewport, and the editor mockup fits or scrolls inside its own box (one-column grid template below `lg` in `src/components/home/AiSection.tsx`, `min-w-0` on the mockup wrapper if needed)
+- **High 2, item card overflow:** long titles end in "…" inside the card, and descriptions wrap at the card's width and clamp to 2 lines (`min-w-0` on `CardTitle` and a `minmax(0,1fr)` or `min-w-0` header column in `src/components/items/ItemCard.tsx`; shared `src/components/ui/card.tsx` unchanged); `ImageCard` and collection page sections checked too
+- **Medium 3, social proof:** one proof strip under the hero CTAs, content from `src/lib/constants/home.ts`, only claims true today (no invented counts, quotes or logos); what to show is decided at start
+- **Medium 4, auth headings:** `/sign-in`, `/register`, `/forgot-password`, `ResetPasswordPanel` and both `VerifyEmailPanel` titles render as one `h1` each, with the same look
+- **Medium 5, card button spacing:** at 375 px the item card's Favorite and Copy buttons are each 32 px or more, or 8 px or more apart, and the footer still fits without wrapping the date; desktop unchanged
+- **Medium 6, menu highlight contrast:** the arrow-key-highlighted row measures 3:1 or more against its popup in the New menu, the collection card menu, the Settings selects, the Collections select and the Ctrl+K palette (WCAG 1.4.11)
+- `npm test` and `npm run build` pass
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- Spec: `context/features/ui-review-fixes-spec.md`, from the 2026-12-16 Playwright UI review (demo user, 375, 768 and 1280 px). Every finding was measured in the DOM. Low findings are out of scope (listed in the spec).
+- Styling and markup only; no server action, utility or route handler is expected to change.
+- Measure at real CSS widths: the Playwright window runs at DPR 0.8, so set the viewport to 300, 614 and 1024 px for `innerWidth` 375, 768 and 1280, or measure in a same-origin iframe. Confirm with `getBoundingClientRect` before trusting a screenshot.
+- High 2 cause: `CardHeader`'s grid column sizes to the title's nowrap min-content, so the trigger's `truncate` never applies and `overflow-hidden` cuts title and description.
+- Medium 4: pass `render` to `CardTitle` if the card supports it, else wrap the title in an `h1` and keep the `card-title` styling on the inner element.
+- Medium 6: menu highlight is `focus:bg-accent` (`--accent` `oklch(0.269 0 0)` on `--popover`, 1.18:1). Changing `--accent` in `.dark` also changes ghost-button hovers and other `bg-accent` uses; otherwise scope the fix to menu, select and command items (`dropdown-menu.tsx`, `select.tsx`, `command.tsx`).
+- Needs a decision at start (Medium 3): what the proof strip shows. Options: what DevStash stores (7 types, AI tagging), "Free to start, no card needed", or the stack it's built on.
+- Decided at start (Medium 3): "Free to start, no card needed", "7 item types" (from `SYSTEM_TYPE_SLUGS.length`), "Files & images on Pro", "Search with ⌘K" (`HERO_PROOF_POINTS`); AI tagging left out, since it isn't built yet.
+- Decided in the build (Medium 6): keep the `bg-accent` fill and add a 1 px `inset-ring-ring` on highlighted rows in `dropdown-menu.tsx`, `select.tsx` and `command.tsx`. A fill light enough for 3:1 (about oklch 0.52) would drop muted secondary text in rows (counts, previews) to about 2:1. Running `shadcn add` for those files again would drop it.
+- Decided in the build (Medium 4): `CardTitle` has no `render` prop and a `div` inside `h1` is invalid, so the `h1` sits inside `CardTitle`; preflight resets its size and weight (measured 16px / 500, as before).
 
  ## History
- <!-- Keep this updated. Earliest to latest -->
+  <!-- Keep this updated. Earliest to latest -->
 
  - **2026-11-23 — Initial Next.js + Tailwind setup** (Completed): Next.js 16 App Router, React 19, TypeScript strict, Tailwind CSS 4 via Turbopack. Removed default `public/` SVGs, trimmed boilerplate in `globals.css`, `layout.tsx` and `page.tsx`. Added `CLAUDE.md` and `context/` docs. Commit `e216c5a`, pushed to `origin/master`.
  - **2026-11-23 — Dashboard mock data** (Completed): `src/lib/mock-data.ts` with `currentUser`, `itemTypes`, `collections` and `items` for the dashboard UI until the database exists.

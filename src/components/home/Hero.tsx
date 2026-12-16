@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { REGISTER_HREF } from "@/lib/constants/home";
+import { HERO_PROOF_POINTS, REGISTER_HREF } from "@/lib/constants/home";
 import { cn } from "@/lib/utils";
 import { BRAND_GRADIENT_CLASS, HOME_CONTAINER_CLASS, LARGE_BUTTON_CLASS, STRONG_BORDER_CLASS, SURFACE_CLASS } from "./home-classes";
 import { ChaosPanel } from "./ChaosPanel";
@@ -37,6 +37,20 @@ export function Hero() {
             See what it stores
           </a>
         </div>
+        <ul aria-label="At a glance" className="mt-5 flex flex-wrap gap-x-5 gap-y-2 font-mono text-xs text-muted-foreground">
+          {HERO_PROOF_POINTS.map((point) => (
+            <li
+              key={point}
+              className={cn(
+                "flex items-baseline gap-2",
+                // The same drawn check mark as the AI section's list, smaller
+                "before:h-1.5 before:w-2.5 before:shrink-0 before:-translate-y-0.5 before:-rotate-45 before:border-b-2 before:border-l-2 before:border-snippet before:content-['']"
+              )}
+            >
+              {point}
+            </li>
+          ))}
+        </ul>
       </div>
 
       <Reveal className="mt-[clamp(3rem,6vw,4.5rem)] grid grid-cols-1 items-center justify-items-center gap-[clamp(0.75rem,2vw,1.75rem)] md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">

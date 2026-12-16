@@ -1,5 +1,5 @@
 import { Code, File, Folder, Search, Sparkles, Terminal, type LucideIcon } from "lucide-react";
-import type { SystemTypeSlug } from "@/lib/constants/item-types";
+import { SYSTEM_TYPE_SLUGS, type SystemTypeSlug } from "@/lib/constants/item-types";
 
 // Content of the marketing homepage (src/app/page.tsx). The components map over these lists.
 
@@ -23,6 +23,14 @@ export const CHAOS_TOOLS: readonly ChaosTool[] = [
   { label: "notes_final2.txt", mark: "textFile", positionClass: "left-[53%] top-[50%]" },
   { label: "Bookmarks", mark: "bookmarks", positionClass: "left-[76%] top-[60%]" },
 ];
+
+// Facts under the hero's calls to action. Only claims that are true today: no user counts, quotes or logos.
+export const HERO_PROOF_POINTS = [
+  "Free to start, no card needed",
+  `${SYSTEM_TYPE_SLUGS.length} item types`,
+  "Files & images on Pro",
+  "Search with ⌘K",
+] as const;
 
 export interface PreviewCard {
   title: string;
