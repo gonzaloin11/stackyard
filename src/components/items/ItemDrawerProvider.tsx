@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { ItemDrawer } from "@/components/items/ItemDrawer";
 import { Sheet } from "@/components/ui/sheet";
 import { fetchItemDetail, type ItemDetailState } from "@/lib/fetch-item-detail";
-import type { ItemDetail, ItemSummary } from "@/types/items";
+import type { ItemDetail, ItemFlags, ItemSummary } from "@/types/items";
 
 interface ItemDrawerContextValue {
   // false when the user kept unsaved edits in the open drawer, so nothing opened
@@ -98,6 +98,14 @@ export function ItemDrawerProvider({ children }: ItemDrawerProviderProps) {
     setDetail({ status: "loaded", item });
   }
 
+  // A star or pin saved from the drawer. Merged into the latest item rather than a copy taken at
+  // click time, so a favorite and a pin saved close together don't undo each other.
+  function handleFlagsSaved(id: string, flags: Partial<ItemFlags>) {
+    if (openItemIdRef.current !== id) return;
+    setSummary((current) => current && { ...current, ...flags });
+    setDetail((current) => (current.status === "loaded" ? { status: "loaded", item: { ...current.item, ...flags } } : current));
+  }
+
   // The item is gone, so the drawer closes without asking. A delete that finishes after the
   // drawer closed or moved to another item leaves it alone.
   function handleDeleted(id: string) {
@@ -121,6 +129,7 @@ export function ItemDrawerProvider({ children }: ItemDrawerProviderProps) {
             detail={detail}
             onRetry={() => openItem(summary)}
             onSaved={handleSaved}
+            onFlagsSaved={handleFlagsSaved}
             onDeleted={handleDeleted}
             onDirtyChange={setHasUnsavedEdits}
           />

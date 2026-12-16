@@ -2,6 +2,7 @@ import { File } from "lucide-react";
 import { ItemCopyButton } from "@/components/items/ItemCopyButton";
 import { ItemDrawerTrigger } from "@/components/items/ItemDrawerTrigger";
 import { ItemFavoriteButton } from "@/components/items/ItemFavoriteButton";
+import { PinnedIcon } from "@/components/items/PinnedIcon";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ITEM_TYPE_META } from "@/lib/constants/item-types";
@@ -46,6 +47,7 @@ export function ItemCard({ item }: ItemCardProps) {
           ))}
         </ul>
         <div className="flex shrink-0 items-center gap-1">
+          {item.isPinned && <PinnedIcon />}
           <time dateTime={date.toISOString()} className="text-xs text-muted-foreground tabular-nums">
             {shortDateFormat.format(date)}
           </time>

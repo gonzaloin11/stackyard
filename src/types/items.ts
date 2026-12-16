@@ -11,9 +11,13 @@ export interface ItemSummary {
   type: SystemTypeSlug | null;
   tags: string[];
   isFavorite: boolean;
+  isPinned: boolean;
   lastUsedAt: Date | null;
   updatedAt: Date;
 }
+
+// The item's star and pin, which save on their own without opening the edit form
+export type ItemFlags = Pick<ItemSummary, "isFavorite" | "isPinned">;
 
 // Everything the item drawer shows, fetched when an item is opened
 export interface ItemDetail extends ItemSummary {
@@ -23,7 +27,6 @@ export interface ItemDetail extends ItemSummary {
   fileSize: number | null;
   mimeType: string | null;
   language: string | null;
-  isPinned: boolean;
   createdAt: Date;
   collections: { id: string; name: string }[];
 }

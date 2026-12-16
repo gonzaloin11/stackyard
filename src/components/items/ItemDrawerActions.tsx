@@ -3,37 +3,45 @@
 import { Check, Copy, Pencil, Pin, Star, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { toggleItemFavorite } from "@/actions/favorites";
+import { toggleItemPin } from "@/actions/pins";
 import { DeleteItemDialog } from "@/components/items/DeleteItemDialog";
 import { Button } from "@/components/ui/button";
 import { SheetFooter } from "@/components/ui/sheet";
 import { COPY_LABELS, useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
 import { useFavoriteToggle } from "@/hooks/use-favorite-toggle";
+import { useOptimisticToggle } from "@/hooks/use-optimistic-toggle";
 import { itemCopyText } from "@/lib/item-fields";
 import { cn } from "@/lib/utils";
-import type { ItemDetail } from "@/types/items";
+import type { ItemDetail, ItemFlags } from "@/types/items";
 
 interface ItemDrawerActionsProps {
   // null while the detail loads or after it failed
   item: ItemDetail | null;
   onEdit: () => void;
-  // The drawer shows the saved favorite at once, without fetching the item again
-  onSaved: (item: ItemDetail) => void;
+  // The drawer shows the saved favorite or pin at once, without fetching the item again
+  onFlagsSaved: (id: string, flags: Partial<ItemFlags>) => void;
   onDeleted: (id: string) => void;
   // Focus Edit on mount: set when the drawer comes back from edit mode
   focusEdit: boolean;
 }
 
-// Favorite, Copy, Edit and Delete work now. Pin shows the item's state but stays disabled
-// until that action exists.
-export function ItemDrawerActions({ item, onEdit, onSaved, onDeleted, focusEdit }: ItemDrawerActionsProps) {
+export function ItemDrawerActions({ item, onEdit, onFlagsSaved, onDeleted, focusEdit }: ItemDrawerActionsProps) {
   const { status: copyStatus, copy } = useCopyToClipboard();
   const favorite = useFavoriteToggle(
     item?.isFavorite ?? false,
     (next) => toggleItemFavorite(item?.id, next),
     (next) => {
-      if (item) onSaved({ ...item, isFavorite: next });
+      if (item) onFlagsSaved(item.id, { isFavorite: next });
     },
   );
+
+  const pin = useOptimisticToggle(item?.isPinned ?? false, (next) => toggleItemPin(item?.id, next), {
+    failedMessage: "Couldn't update the pin. Try again.",
+    successMessage: (next) => (next ? "Item pinned" : "Item unpinned"),
+    onSaved: (next) => {
+      if (item) onFlagsSaved(item.id, { isPinned: next });
+    },
+  });
 
   // The same text the drawer shows. Files have nothing to copy yet.
   const copyText = item ? itemCopyText(item) : null;
@@ -41,8 +49,6 @@ export function ItemDrawerActions({ item, onEdit, onSaved, onDeleted, focusEdit 
   function handleCopy() {
     if (copyText) void copy(copyText);
   }
-
-  const isPinned = item?.isPinned ?? false;
 
   return (
     <SheetFooter className="flex-row items-center gap-1 border-t border-border p-3">
@@ -57,9 +63,16 @@ export function ItemDrawerActions({ item, onEdit, onSaved, onDeleted, focusEdit 
         <Star aria-hidden className={cn(favorite.isFavorite && "fill-yellow-400 text-yellow-400")} />
         <ActionLabel>Favorite</ActionLabel>
       </Button>
-      <Button variant="ghost" size="sm" disabled aria-pressed={isPinned}>
-        <Pin aria-hidden className={cn(isPinned && "fill-current")} />
-        <ActionLabel>{isPinned ? "Pinned" : "Pin"}</ActionLabel>
+      {/* Same as Favorite: the label stays "Pin", aria-pressed and the filled pin carry the state */}
+      <Button
+        variant="ghost"
+        size="sm"
+        disabled={!item}
+        aria-pressed={pin.value}
+        onClick={() => void pin.toggle()}
+      >
+        <Pin aria-hidden className={cn(pin.value && "fill-current")} />
+        <ActionLabel>Pin</ActionLabel>
       </Button>
       <Button variant="ghost" size="sm" disabled={!copyText} onClick={handleCopy}>
         {copyStatus === "copied" ? <Check aria-hidden /> : <Copy aria-hidden />}

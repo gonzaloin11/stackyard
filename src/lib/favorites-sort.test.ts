@@ -16,6 +16,7 @@ function item(id: string, title: string, type: ItemSummary["type"]): ItemSummary
     type,
     tags: [],
     isFavorite: true,
+    isPinned: false,
     lastUsedAt: null,
     updatedAt: new Date("2026-12-10T10:00:00Z"),
   };

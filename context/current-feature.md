@@ -1,14 +1,31 @@
-# Current Feature
+# Current Feature: Pinned Items
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- `toggleItemPin` server action: checks the session, validates the item id and the wanted value, sets that value (never "flip"), scoped by `userId`, answers `{ success, data, error, notFound }`
+- The item drawer's Pin button is enabled once the item has loaded and pins or unpins the item
+- Optimistic UI: the button shows the new state at once and rolls back on failure
+- Toast on success and on error
+- Pinned items sort to the top of item listings (`/items/[type]`, file list, collection pages), newest edit first within pinned and unpinned
+- The dashboard's Pinned section updates after a pin or unpin
+- Follows the Favorite toggle pattern (`src/actions/favorites.ts`, `useFavoriteToggle`, `setItemFavorite`)
+- Items only, not collections
+- Unit tests for the action and the query, and for the new sort order
 
 ## Notes
+
+- Spec: `context/features/pinned-spec.md`.
+- Pin button today: `src/components/items/ItemDrawerActions.tsx:60`, `disabled` with `aria-pressed={isPinned}`, label "Pin" / "Pinned".
+- `isPinned` is on `ItemDetail` only, not `ItemSummary`; `getPinnedItems` (`src/lib/db/items.ts:61`) already feeds the dashboard's Pinned section (max 10).
+- Listings order by `NEWEST_EDIT_FIRST` (`src/lib/db/items.ts:26`); pinned-first ordering was dropped in the items list view because cards couldn't show the pin. Pagination (`skip` / `take`) must keep the pinned-first order across pages.
+- Spec says "Pin icon on ItemCard remains static indicator", but `ItemCard` has no pin icon today. Decide at start: add a static pin icon to cards (needs `isPinned` on the summary), or leave cards unchanged.
+- Spec asks for a toast on success; the Favorite pattern toasts only on failure. Follow the spec here unless decided otherwise at start.
+- Favorite keeps `updatedAt` unchanged when toggled; decide whether pinning does the same (likely yes, so pinning doesn't reorder newest-edit lists).
+- Decided at start: add a static (not clickable) pin icon to pinned item cards, image tiles and file rows; toast on success ("Item pinned" / "Item unpinned") and on error; keep `updatedAt` when pinning, as Favorite does.
 
 <!-- Additional context, constraints, or details from the spec -->
 

@@ -20,7 +20,7 @@ describe("getItemsByType", () => {
     mocks.itemCount.mockResolvedValue(1);
   });
 
-  it("queries one page of the user's items of that system type, newest edit first", async () => {
+  it("queries one page of the user's items of that system type, pinned first, then newest edit", async () => {
     mocks.itemFindMany.mockResolvedValue([]);
 
     await getItemsByType("user_1", "snippet");
@@ -30,11 +30,11 @@ describe("getItemsByType", () => {
     expect(mocks.itemFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where,
-        orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+        orderBy: [{ isPinned: "desc" }, { updatedAt: "desc" }, { id: "asc" }],
         skip: 0,
         take: ITEMS_PER_PAGE,
-        // isFavorite feeds each card's star
-        select: expect.objectContaining({ isFavorite: true, content: true, url: true }),
+        // isFavorite feeds each card's star, isPinned its pin icon
+        select: expect.objectContaining({ isFavorite: true, isPinned: true, content: true, url: true }),
       })
     );
   });
