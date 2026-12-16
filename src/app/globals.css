@@ -12,6 +12,31 @@
     --color-file: #6b7280;
     --color-image: #ec4899;
     --color-link: #10b981;
+
+    /* Homepage (src/components/home/) */
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --animate-arrow-pulse: arrow-pulse 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    --animate-arrow-nudge: arrow-nudge 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+
+    @keyframes arrow-pulse {
+        0%,
+        100% {
+            box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-snippet) 45%, transparent);
+        }
+        60% {
+            box-shadow: 0 0 0 14px transparent;
+        }
+    }
+
+    @keyframes arrow-nudge {
+        0%,
+        100% {
+            transform: translateX(-2px);
+        }
+        50% {
+            transform: translateX(3px);
+        }
+    }
 }
 
 @theme inline {
@@ -305,4 +330,12 @@
 .markdown-preview img {
   max-width: 100%;
   border-radius: 6px;
+}
+
+/* Homepage: smooth scrolling for its in-page links (#features, #pricing). Scoped to the homepage so
+   route changes elsewhere keep instant scroll restoration. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has([data-home]) {
+    scroll-behavior: smooth;
+  }
 }

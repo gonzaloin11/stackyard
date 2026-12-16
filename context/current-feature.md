@@ -1,14 +1,35 @@
-# Current Feature
+# Current Feature: Homepage
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- `/` renders the real marketing homepage from `prototypes/homepage/` (spec `context/features/homepage-spec.md`), replacing the placeholder in `src/app/page.tsx`
+- Sections as components in `src/components/home/`: nav, hero with chaos panel, arrow and dashboard preview, features, AI section, pricing, CTA, footer
+- Server components by default; client components only for the chaos animation, nav opacity on scroll, billing toggle and scroll reveal, each cleaning up its listeners
+- Tailwind and shadcn (`Button` / `buttonVariants`, `Badge`) only; type colors and icons from `@theme` and `ITEM_TYPE_META`; keyframes in `globals.css`
+- Section content as typed constants in `src/lib/constants/home.ts`, mapped by the components; prices in one place
+- Every link reaches its target per the spec's table: `/sign-in`, `/register`, `/forgot-password`, `#features`, `#pricing`; Go Pro to `/register` until Stripe; Privacy and Terms removed
+- Signed-in visitors see "Open dashboard" in the nav (session read inside `<Suspense>`)
+- Reduced motion stops the animation, content visible without JS, no overflow at 390 px; build, lint and types clean
 
 ## Notes
+
+- The prototype stays in `prototypes/homepage/` as the design reference; nothing imports it
+- Drop the mockup's Google Fonts link: Geist and Geist Mono already load in `src/app/layout.tsx`
+- `FREE_LIMITS` doesn't exist yet (roadmap step 16), so the free plan's 50 items and 3 collections live in `home.ts` for now
+- Footer year from `new Date()`: watch for Cache Components' "unstable value" error during prerender
+- No unit tests expected (constants only) unless a helper with logic appears
+- Out of scope: Stripe checkout, AI features, legal pages, redirecting signed-in users away from `/`
+- Built: changed from the spec: the nav's `<Suspense>` fallback is the signed-out buttons (not an empty box), since most visitors are signed out; signed-in visitors see them swap to "Open dashboard" when the session streams in
+- Built: changed from the spec: the hero text isn't revealed on scroll, so the headline paints at once (LCP); the hero picture, sections and cards are
+- Built: the chaos physics are pure functions in `src/lib/chaos-motion.ts` (12 unit tests), driven by `useChaosMotion` (`src/hooks/use-chaos-motion.ts`), which sets only the tiles' `translate`, `rotate` and `scale` per frame; tiles start at percentage positions from `CHAOS_TOOLS`, so they're scattered before JS runs
+- Built: footer year from a `"use cache"` + `cacheLife("days")` component; `/` builds as partial prerender (revalidate 1d)
+- Chaos tile marks (`src/components/home/ToolMarks.tsx`), after two rounds with the user: lucide icons were too generic, brand-accurate logos too close to the trademarks, so each tool keeps one cue without its logo shape or brand colors: a boxed plain N with depth (Notion), a cat-head outline (GitHub Gists), a chat bubble with a rounded hash in four soft Tailwind colors (Slack), an editor window with a chevron and bar in sky blue (VS Code); terminal and tabbed browser are generic drawings; text file and bookmark keep lucide icons
+- From the review (react-reviewer agent plus own pass): start positions are clamped inside the box and tile sizes are re-read on resize; the chaos field is `aria-hidden`; the features grid is one `Reveal`, so its 1 px line background never shows through hidden cards (drops the per-card stagger); `PlanPrice` moved to its own server file with `FREE_PRICE` in the constants (interface renamed `PriceLabel`); footer column titles are `h2`; `HOME_PADDING_X_CLASS` shared; "Sign in" shows at every width (fits at 390 px), unlike the mockup
+- Built: smooth scrolling for `#features` / `#pricing` is scoped to the homepage (`html:has([data-home])` in `globals.css`), outside reduced motion
 
 <!-- Additional context, constraints, or details from the spec -->
 

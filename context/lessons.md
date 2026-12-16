@@ -306,6 +306,7 @@ _2026-12-15_
 - **Fix:** read `devicePixelRatio`, multiplied every `clip` value by it (`x * 0.8`, `y * 0.8`, ...) and passed `scale: 'css'`; the second screenshot framed the dialog and the open list.
 - **Rule:** before a clipped screenshot, check `devicePixelRatio`; when it isn't 1, scale the clip by it, then look at the saved image before using it.
 - **Update (2026-12-15):** an element screenshot fails the same way: `browser_take_screenshot` with `target: 'nav[aria-label="Pagination"]'` saved a 1151 × 32 image that was all black, at `devicePixelRatio` `0.8`. Scrolling the element into view and taking a plain viewport screenshot (`page.screenshot({ scale: 'css' })`) showed the pager correctly.
+- **Update (2026-12-16):** plain screenshots mislead too. After `browser_resize` to 1440 × 900 the page reported `innerWidth` 1800 and `innerHeight` 1125 (DPR 0.8), and both a full-page and a viewport screenshot of the homepage showed about 600 px of empty space below the footer and no fixed nav. The DOM was fine: `documentElement.scrollHeight` 4094 equalled the footer's bottom, and `getBoundingClientRect` put the header at `top: 0`. Before chasing a layout bug seen only in a screenshot, measure it with `getBoundingClientRect` / `elementFromPoint`.
 
 ### A native `confirm` stops a `browser_run_code_unsafe` script
 
