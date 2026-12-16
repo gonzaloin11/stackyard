@@ -90,3 +90,8 @@ export function clampEditorHeight(contentHeight: number, minHeight = CODE_EDITOR
   if (!Number.isFinite(contentHeight)) return minHeight;
   return Math.min(CODE_EDITOR_MAX_HEIGHT, Math.max(minHeight, Math.ceil(contentHeight)));
 }
+
+// Line height grows with the font size, keeping the original 12px / 18px proportion
+export function editorLineHeight(fontSize: number): number {
+  return Math.round(fontSize * 1.5);
+}

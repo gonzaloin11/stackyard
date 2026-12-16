@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import type { EditorPreferences } from "@/lib/constants/editor-preferences";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
+import { parseEditorPreferences } from "@/lib/validations/editor-preferences";
 
 // The shared seeded demo account: its password can't be changed and it can't be deleted.
 export const DEMO_USER_EMAIL = "demo@devstash.io";
@@ -36,3 +38,15 @@ export const getCurrentUserId = cache(async (): Promise<string> => {
   if (!session?.user?.id) redirect("/sign-in");
   return session.user.id;
 });
+
+// The user's code editor settings, with defaults for anything never saved or no longer valid
+export async function getEditorPreferences(userId: string): Promise<EditorPreferences> {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { editorPreferences: true } });
+  return parseEditorPreferences(user?.editorPreferences);
+}
+
+// Replaces the whole object. updateMany so a user deleted meanwhile answers false instead of throwing.
+export async function saveEditorPreferences(userId: string, preferences: EditorPreferences): Promise<boolean> {
+  const { count } = await prisma.user.updateMany({ where: { id: userId }, data: { editorPreferences: preferences } });
+  return count > 0;
+}

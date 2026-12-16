@@ -1,14 +1,33 @@
-# Current Feature
+# Current Feature: Editor Preferences Settings
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- `/settings` gets an "Editor preferences" section with a font size dropdown, a tab size dropdown, a word wrap toggle (default on), a minimap toggle (default off) and a theme dropdown: `vs-dark`, `monokai`, `github-dark` (default `vs-dark`)
+- New JSON column `editorPreferences` on `User`, added through a migration made with `npx prisma migrate dev` on the development branch (never `db push`)
+- A server action updates the preferences: checks the session, validates with Zod, writes only the signed-in user's row and answers `{ success, data, error }`
+- Every change saves at once (no Save button) and shows a success toast; a failed save shows an error toast
+- `EditorPreferencesContext` gives client components the user's preferences, with defaults when none are stored
+- `CodeEditor` (Monaco) applies font size, tab size, word wrap, minimap and theme in the item drawer, the edit form and New item
+- Unit tests for the action, the schema and the query, following "Testing" in `context/coding-standards.md`
 
 ## Notes
+
+- Spec: `context/features/editor-settings-spec.md`.
+- `CodeEditor` (`src/components/items/CodeEditor.tsx`) hard-codes `fontSize: 12`, `tabSize: 2`, `wordWrap: "on"`, `minimap: { enabled: false }`, and a custom `devstash-dark` theme (`vs-dark` base on `#0a0a0a`). These become the defaults, except the theme, which the spec names `vs-dark`.
+- Decided at start: font size 10, 11, 12, 13, 14, 16, 18, 20 px (default 12) and tab size 2, 4, 8 (default 2), line height 1.5× the font size; "vs-dark" keeps today's `devstash-dark` look (vs-dark base on `#0a0a0a`), Monokai and GitHub Dark are new color sets; the demo account can change its preferences; saves are rate limited to 60 per 15 min by user id.
+- Open points when loaded (now settled above):
+  - Dropdown values. The spec gives none. For example, font size 10–20 and tab size 2, 4, 8.
+  - What "vs-dark" means: Monaco's stock `vs-dark` or the current `devstash-dark` look. Monaco has no built-in `monokai` or `github-dark`, so both need `defineTheme` color sets.
+  - Line height: `LINE_HEIGHT = 18` drives `clampEditorHeight`, so a larger font size needs a matching line height.
+  - Whether preferences arrive as a streamed promise from `AppShell` (like collection options and search items) or as props.
+  - Whether the demo account can change its preferences (its password and deletion are blocked).
+- Store the JSON validated: parse the stored value with the same Zod schema and fall back to defaults for missing or invalid fields, so an old or broken row never breaks the editor.
+- Auto-save on every change: consider a rate limit on the action, and make sure a slow save can't overwrite a newer one.
+- The migration must also run on production (`npx prisma migrate deploy`) before the deploy that uses it (see `context/lessons.md`).
 
 <!-- Additional context, constraints, or details from the spec -->
 

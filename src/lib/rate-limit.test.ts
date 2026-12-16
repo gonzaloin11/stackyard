@@ -107,6 +107,7 @@ describe("checkRateLimit", () => {
       changePassword: { attempts: 5, window: "15 m" },
       deleteAccount: { attempts: 5, window: "15 m" },
       upload: { attempts: 30, window: "15 m" },
+      editorPreferences: { attempts: 60, window: "15 m" },
     });
   });
 

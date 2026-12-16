@@ -1,14 +1,18 @@
 "use client";
 
 import Editor, { loader, type BeforeMount, type OnMount } from "@monaco-editor/react";
-import { useState } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import { CopyIconButton } from "@/components/items/CopyIconButton";
+import { useEditorPreferences } from "@/components/settings/EditorPreferencesProvider";
 import {
   CODE_EDITOR_EDIT_MIN_HEIGHT,
   CODE_EDITOR_MIN_HEIGHT,
   clampEditorHeight,
+  editorLineHeight,
   monacoLanguage,
 } from "@/lib/code-editor";
+import { EDITOR_THEMES } from "@/lib/constants/editor-preferences";
+import { EDITOR_THEME_DATA, monacoThemeId } from "@/lib/editor-themes";
 import { cn } from "@/lib/utils";
 
 // Monaco loads from jsDelivr at runtime instead of being bundled. Keep this in step with the
@@ -16,31 +20,14 @@ import { cn } from "@/lib/utils";
 const MONACO_VERSION = "0.58.0";
 loader.config({ paths: { vs: `https://cdn.jsdelivr.net/npm/monaco-editor@${MONACO_VERSION}/min/vs` } });
 
-const THEME = "devstash-dark";
-const LINE_HEIGHT = 18;
 const VERTICAL_PADDING = 12;
 
 // Tab indents in edit mode, so keyboard users need Monaco's toggle to leave the editor
 export const CODE_EDITOR_KEYBOARD_HINT = "Tab indents. Press Ctrl+M (Ctrl+Shift+M on Mac) to move focus with Tab.";
 
-// Matches the app's dark tokens: background #0a0a0a, translucent white for borders and scrollbars
-const defineTheme: BeforeMount = (monaco) => {
-  monaco.editor.defineTheme(THEME, {
-    base: "vs-dark",
-    inherit: true,
-    rules: [],
-    colors: {
-      "editor.background": "#0a0a0a",
-      "editor.lineHighlightBackground": "#ffffff0a",
-      "editorLineNumber.foreground": "#525252",
-      "editorLineNumber.activeForeground": "#a3a3a3",
-      "editorGutter.background": "#0a0a0a",
-      "scrollbarSlider.background": "#ffffff1f",
-      "scrollbarSlider.hoverBackground": "#ffffff33",
-      "scrollbarSlider.activeBackground": "#ffffff4d",
-      "scrollbar.shadow": "#00000000",
-    },
-  });
+// Every theme the user can pick, so switching it on /settings needs no new definition
+const defineThemes: BeforeMount = (monaco) => {
+  for (const theme of EDITOR_THEMES) monaco.editor.defineTheme(monacoThemeId(theme), EDITOR_THEME_DATA[theme]);
 };
 
 interface CodeEditorProps {
@@ -71,19 +58,7 @@ export function CodeEditor({
   describedById,
   isInvalid = false,
 }: CodeEditorProps) {
-  const minHeight = readOnly ? CODE_EDITOR_MIN_HEIGHT : CODE_EDITOR_EDIT_MIN_HEIGHT;
-  // First guess from the line count; Monaco reports the real height once mounted
-  const [height, setHeight] = useState(() =>
-    clampEditorHeight(value.split("\n").length * LINE_HEIGHT + VERTICAL_PADDING * 2, minHeight),
-  );
   const languageLabel = language?.trim() || "plain text";
-
-  const handleMount: OnMount = (editor, monaco) => {
-    setHeight(clampEditorHeight(editor.getContentHeight(), minHeight));
-    editor.onDidContentSizeChange((event) => setHeight(clampEditorHeight(event.contentHeight, minHeight)));
-    // Geist Mono loads after Monaco measures its glyphs; measure again so the cursor lines up
-    void document.fonts.ready.then(() => monaco.editor.remeasureFonts());
-  };
 
   function handleChange(next: string | undefined) {
     if (!onChange) return;
@@ -129,54 +104,99 @@ export function CodeEditor({
         <CopyIconButton text={value} idleLabel="Copy code" disabled={value === ""} />
       </div>
 
-      <Editor
-        value={value}
-        language={monacoLanguage(language)}
-        theme={THEME}
-        beforeMount={defineTheme}
-        onMount={handleMount}
-        onChange={handleChange}
-        loading={fallback}
-        height={height}
-        options={{
-          readOnly,
-          domReadOnly: readOnly,
-          ariaLabel,
-          automaticLayout: true,
-          fixedOverflowWidgets: true,
-          fontFamily: "var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
-          fontSize: 12,
-          lineHeight: LINE_HEIGHT,
-          padding: { top: VERTICAL_PADDING, bottom: VERTICAL_PADDING },
-          tabSize: 2,
-          wordWrap: "on",
-          minimap: { enabled: false },
-          scrollBeyondLastLine: false,
-          lineNumbersMinChars: 3,
-          lineDecorationsWidth: 8,
-          glyphMargin: false,
-          folding: false,
-          overviewRulerLanes: 0,
-          overviewRulerBorder: false,
-          hideCursorInOverviewRuler: true,
-          renderLineHighlight: readOnly ? "none" : "line",
-          // Snippets are fragments: no red squiggles for missing imports or undeclared names
-          renderValidationDecorations: "off",
-          quickSuggestions: false,
-          suggestOnTriggerCharacters: false,
-          wordBasedSuggestions: "off",
-          // No type popups over snippet code
-          hover: { enabled: "off" },
-          contextmenu: false,
-          scrollbar: {
-            // Below the 400px cap the editor doesn't scroll, so let the wheel scroll the drawer
-            alwaysConsumeMouseWheel: false,
-            useShadows: false,
-            verticalScrollbarSize: 8,
-            horizontalScrollbarSize: 8,
-          },
-        }}
-      />
+      {/* Until the user's editor settings arrive, the plain fallback at its usual size */}
+      <Suspense fallback={<div className={readOnly ? "max-h-[400px] overflow-auto" : "h-[120px]"}>{fallback}</div>}>
+        <MonacoEditor
+          value={value}
+          language={language}
+          readOnly={readOnly}
+          ariaLabel={ariaLabel}
+          fallback={fallback}
+          onChange={handleChange}
+        />
+      </Suspense>
     </div>
+  );
+}
+
+interface MonacoEditorProps {
+  value: string;
+  language: string | null;
+  readOnly: boolean;
+  ariaLabel: string;
+  // Shown while Monaco loads from the CDN, or for good if it can't
+  fallback: ReactNode;
+  onChange: (value: string | undefined) => void;
+}
+
+// Monaco with the user's settings from /settings. Suspends until AppShell's preferences query answers.
+function MonacoEditor({ value, language, readOnly, ariaLabel, fallback, onChange }: MonacoEditorProps) {
+  const preferences = useEditorPreferences();
+  const lineHeight = editorLineHeight(preferences.fontSize);
+  const minHeight = readOnly ? CODE_EDITOR_MIN_HEIGHT : CODE_EDITOR_EDIT_MIN_HEIGHT;
+  // First guess from the line count; Monaco reports the real height once mounted, and again
+  // whenever a font size or word wrap change moves it
+  const [height, setHeight] = useState(() =>
+    clampEditorHeight(value.split("\n").length * lineHeight + VERTICAL_PADDING * 2, minHeight),
+  );
+
+  const handleMount: OnMount = (editor, monaco) => {
+    setHeight(clampEditorHeight(editor.getContentHeight(), minHeight));
+    editor.onDidContentSizeChange((event) => setHeight(clampEditorHeight(event.contentHeight, minHeight)));
+    // Geist Mono loads after Monaco measures its glyphs; measure again so the cursor lines up
+    void document.fonts.ready.then(() => monaco.editor.remeasureFonts());
+  };
+
+  return (
+    <Editor
+      value={value}
+      language={monacoLanguage(language)}
+      theme={monacoThemeId(preferences.theme)}
+      beforeMount={defineThemes}
+      onMount={handleMount}
+      onChange={onChange}
+      loading={fallback}
+      height={height}
+      options={{
+        readOnly,
+        domReadOnly: readOnly,
+        ariaLabel,
+        automaticLayout: true,
+        fixedOverflowWidgets: true,
+        fontFamily: "var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+        fontSize: preferences.fontSize,
+        lineHeight,
+        padding: { top: VERTICAL_PADDING, bottom: VERTICAL_PADDING },
+        tabSize: preferences.tabSize,
+        // Monaco would otherwise guess the tab size from the content's indentation and ignore the setting
+        detectIndentation: false,
+        wordWrap: preferences.wordWrap ? "on" : "off",
+        minimap: { enabled: preferences.minimap },
+        scrollBeyondLastLine: false,
+        lineNumbersMinChars: 3,
+        lineDecorationsWidth: 8,
+        glyphMargin: false,
+        folding: false,
+        overviewRulerLanes: 0,
+        overviewRulerBorder: false,
+        hideCursorInOverviewRuler: true,
+        renderLineHighlight: readOnly ? "none" : "line",
+        // Snippets are fragments: no red squiggles for missing imports or undeclared names
+        renderValidationDecorations: "off",
+        quickSuggestions: false,
+        suggestOnTriggerCharacters: false,
+        wordBasedSuggestions: "off",
+        // No type popups over snippet code
+        hover: { enabled: "off" },
+        contextmenu: false,
+        scrollbar: {
+          // Below the 400px cap the editor doesn't scroll, so let the wheel scroll the drawer
+          alwaysConsumeMouseWheel: false,
+          useShadows: false,
+          verticalScrollbarSize: 8,
+          horizontalScrollbarSize: 8,
+        },
+      }}
+    />
   );
 }
