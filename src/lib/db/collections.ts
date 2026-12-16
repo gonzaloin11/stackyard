@@ -1,11 +1,11 @@
 import { cache } from "react";
 import type { Prisma } from "@/generated/prisma/client";
-import { COLLECTIONS_PER_PAGE, DASHBOARD_COLLECTIONS_LIMIT } from "@/lib/constants/pagination";
+import { COLLECTIONS_PER_PAGE, DASHBOARD_COLLECTIONS_LIMIT, FAVORITES_LIMIT } from "@/lib/constants/pagination";
 import { isSystemTypeSlug, SYSTEM_TYPE_SLUGS, type SystemTypeSlug } from "@/lib/constants/item-types";
 import { paginate, type Page } from "@/lib/pagination";
 import { prisma } from "@/lib/prisma";
 import type { CreateCollectionInput, UpdateCollectionInput } from "@/lib/validations/collections";
-import type { CollectionHeader, CollectionOption } from "@/types/collections";
+import type { CollectionHeader, CollectionOption, FavoriteCollection } from "@/types/collections";
 
 export type { CollectionHeader };
 
@@ -95,6 +95,19 @@ export async function getFavoriteCollections(userId: string): Promise<Collection
     orderBy: [{ name: "asc" }, { id: "asc" }],
     select: { id: true, name: true },
   });
+}
+
+// The favorites page's collections, newest edit first, with item counts. updatedAt stands in for
+// when the collection was favorited.
+export async function getFavoriteCollectionList(userId: string): Promise<FavoriteCollection[]> {
+  const collections = await prisma.collection.findMany({
+    where: { userId, isFavorite: true },
+    orderBy: NEWEST_EDIT_FIRST,
+    take: FAVORITES_LIMIT,
+    select: { id: true, name: true, updatedAt: true, _count: { select: { items: true } } },
+  });
+
+  return collections.map(({ _count, ...collection }) => ({ ...collection, itemCount: _count.items }));
 }
 
 export async function getCollectionStats(userId: string): Promise<CollectionStats> {

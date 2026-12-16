@@ -5,3 +5,6 @@ export const COLLECTIONS_PER_PAGE = 21;
 // The dashboard shows short fixed lists, not pages
 export const DASHBOARD_COLLECTIONS_LIMIT = 6;
 export const DASHBOARD_RECENT_ITEMS_LIMIT = 10;
+
+// /favorites lists every favorite on one page, capped so the queries stay bounded
+export const FAVORITES_LIMIT = 200;

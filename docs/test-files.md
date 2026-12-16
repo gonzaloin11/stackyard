@@ -90,6 +90,7 @@ These seventeen files are named by topic, not after the file they cover.
 | `src/lib/db/items-by-type.test.ts` | `getItemsByType` in `src/lib/db/items.ts` |
 | `src/lib/db/search-items.test.ts` | `getSearchItems` in `src/lib/db/items.ts` |
 | `src/lib/db/pinned-items.test.ts` | `getPinnedItems` in `src/lib/db/items.ts` |
+| `src/lib/db/favorites.test.ts` | `getFavoriteItems` in `src/lib/db/items.ts` and `getFavoriteCollectionList` in `src/lib/db/collections.ts` |
 | `src/lib/db/profile-queries.test.ts` | profile queries in `src/lib/db/items.ts` and `src/lib/db/users.ts` |
 | `src/lib/db/update-item.test.ts` | `updateItem` in `src/lib/db/items.ts` |
 
