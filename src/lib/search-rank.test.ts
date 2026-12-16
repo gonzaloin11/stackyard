@@ -9,6 +9,7 @@ function searchItem(overrides: Partial<SearchItem>): SearchItem {
     description: null,
     type: "snippet",
     tags: [],
+    isFavorite: false,
     lastUsedAt: null,
     updatedAt: new Date("2026-12-10T10:00:00Z"),
     preview: null,

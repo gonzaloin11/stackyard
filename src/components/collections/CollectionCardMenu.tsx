@@ -2,6 +2,7 @@
 
 import { MoreHorizontal, Pencil, Star, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { toggleCollectionFavorite } from "@/actions/favorites";
 import { DeleteCollectionDialog } from "@/components/collections/DeleteCollectionDialog";
 import { EditCollectionDialog } from "@/components/collections/EditCollectionDialog";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useFavoriteToggle } from "@/hooks/use-favorite-toggle";
 import { cn } from "@/lib/utils";
 import type { CollectionHeader } from "@/types/collections";
 
@@ -20,14 +22,13 @@ interface CollectionCardMenuProps {
   itemCount: number;
 }
 
-// A collection card's three-dots menu: Edit, Delete and Favorite (shown but disabled until that
-// action exists). `relative z-10` lifts the trigger above the card's stretched title link, so
-// opening the menu never opens the collection. The dialogs render outside the menu, which
+// A collection card's three-dots menu: Edit, Favorite or Unfavorite, and Delete. `relative z-10`
+// lifts the trigger above the card's stretched title link, so opening the menu never opens the collection. The dialogs render outside the menu, which
 // unmounts its items when it closes.
 export function CollectionCardMenu({ collection, itemCount }: CollectionCardMenuProps) {
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-  const { isFavorite } = collection;
+  const favorite = useFavoriteToggle(collection.isFavorite, (next) => toggleCollectionFavorite(collection.id, next));
 
   return (
     <>
@@ -49,9 +50,10 @@ export function CollectionCardMenu({ collection, itemCount }: CollectionCardMenu
             <Pencil aria-hidden />
             Edit
           </DropdownMenuItem>
-          <DropdownMenuItem disabled>
-            <Star aria-hidden className={cn(isFavorite && "fill-yellow-400 text-yellow-400")} />
-            {isFavorite ? "Favorited" : "Favorite"}
+          {/* A menu item is an action, so its label names what a click does */}
+          <DropdownMenuItem onClick={() => void favorite.toggle()}>
+            <Star aria-hidden className={cn(favorite.isFavorite && "fill-yellow-400 text-yellow-400")} />
+            {favorite.isFavorite ? "Unfavorite" : "Favorite"}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" onClick={() => setIsDeleteOpen(true)}>

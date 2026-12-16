@@ -10,6 +10,7 @@ export interface ItemSummary {
   // null for custom types: they have no icon or color yet
   type: SystemTypeSlug | null;
   tags: string[];
+  isFavorite: boolean;
   lastUsedAt: Date | null;
   updatedAt: Date;
 }
@@ -22,7 +23,6 @@ export interface ItemDetail extends ItemSummary {
   fileSize: number | null;
   mimeType: string | null;
   language: string | null;
-  isFavorite: boolean;
   isPinned: boolean;
   createdAt: Date;
   collections: { id: string; name: string }[];

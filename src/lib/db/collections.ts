@@ -150,6 +150,23 @@ export async function deleteCollection(userId: string, id: string): Promise<bool
   return count > 0;
 }
 
+// Stars or unstars one of the user's collections; false when it doesn't exist or isn't theirs.
+// Keeps updatedAt as setItemFavorite does, so starring doesn't reorder newest-edit lists.
+export async function setCollectionFavorite(userId: string, id: string, isFavorite: boolean): Promise<boolean> {
+  const collection = await prisma.collection.findFirst({ where: { id, userId }, select: { updatedAt: true } });
+  if (!collection) return false;
+
+  const { updatedAt } = collection;
+  const kept = await prisma.collection.updateMany({
+    where: { id, userId, updatedAt },
+    data: { isFavorite, updatedAt },
+  });
+  if (kept.count > 0) return true;
+
+  const { count } = await prisma.collection.updateMany({ where: { id, userId }, data: { isFavorite } });
+  return count > 0;
+}
+
 // Every collection of the user for the item forms' picker, by name. Free users hold at most 3.
 // Cached per request, like the other queries the app shell and pages share.
 export const getCollectionOptions = cache(async function getCollectionOptions(

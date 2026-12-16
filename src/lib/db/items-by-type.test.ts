@@ -33,7 +33,8 @@ describe("getItemsByType", () => {
         orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
         skip: 0,
         take: ITEMS_PER_PAGE,
-        select: expect.objectContaining({ content: true, url: true }),
+        // isFavorite feeds each card's star
+        select: expect.objectContaining({ isFavorite: true, content: true, url: true }),
       })
     );
   });
@@ -56,6 +57,7 @@ describe("getItemsByType", () => {
         id: "item_1",
         title: "useAuth hook",
         description: "Auth hook",
+        isFavorite: true,
         lastUsedAt: null,
         updatedAt: UPDATED_AT,
         itemType: { name: "snippet", isSystem: true },
@@ -72,6 +74,7 @@ describe("getItemsByType", () => {
         id: "item_1",
         title: "useAuth hook",
         description: "Auth hook",
+        isFavorite: true,
         lastUsedAt: null,
         updatedAt: UPDATED_AT,
         type: "snippet",

@@ -2,9 +2,11 @@
 
 import { Pencil, Star, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { toggleCollectionFavorite } from "@/actions/favorites";
 import { DeleteCollectionDialog } from "@/components/collections/DeleteCollectionDialog";
 import { EditCollectionDialog } from "@/components/collections/EditCollectionDialog";
 import { Button } from "@/components/ui/button";
+import { useFavoriteToggle } from "@/hooks/use-favorite-toggle";
 import { cn } from "@/lib/utils";
 import type { CollectionHeader } from "@/types/collections";
 
@@ -13,18 +15,18 @@ interface CollectionHeaderActionsProps {
   itemCount: number;
 }
 
-// Favorite, Edit and Delete on a collection's page. Favorite shows the collection's state but
-// stays disabled until that action exists.
+// Favorite, Edit and Delete on a collection's page
 export function CollectionHeaderActions({ collection, itemCount }: CollectionHeaderActionsProps) {
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-  const { isFavorite } = collection;
+  const favorite = useFavoriteToggle(collection.isFavorite, (next) => toggleCollectionFavorite(collection.id, next));
 
   return (
     <div className="flex shrink-0 items-center gap-1">
-      <Button variant="ghost" size="sm" disabled aria-pressed={isFavorite}>
-        <Star aria-hidden className={cn(isFavorite && "fill-yellow-400 text-yellow-400")} />
-        <ActionLabel>{isFavorite ? "Favorited" : "Favorite"}</ActionLabel>
+      {/* The label stays "Favorite": aria-pressed and the filled star carry the state */}
+      <Button variant="ghost" size="sm" aria-pressed={favorite.isFavorite} onClick={() => void favorite.toggle()}>
+        <Star aria-hidden className={cn(favorite.isFavorite && "fill-yellow-400 text-yellow-400")} />
+        <ActionLabel>Favorite</ActionLabel>
       </Button>
       <Button variant="ghost" size="sm" onClick={() => setIsEditOpen(true)}>
         <Pencil aria-hidden />
