@@ -1,14 +1,30 @@
-# Current Feature
+# Current Feature: Favorites Page
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- Star icon button in `TopBar` linking to `/favorites`
+- `/favorites` route in the `(app)` group, protected (`src/proxy.ts` matcher, `RequireSession`)
+- Fetch all of the signed-in user's favorited items and collections, scoped by `userId`
+- Compact list view (VS Code / terminal style), no cards
+- Each row: type icon, title, type badge, date
+- Separate sections for items and collections, each with a count
+- Clicking an item opens the `ItemDrawer`; clicking a collection goes to `/collections/[id]`
+- Empty state when there are no favorites
+- Sorted by most recently favorited, using `updatedAt`
 
 ## Notes
+
+- Spec: `context/features/favorites-spec.md`.
+- UI style: monospace or semi-monospace font, minimal padding, high density, subtle hover states, no cards or heavy borders, clean lines only.
+- `Item.isFavorite` and `Collection.isFavorite` already exist; no migration needed. Favorite toggles are still disabled in the item drawer and on collections, so the page shows only seeded favorites until toggling ships.
+- There is no `favoritedAt` column: `updatedAt` stands in, so any edit moves an entry up, and the date shown is the last update, not when it was favorited.
+- Follow the `/items/[type]` and `/collections` patterns: list read inside `<Suspense>`, own `error.tsx`, `RequireSession` with `callbackUrl`.
+- Open question for start: paginate (21 per page, like other lists) or show all favorites.
+- An earlier lesson mentions a stale `favorites` page in `.next/types`; run `npx next typegen` if `tsc` complains.
 
 <!-- Additional context, constraints, or details from the spec -->
 

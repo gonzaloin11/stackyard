@@ -15,3 +15,11 @@ export interface CollectionHeader {
   description: string | null;
   isFavorite: boolean;
 }
+
+// A row of the favorites page's collections list
+export interface FavoriteCollection {
+  id: string;
+  name: string;
+  itemCount: number;
+  updatedAt: Date;
+}

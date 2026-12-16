@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { DASHBOARD_RECENT_ITEMS_LIMIT, ITEMS_PER_PAGE } from "@/lib/constants/pagination";
+import { DASHBOARD_RECENT_ITEMS_LIMIT, FAVORITES_LIMIT, ITEMS_PER_PAGE } from "@/lib/constants/pagination";
 import { isSystemTypeSlug, SYSTEM_TYPE_SLUGS, type SystemTypeSlug } from "@/lib/constants/item-types";
 import type { Prisma } from "@/generated/prisma/client";
 import { assertOwnCollections } from "@/lib/db/collections";
@@ -61,6 +61,19 @@ export async function getPinnedItems(userId: string): Promise<ItemSummary[]> {
     where: { userId, isPinned: true },
     orderBy: NEWEST_EDIT_FIRST,
     take: PINNED_ITEMS_LIMIT,
+    select: itemSummarySelect,
+  });
+
+  return items.map(toItemSummary);
+}
+
+// The favorites page's items, newest edit first. There is no favoritedAt column, so updatedAt
+// stands in for when the item was favorited.
+export async function getFavoriteItems(userId: string): Promise<ItemSummary[]> {
+  const items = await prisma.item.findMany({
+    where: { userId, isFavorite: true },
+    orderBy: NEWEST_EDIT_FIRST,
+    take: FAVORITES_LIMIT,
     select: itemSummarySelect,
   });
 

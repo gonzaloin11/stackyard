@@ -1,6 +1,9 @@
+import Link from "next/link";
+import { Star } from "lucide-react";
 import { NewCollectionDialog } from "@/components/collections/NewCollectionDialog";
 import { NewItemDialog } from "@/components/items/NewItemDialog";
 import { SearchTrigger } from "@/components/search/SearchTrigger";
+import { buttonVariants } from "@/components/ui/button";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 
 export function TopBar() {
@@ -16,6 +19,14 @@ export function TopBar() {
       </div>
 
       <div className="flex items-center gap-2">
+        <Link
+          href="/favorites"
+          aria-label="Favorites"
+          title="Favorites"
+          className={buttonVariants({ variant: "ghost", size: "icon" })}
+        >
+          <Star aria-hidden />
+        </Link>
         <NewCollectionDialog />
         <NewItemDialog />
       </div>
