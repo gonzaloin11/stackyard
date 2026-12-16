@@ -1,16 +1,33 @@
-# Current Feature
+# Current Feature: Homepage Mockup
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- Static marketing homepage prototype in `prototypes/homepage/` (`index.html`, `styles.css`, `script.js`), dark theme, no framework, opens straight from the file
+- Fixed top nav: logo, Features and Pricing links, Sign In and Get Started buttons; nav gets more opaque on scroll
+- Hero text: "Stop Losing Your Developer Knowledge" headline with gradient text, subheadline about scattered knowledge, CTA buttons
+- Hero visual, side by side: "Your knowledge today..." chaos box with 8 floating icons (Notion, GitHub, Slack, VS Code, browser tabs, terminal, text file, bookmark); pulsing arrow; "...with DevStash" dashboard preview (sidebar nav plus item cards with colored top borders)
+- Chaos icons animated with `requestAnimationFrame`: drift, bounce off the box walls, subtle rotation and scale pulse, move away from the mouse cursor
+- Features: 6 cards (Code Snippets, AI Prompts, Instant Search, Commands, Files & Docs, Collections), each in its item type accent color
+- AI section: "Pro Feature" badge and checklist of AI capabilities on the left, code editor mockup with an "AI Generated Tags" demo on the right
+- Pricing: Free ($0, 50 items, 3 collections) and Pro ($8/mo, unlimited, AI features), Pro highlighted with "Most Popular"; a monthly/yearly toggle shows $72/yr
+- CTA "Ready to Organize Your Knowledge?" with a button; footer with logo, link columns and copyright with the current year
+- Sections fade in when scrolled into view
+- Mobile: chaos, arrow and dashboard stack vertically, arrow rotates 90° to point down, all grids single column; no horizontal scroll at 390 px
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- Spec: `context/homepage-mockup-spec.md` (not in `context/features/`).
+- The spec's accent colors differ from the app's item type colors (`globals.css` `@theme`, `ITEM_TYPE_META`): prompt amber `#f59e0b` vs purple `#8b5cf6`, command cyan `#06b6d4` vs orange `#f97316`, note green `#22c55e` vs yellow `#fde047`, file slate `#64748b` vs gray `#6b7280`, link/URL indigo `#6366f1` vs emerald `#10b981`. Snippet blue and image pink match. Decided at start: the app's colors.
+- Feature card colors: Code Snippets snippet blue, AI Prompts prompt purple, Instant Search link emerald, Commands command orange, Files & Docs image pink (file gray reads as disabled), Collections note yellow.
+- The free/pro numbers match `project-overview.md` (50 items, 3 collections, $8/mo, $72/yr = 25% off).
+- Third-party logos (Notion, GitHub, Slack, VS Code): use simple inline SVG marks, no copied brand assets beyond recognizable icons; decide at start.
+- Respect `prefers-reduced-motion` for the floating icons, arrow pulse and fade-ins.
+- Prototype only: no Next.js route, no `src/` change, no unit tests (nothing under `src/lib`, `src/actions` or `src/app/api`). ESLint's flat config has no ignore for `prototypes/**`, so `npm run lint` will lint `script.js`; keep it clean or add the ignore.
+- Verify in the browser: animations, mouse repel, pricing toggle, nav opacity, 390 px layout (measure in an iframe if Playwright's viewport stops at 488 px).
 
  ## History
  <!-- Keep this updated. Earliest to latest -->
