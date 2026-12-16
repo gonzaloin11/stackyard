@@ -362,6 +362,15 @@ _2026-12-16_
 - **Fix:** served the folder through Playwright itself: `page.route('http://proto.test/**', (route) => route.fulfill({ path: '<folder>/' + new URL(route.request().url()).pathname.slice(1) }))`, then `page.goto('http://proto.test/index.html')`. Pages, CSS, JS and same-origin iframes loaded; Google Fonts came from the network.
 - **Rule:** to view a static file in Playwright, fulfill a fake origin with `page.route` instead of `file://` or an ad hoc server. For hand checks the user has Live Server (`ritwickdey.liveserver`) in VS Code.
 
+### A held server action never finishes after `page.goBack()`
+
+_2026-12-16_
+
+- **Symptom:** a race test held the New item save with `page.route` for 4 s, pressed Back, then waited for the save to finish. The save never landed: the request log showed `failed net::ERR_ABORTED`, no row was written, and the test checked nothing.
+- **Cause:** both pages had been opened with `page.goto`, so `page.goBack()` loaded a new document and the browser cancelled the pending fetch. With in-app navigation first (a sidebar link, then `history.back()`), the request survived, but Next applied the Back only after the pending server action finished, so the dialog stayed open for the whole save.
+- **Fix:** reached the page through a client-side link and used `page.evaluate(() => history.back())`; the request was no longer aborted and "Item created" showed. The race the test targeted (a save finishing after Back had closed its dialog) could not be produced, because Next holds the Back until the action ends.
+- **Rule:** in a race test around server actions, reach the page by client-side navigation and go back with `history.back()`, never `page.goto` + `page.goBack()`. Log `requestfailed` for `next-action` requests, and confirm the delayed request actually completed before trusting the result.
+
 ## Dependencies
 
 ### ESLint 10 breaks `eslint-config-next` peer dependencies
