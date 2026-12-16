@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { ChangePasswordForm } from "@/components/settings/ChangePasswordForm";
 import { DeleteAccountDialog } from "@/components/settings/DeleteAccountDialog";
+import { EditorPreferencesForm, EditorPreferencesSkeleton } from "@/components/settings/EditorPreferencesForm";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getCollectionStats } from "@/lib/db/collections";
 import { getItemStats } from "@/lib/db/items";
@@ -10,7 +12,8 @@ import { getSession } from "@/lib/session";
 const SIGN_IN_TO_SETTINGS = "/sign-in?callbackUrl=%2Fsettings";
 
 // Reads the session cookie, so it renders at request time inside the page's <Suspense>.
-// Holds the account actions: change password (credentials accounts only) and delete account.
+// Holds the editor preferences (every account, the demo one included) and the account actions:
+// change password (credentials accounts only) and delete account.
 export async function SettingsContent() {
   const session = await getSession();
   const userId = session?.user?.id;
@@ -25,16 +28,37 @@ export async function SettingsContent() {
   // The session outlived the account (deleted elsewhere)
   if (!user) redirect(SIGN_IN_TO_SETTINGS);
 
+  const editorPreferences = (
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <h2>Editor preferences</h2>
+        </CardTitle>
+        <CardDescription>How code snippets and commands look. Changes save automatically.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        {/* Reads AppShell's streamed preferences, the same ones every code editor uses */}
+        <Suspense fallback={<EditorPreferencesSkeleton />}>
+          <EditorPreferencesForm />
+        </Suspense>
+      </CardContent>
+    </Card>
+  );
+
   if (user.isDemo) {
     return (
-      <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
-        This is the shared demo account: its password can&apos;t be changed and it can&apos;t be deleted.
-      </p>
+      <>
+        {editorPreferences}
+        <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
+          This is the shared demo account: its password can&apos;t be changed and it can&apos;t be deleted.
+        </p>
+      </>
     );
   }
 
   return (
     <>
+      {editorPreferences}
       {/* GitHub-only accounts have no password to change */}
       {user.hasPassword && (
         <Card>

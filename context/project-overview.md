@@ -886,7 +886,7 @@ devstash/
 │   │   │   ├── items/[type]/          # /items/snippets, /items/prompts…
 │   │   │   ├── collections/           # all collections (/collections)
 │   │   │   │   └── [id]/              # one collection, items grouped by type
-│   │   │   └── settings/              # password, delete account (/settings); later billing, export
+│   │   │   └── settings/              # editor preferences, password, delete account (/settings); later billing, export
 │   │   ├── api/
 │   │   │   ├── auth/
 │   │   │   │   ├── [...nextauth]/

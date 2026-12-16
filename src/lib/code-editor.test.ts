@@ -4,6 +4,7 @@ import {
   CODE_EDITOR_MAX_HEIGHT,
   CODE_EDITOR_MIN_HEIGHT,
   clampEditorHeight,
+  editorLineHeight,
   monacoLanguage,
 } from "@/lib/code-editor";
 
@@ -57,5 +58,17 @@ describe("clampEditorHeight", () => {
   it("uses the minimum when the height isn't a number", () => {
     expect(clampEditorHeight(Number.NaN)).toBe(CODE_EDITOR_MIN_HEIGHT);
     expect(clampEditorHeight(Number.POSITIVE_INFINITY, CODE_EDITOR_EDIT_MIN_HEIGHT)).toBe(CODE_EDITOR_EDIT_MIN_HEIGHT);
+  });
+});
+
+describe("editorLineHeight", () => {
+  it("keeps the original 12px font on an 18px line", () => {
+    expect(editorLineHeight(12)).toBe(18);
+  });
+
+  it("scales with the font size, rounded to whole pixels", () => {
+    expect(editorLineHeight(10)).toBe(15);
+    expect(editorLineHeight(13)).toBe(20);
+    expect(editorLineHeight(20)).toBe(30);
   });
 });

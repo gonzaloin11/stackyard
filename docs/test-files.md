@@ -12,6 +12,7 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/actions/collections.test.ts` | `src/actions/collections.ts` |
 | `src/actions/items.test.ts` | `src/actions/items.ts` |
 | `src/actions/profile.test.ts` | `src/actions/profile.ts` |
+| `src/actions/settings.test.ts` | `src/actions/settings.ts` |
 
 ## Route handlers: `src/app/api/`
 
@@ -35,6 +36,8 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/lib/auth-redirect.test.ts` | `src/lib/auth-redirect.ts` |
 | `src/lib/code-editor.test.ts` | `src/lib/code-editor.ts` |
 | `src/lib/collection-options.test.ts` | `src/lib/collection-options.ts` |
+| `src/lib/editor-preferences.test.ts` | `src/lib/editor-preferences.ts` |
+| `src/lib/editor-themes.test.ts` | `src/lib/editor-themes.ts` |
 | `src/lib/search-items.test.ts` | `src/lib/search-items.ts` |
 | `src/lib/collection-sections.test.ts` | `src/lib/collection-sections.ts` |
 | `src/lib/credentials.test.ts` | `src/lib/credentials.ts` |
@@ -62,12 +65,13 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/lib/constants/item-types.test.ts` | `src/lib/constants/item-types.ts` |
 | `src/lib/validations/auth.test.ts` | `src/lib/validations/auth.ts` |
 | `src/lib/validations/collections.test.ts` | `src/lib/validations/collections.ts` |
+| `src/lib/validations/editor-preferences.test.ts` | `src/lib/validations/editor-preferences.ts` |
 | `src/lib/validations/field-errors.test.ts` | `src/lib/validations/field-errors.ts` |
 | `src/lib/validations/items.test.ts` | `src/lib/validations/items.ts` |
 
 ## Database queries: `src/lib/db/`
 
-These twelve files are named by topic, not after the file they cover.
+These seventeen files are named by topic, not after the file they cover.
 
 | Test file | Covers |
 | --- | --- |
@@ -78,6 +82,7 @@ These twelve files are named by topic, not after the file they cover.
 | `src/lib/db/collection-items.test.ts` | `getCollectionItems` in `src/lib/db/items.ts` |
 | `src/lib/db/create-item.test.ts` | `createItem` in `src/lib/db/items.ts` |
 | `src/lib/db/current-user.test.ts` | `getCurrentUserId()` in `src/lib/db/users.ts` |
+| `src/lib/db/editor-preferences.test.ts` | `getEditorPreferences` and `saveEditorPreferences` in `src/lib/db/users.ts` |
 | `src/lib/db/delete-item.test.ts` | `deleteItem` in `src/lib/db/items.ts` |
 | `src/lib/db/file-items.test.ts` | `getFileItems` in `src/lib/db/items.ts` |
 | `src/lib/db/item-detail.test.ts` | `getItemDetail` in `src/lib/db/items.ts` |

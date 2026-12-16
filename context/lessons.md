@@ -135,6 +135,15 @@ _2026-12-10_
 - **Rule:** for a throwaway script against the dev database, use `.mts`, `file:///` imports and an inline `DATABASE_URL`; never source `.env`.
 - **Update (2026-12-10):** bare package imports fail the same way: `import { PrismaPg } from "@prisma/adapter-pg"` in a scratchpad script threw `ERR_MODULE_NOT_FOUND: Cannot find package '@prisma/adapter-pg'`. Import packages by file too: `file:///C:/Users/Hcins/devstash/node_modules/@prisma/adapter-pg/dist/index.mjs`.
 
+### A running dev server doesn't see a new Prisma column
+
+_2026-12-15_
+
+- **Symptom:** after `npx prisma migrate dev` and `npx prisma generate` added `editorPreferences` to `User`, the already-running `next dev` on port 3000 logged `PrismaClientValidationError` ... ``Unknown field `editorPreferences` for select statement on model `User`.`` on every page, while `npx tsc --noEmit` and the unit tests passed.
+- **Cause:** the dev server had loaded the generated client in `src/generated/prisma` before it was regenerated and kept the old model in memory, so the query used a client that didn't know the column.
+- **Fix:** the server couldn't be restarted from the session, so the change was checked on a production build instead: `DATABASE_URL="<development pooled url>" npm run build`, then `DATABASE_URL="<same>" AUTH_TRUST_HOST=true npx next start -p 3001`. Passing `DATABASE_URL` inline keeps `.env.production` from pointing either command at production.
+- **Rule:** restart `npm run dev` after any migration or `prisma generate`, as after a dependency update. If it can't be restarted, verify on a build served on another port with the development `DATABASE_URL` passed inline.
+
 ## Next.js (Cache Components)
 
 ### Route handler's `try/catch` swallows the prerender bail-out

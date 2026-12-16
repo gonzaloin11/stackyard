@@ -18,6 +18,8 @@ export const RATE_LIMITS = {
   deleteAccount: { attempts: 5, window: "15 m" },
   // Upload URLs, by user: each one lets the browser store up to 10 MB
   upload: { attempts: 30, window: "15 m" },
+  // Editor settings, by user: each change saves at once, so this leaves room for clicking through options
+  editorPreferences: { attempts: 60, window: "15 m" },
 } as const satisfies Record<string, RateLimitRule>;
 
 export type RateLimitName = keyof typeof RATE_LIMITS;
