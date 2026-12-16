@@ -70,6 +70,7 @@ export function ItemDrawer({ summary, detail, onRetry, onSaved, onDeleted, onDir
             key={summary.id}
             item={item}
             onEdit={() => setIsEditing(true)}
+            onSaved={onSaved}
             onDeleted={onDeleted}
             focusEdit={hasEdited}
           />

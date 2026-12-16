@@ -10,6 +10,7 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | --- | --- |
 | `src/actions/auth.test.ts` | `src/actions/auth.ts` |
 | `src/actions/collections.test.ts` | `src/actions/collections.ts` |
+| `src/actions/favorites.test.ts` | `src/actions/favorites.ts` |
 | `src/actions/items.test.ts` | `src/actions/items.ts` |
 | `src/actions/profile.test.ts` | `src/actions/profile.ts` |
 | `src/actions/settings.test.ts` | `src/actions/settings.ts` |
@@ -44,6 +45,7 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/lib/email.test.ts` | `src/lib/email.ts` |
 | `src/lib/email-verification.test.ts` | `src/lib/email-verification.ts` |
 | `src/lib/fetch-item-detail.test.ts` | `src/lib/fetch-item-detail.ts` |
+| `src/lib/favorites-sort.test.ts` | `src/lib/favorites-sort.ts` |
 | `src/lib/file-icons.test.ts` | `src/lib/file-icons.ts` |
 | `src/lib/files.test.ts` | `src/lib/files.ts` |
 | `src/lib/flags.test.ts` | `src/lib/flags.ts` |
@@ -91,6 +93,7 @@ These seventeen files are named by topic, not after the file they cover.
 | `src/lib/db/search-items.test.ts` | `getSearchItems` in `src/lib/db/items.ts` |
 | `src/lib/db/pinned-items.test.ts` | `getPinnedItems` in `src/lib/db/items.ts` |
 | `src/lib/db/favorites.test.ts` | `getFavoriteItems` in `src/lib/db/items.ts` and `getFavoriteCollectionList` in `src/lib/db/collections.ts` |
+| `src/lib/db/favorite-toggle.test.ts` | `setItemFavorite` in `src/lib/db/items.ts` and `setCollectionFavorite` in `src/lib/db/collections.ts` |
 | `src/lib/db/profile-queries.test.ts` | profile queries in `src/lib/db/items.ts` and `src/lib/db/users.ts` |
 | `src/lib/db/update-item.test.ts` | `updateItem` in `src/lib/db/items.ts` |
 

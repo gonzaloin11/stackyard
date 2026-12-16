@@ -1,6 +1,7 @@
 import { File } from "lucide-react";
 import { ItemCopyButton } from "@/components/items/ItemCopyButton";
 import { ItemDrawerTrigger } from "@/components/items/ItemDrawerTrigger";
+import { ItemFavoriteButton } from "@/components/items/ItemFavoriteButton";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ITEM_TYPE_META } from "@/lib/constants/item-types";
@@ -48,6 +49,7 @@ export function ItemCard({ item }: ItemCardProps) {
           <time dateTime={date.toISOString()} className="text-xs text-muted-foreground tabular-nums">
             {shortDateFormat.format(date)}
           </time>
+          <ItemFavoriteButton id={item.id} title={item.title} isFavorite={item.isFavorite} />
           {copyText && <ItemCopyButton text={copyText} title={item.title} />}
         </div>
       </div>

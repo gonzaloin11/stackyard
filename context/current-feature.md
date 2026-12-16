@@ -1,14 +1,30 @@
-# Current Feature
+# Current Feature: Favorite Toggle
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- The item drawer's Favorite button (`ItemDrawerActions.tsx`) is enabled once the item has loaded and toggles `Item.isFavorite`: filled yellow star and "Favorited" when on, outline star and "Favorite" when off, `aria-pressed` matching
+- The collection page's Favorite button (`CollectionHeaderActions.tsx`) is enabled and toggles `Collection.isFavorite` the same way
+- Collection cards (`CollectionCardMenu.tsx`, on `/collections` and the dashboard) get a working Favorite / Unfavorite menu entry; the card's existing star (`CollectionCard.tsx`) follows the new state
+- Item cards on `/items/[type]` (and the image and file layouts) get a star button that toggles the favorite without opening the drawer, like the copy button (`relative z-10` above the `ItemDrawerTrigger` overlay)
+- Server actions `toggleItemFavorite(itemId, isFavorite)` and `toggleCollectionFavorite(collectionId, isFavorite)` check the session with `getSignedInUserId()`, validate ids with `itemIdSchema` / `collectionIdSchema`, set the value given (not a blind flip, so a double click or two tabs can't invert it), scope the write with `updateMany({ where: { id, userId } })`, and answer `{ success, data, error, notFound }`
+- The star updates at once (optimistic), rolls back with an error toast on failure, and `router.refresh()` updates the Favorites page, dashboard stats ("Favorite items", "Favorite collections") and the sidebar's Favorites group
+- `/favorites` gets a Sort dropdown at the right of the heading: Newest (default), A to Z, Z to A, Type; the choice lives in `?sort` (default left out of the URL)
+- Unit tests for both actions and both queries: success, validation failure, signed out, not found / other user's row, database error
 
 ## Notes
+
+- Inline feature from `/feature load`. Today every Favorite control shows the state but is disabled (drawer, collection page, card menu); favorites only come from the seed.
+- Decided at start: both. Collection cards get a menu entry, item cards (grid, image and file rows) a star button.
+- Decided at start: toast only on failure; the star itself confirms success.
+- Decided at start: keep `updatedAt`. Starring isn't an edit, so newest-edit lists and the Favorites page don't reorder. The write passes the stored `updatedAt` back (Prisma's `@updatedAt` would otherwise bump it).
+- The drawer shows the item it loaded; after a toggle it should show the new state without refetching (same pattern as `updateItem`), and ignore a late answer for an item no longer open (`openItemIdRef`).
+- Pin stays disabled; out of scope.
+- No migration: `isFavorite` already exists on `Item` and `Collection`.
+- No rate limit on other item/collection writes; follow that unless decided otherwise.
 
 <!-- Additional context, constraints, or details from the spec -->
 

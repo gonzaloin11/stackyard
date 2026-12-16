@@ -1,5 +1,6 @@
 import { Image as ImageIcon } from "lucide-react";
 import { ItemDrawerTrigger } from "@/components/items/ItemDrawerTrigger";
+import { ItemFavoriteButton } from "@/components/items/ItemFavoriteButton";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { ITEM_TYPE_META } from "@/lib/constants/item-types";
 import { shortDateFormat } from "@/lib/date-format";
@@ -43,6 +44,7 @@ export function ImageCard({ item }: ImageCardProps) {
           >
             {shortDateFormat.format(date)}
           </time>
+          <ItemFavoriteButton id={item.id} title={item.title} isFavorite={item.isFavorite} className="shrink-0" />
         </CardTitle>
       </CardHeader>
     </Card>

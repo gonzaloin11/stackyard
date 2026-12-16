@@ -29,6 +29,7 @@ const itemSummarySelect = {
   id: true,
   title: true,
   description: true,
+  isFavorite: true,
   lastUsedAt: true,
   updatedAt: true,
   itemType: { select: { name: true, isSystem: true } },
@@ -45,7 +46,6 @@ const itemDetailSelect = {
   fileSize: true,
   mimeType: true,
   language: true,
-  isFavorite: true,
   isPinned: true,
   createdAt: true,
   collections: {
@@ -337,6 +337,22 @@ export async function deleteItem(userId: string, id: string): Promise<{ fileKey:
 
   const { count } = await prisma.item.deleteMany({ where: { id, userId } });
   return count > 0 ? { fileKey: item.fileKey } : null;
+}
+
+// Stars or unstars one of the user's items; false when it doesn't exist or isn't theirs.
+// Starring isn't an edit, so updatedAt keeps the last edit time and newest-edit lists don't
+// reorder. The write matches that time too; if an edit landed in between, the plain write still
+// saves the star and keeps the edit's newer time.
+export async function setItemFavorite(userId: string, id: string, isFavorite: boolean): Promise<boolean> {
+  const item = await prisma.item.findFirst({ where: { id, userId }, select: { updatedAt: true } });
+  if (!item) return false;
+
+  const { updatedAt } = item;
+  const kept = await prisma.item.updateMany({ where: { id, userId, updatedAt }, data: { isFavorite, updatedAt } });
+  if (kept.count > 0) return true;
+
+  const { count } = await prisma.item.updateMany({ where: { id, userId }, data: { isFavorite } });
+  return count > 0;
 }
 
 export async function getItemStats(userId: string): Promise<ItemStats> {

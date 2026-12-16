@@ -6,14 +6,26 @@ import { FAVORITES_LIMIT } from "@/lib/constants/pagination";
 import { getFavoriteCollectionList } from "@/lib/db/collections";
 import { getFavoriteItems } from "@/lib/db/items";
 import { getCurrentUserId } from "@/lib/db/users";
+import { parseFavoritesSort, sortFavoriteCollections, sortFavoriteItems } from "@/lib/favorites-sort";
 
 const LIMIT_NOTE = `Showing the ${FAVORITES_LIMIT} most recently updated.`;
 
-// /favorites: the signed-in user's favorite items and collections, newest edit first. Reads the
-// session, so it renders inside the page's <Suspense>.
-export async function FavoritesList() {
+interface FavoritesListProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+// /favorites: the signed-in user's favorite items and collections, in the ?sort order (newest
+// edit first by default). The queries load the newest ones up to the cap; the sort reorders
+// those. Reads the session and ?sort, so it renders inside the page's <Suspense>.
+export async function FavoritesList({ searchParams }: FavoritesListProps) {
+  const sort = parseFavoritesSort((await searchParams).sort);
   const userId = await getCurrentUserId();
-  const [items, collections] = await Promise.all([getFavoriteItems(userId), getFavoriteCollectionList(userId)]);
+  const [favoriteItems, favoriteCollections] = await Promise.all([
+    getFavoriteItems(userId),
+    getFavoriteCollectionList(userId),
+  ]);
+  const items = sortFavoriteItems(favoriteItems, sort);
+  const collections = sortFavoriteCollections(favoriteCollections, sort);
 
   if (items.length === 0 && collections.length === 0) {
     return <EmptyState message="No favorites yet. Star an item or a collection to find it here." />;

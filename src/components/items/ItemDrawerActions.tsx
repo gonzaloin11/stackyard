@@ -2,10 +2,12 @@
 
 import { Check, Copy, Pencil, Pin, Star, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
+import { toggleItemFavorite } from "@/actions/favorites";
 import { DeleteItemDialog } from "@/components/items/DeleteItemDialog";
 import { Button } from "@/components/ui/button";
 import { SheetFooter } from "@/components/ui/sheet";
 import { COPY_LABELS, useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
+import { useFavoriteToggle } from "@/hooks/use-favorite-toggle";
 import { itemCopyText } from "@/lib/item-fields";
 import { cn } from "@/lib/utils";
 import type { ItemDetail } from "@/types/items";
@@ -14,15 +16,24 @@ interface ItemDrawerActionsProps {
   // null while the detail loads or after it failed
   item: ItemDetail | null;
   onEdit: () => void;
+  // The drawer shows the saved favorite at once, without fetching the item again
+  onSaved: (item: ItemDetail) => void;
   onDeleted: (id: string) => void;
   // Focus Edit on mount: set when the drawer comes back from edit mode
   focusEdit: boolean;
 }
 
-// Copy, Edit and Delete work now. Favorite and Pin show the item's state but stay disabled
-// until those actions exist.
-export function ItemDrawerActions({ item, onEdit, onDeleted, focusEdit }: ItemDrawerActionsProps) {
+// Favorite, Copy, Edit and Delete work now. Pin shows the item's state but stays disabled
+// until that action exists.
+export function ItemDrawerActions({ item, onEdit, onSaved, onDeleted, focusEdit }: ItemDrawerActionsProps) {
   const { status: copyStatus, copy } = useCopyToClipboard();
+  const favorite = useFavoriteToggle(
+    item?.isFavorite ?? false,
+    (next) => toggleItemFavorite(item?.id, next),
+    (next) => {
+      if (item) onSaved({ ...item, isFavorite: next });
+    },
+  );
 
   // The same text the drawer shows. Files have nothing to copy yet.
   const copyText = item ? itemCopyText(item) : null;
@@ -31,14 +42,20 @@ export function ItemDrawerActions({ item, onEdit, onDeleted, focusEdit }: ItemDr
     if (copyText) void copy(copyText);
   }
 
-  const isFavorite = item?.isFavorite ?? false;
   const isPinned = item?.isPinned ?? false;
 
   return (
     <SheetFooter className="flex-row items-center gap-1 border-t border-border p-3">
-      <Button variant="ghost" size="sm" disabled aria-pressed={isFavorite}>
-        <Star aria-hidden className={cn(isFavorite && "fill-yellow-400 text-yellow-400")} />
-        <ActionLabel>{isFavorite ? "Favorited" : "Favorite"}</ActionLabel>
+      {/* The label stays "Favorite": aria-pressed and the filled star carry the state */}
+      <Button
+        variant="ghost"
+        size="sm"
+        disabled={!item}
+        aria-pressed={favorite.isFavorite}
+        onClick={() => void favorite.toggle()}
+      >
+        <Star aria-hidden className={cn(favorite.isFavorite && "fill-yellow-400 text-yellow-400")} />
+        <ActionLabel>Favorite</ActionLabel>
       </Button>
       <Button variant="ghost" size="sm" disabled aria-pressed={isPinned}>
         <Pin aria-hidden className={cn(isPinned && "fill-current")} />
