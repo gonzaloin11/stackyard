@@ -10,7 +10,7 @@ import { SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/compo
 import { ITEM_TYPE_META } from "@/lib/constants/item-types";
 import type { ItemDetailState } from "@/lib/fetch-item-detail";
 import { cn } from "@/lib/utils";
-import type { ItemDetail, ItemSummary } from "@/types/items";
+import type { ItemDetail, ItemFlags, ItemSummary } from "@/types/items";
 
 interface ItemDrawerProps {
   // Card data, shown at once while the detail loads
@@ -18,11 +18,20 @@ interface ItemDrawerProps {
   detail: ItemDetailState;
   onRetry: () => void;
   onSaved: (item: ItemDetail) => void;
+  onFlagsSaved: (id: string, flags: Partial<ItemFlags>) => void;
   onDeleted: (id: string) => void;
   onDirtyChange: (isDirty: boolean) => void;
 }
 
-export function ItemDrawer({ summary, detail, onRetry, onSaved, onDeleted, onDirtyChange }: ItemDrawerProps) {
+export function ItemDrawer({
+  summary,
+  detail,
+  onRetry,
+  onSaved,
+  onFlagsSaved,
+  onDeleted,
+  onDirtyChange,
+}: ItemDrawerProps) {
   const [isEditing, setIsEditing] = useState(false);
   // After leaving edit mode, focus goes back to the Edit button instead of the page
   const [hasEdited, setHasEdited] = useState(false);
@@ -70,7 +79,7 @@ export function ItemDrawer({ summary, detail, onRetry, onSaved, onDeleted, onDir
             key={summary.id}
             item={item}
             onEdit={() => setIsEditing(true)}
-            onSaved={onSaved}
+            onFlagsSaved={onFlagsSaved}
             onDeleted={onDeleted}
             focusEdit={hasEdited}
           />

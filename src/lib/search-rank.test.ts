@@ -10,6 +10,7 @@ function searchItem(overrides: Partial<SearchItem>): SearchItem {
     type: "snippet",
     tags: [],
     isFavorite: false,
+    isPinned: false,
     lastUsedAt: null,
     updatedAt: new Date("2026-12-10T10:00:00Z"),
     preview: null,

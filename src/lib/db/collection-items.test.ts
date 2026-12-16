@@ -39,7 +39,7 @@ describe("getCollectionItems", () => {
     mocks.itemCount.mockResolvedValue(2);
   });
 
-  it("queries one page of the user's items linked to the collection, newest edit first", async () => {
+  it("queries one page of the user's items linked to the collection, pinned first, then newest edit", async () => {
     mocks.itemFindMany.mockResolvedValue([]);
 
     await getCollectionItems("user_1", "col_1");
@@ -49,7 +49,7 @@ describe("getCollectionItems", () => {
     expect(mocks.itemFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where,
-        orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+        orderBy: [{ isPinned: "desc" }, { updatedAt: "desc" }, { id: "asc" }],
         skip: 0,
         take: ITEMS_PER_PAGE,
         select: expect.objectContaining({

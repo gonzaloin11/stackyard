@@ -24,12 +24,16 @@ export const SEARCH_ITEMS_LIMIT = 500;
 
 // Newest edit first; id breaks ties so seeded rows with equal timestamps keep a stable order
 const NEWEST_EDIT_FIRST = [{ updatedAt: "desc" }, { id: "asc" }] satisfies Prisma.ItemOrderByWithRelationInput[];
+// Item listings: pinned items on top, each group newest edit first. Part of the query, so
+// pagination keeps the order across pages.
+const PINNED_FIRST = [{ isPinned: "desc" }, ...NEWEST_EDIT_FIRST] satisfies Prisma.ItemOrderByWithRelationInput[];
 
 const itemSummarySelect = {
   id: true,
   title: true,
   description: true,
   isFavorite: true,
+  isPinned: true,
   lastUsedAt: true,
   updatedAt: true,
   itemType: { select: { name: true, isSystem: true } },
@@ -46,7 +50,6 @@ const itemDetailSelect = {
   fileSize: true,
   mimeType: true,
   language: true,
-  isPinned: true,
   createdAt: true,
   collections: {
     select: { collection: { select: { id: true, name: true } } },
@@ -95,7 +98,7 @@ export async function getRecentItems(
   return items.map(toItemSummary);
 }
 
-// One page of the user's items of one system type, newest edit first, with the total.
+// One page of the user's items of one system type, pinned first, then newest edit, with the total.
 // Each card can copy its item, so the text to copy comes with the list.
 export async function getItemsByType(
   userId: string,
@@ -107,7 +110,7 @@ export async function getItemsByType(
   return paginate(page, ITEMS_PER_PAGE, () => prisma.item.count({ where }), async (skip, take) => {
     const items = await prisma.item.findMany({
       where,
-      orderBy: NEWEST_EDIT_FIRST,
+      orderBy: PINNED_FIRST,
       skip,
       take,
       select: { ...itemSummarySelect, content: true, url: true },
@@ -121,14 +124,14 @@ export async function getItemsByType(
 }
 
 // One page of the user's file items for the file list: each summary plus the stored file's name
-// and size
+// and size, pinned first
 export async function getFileItems(userId: string, page = 1): Promise<Page<FileItemSummary>> {
   const where = { userId, itemType: { name: "file", isSystem: true } } satisfies Prisma.ItemWhereInput;
 
   return paginate(page, ITEMS_PER_PAGE, () => prisma.item.count({ where }), async (skip, take) => {
     const items = await prisma.item.findMany({
       where,
-      orderBy: NEWEST_EDIT_FIRST,
+      orderBy: PINNED_FIRST,
       skip,
       take,
       select: { ...itemSummarySelect, fileName: true, fileSize: true, createdAt: true },
@@ -143,7 +146,8 @@ export async function getFileItems(userId: string, page = 1): Promise<Page<FileI
   });
 }
 
-// One page of the user's items in one collection, every type, newest edit first, with the total.
+// One page of the user's items in one collection, every type, pinned first, then newest edit,
+// with the total.
 // Empty for a collection that isn't the user's, since the items are filtered by userId too.
 export async function getCollectionItems(
   userId: string,
@@ -155,7 +159,7 @@ export async function getCollectionItems(
   return paginate(page, ITEMS_PER_PAGE, () => prisma.item.count({ where }), async (skip, take) => {
     const items = await prisma.item.findMany({
       where,
-      orderBy: NEWEST_EDIT_FIRST,
+      orderBy: PINNED_FIRST,
       skip,
       take,
       select: { ...itemSummarySelect, content: true, url: true, fileName: true, fileSize: true, createdAt: true },
@@ -339,19 +343,32 @@ export async function deleteItem(userId: string, id: string): Promise<{ fileKey:
   return count > 0 ? { fileKey: item.fileKey } : null;
 }
 
-// Stars or unstars one of the user's items; false when it doesn't exist or isn't theirs.
-// Starring isn't an edit, so updatedAt keeps the last edit time and newest-edit lists don't
-// reorder. The write matches that time too; if an edit landed in between, the plain write still
-// saves the star and keeps the edit's newer time.
+// Stars or unstars one of the user's items; false when it doesn't exist or isn't theirs
 export async function setItemFavorite(userId: string, id: string, isFavorite: boolean): Promise<boolean> {
+  return setItemFlag(userId, id, { isFavorite });
+}
+
+// Pins or unpins one of the user's items; false when it doesn't exist or isn't theirs
+export async function setItemPinned(userId: string, id: string, isPinned: boolean): Promise<boolean> {
+  return setItemFlag(userId, id, { isPinned });
+}
+
+// Starring and pinning aren't edits, so updatedAt keeps the last edit time and newest-edit lists
+// don't reorder. The write matches that time too; if an edit landed in between, the plain write
+// still saves the flag and keeps the edit's newer time.
+async function setItemFlag(
+  userId: string,
+  id: string,
+  flag: { isFavorite: boolean } | { isPinned: boolean },
+): Promise<boolean> {
   const item = await prisma.item.findFirst({ where: { id, userId }, select: { updatedAt: true } });
   if (!item) return false;
 
   const { updatedAt } = item;
-  const kept = await prisma.item.updateMany({ where: { id, userId, updatedAt }, data: { isFavorite, updatedAt } });
+  const kept = await prisma.item.updateMany({ where: { id, userId, updatedAt }, data: { ...flag, updatedAt } });
   if (kept.count > 0) return true;
 
-  const { count } = await prisma.item.updateMany({ where: { id, userId }, data: { isFavorite } });
+  const { count } = await prisma.item.updateMany({ where: { id, userId }, data: flag });
   return count > 0;
 }
 

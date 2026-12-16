@@ -2,6 +2,7 @@ import { Download } from "lucide-react";
 import { createElement } from "react";
 import { ItemDrawerTrigger } from "@/components/items/ItemDrawerTrigger";
 import { ItemFavoriteButton } from "@/components/items/ItemFavoriteButton";
+import { PinnedIcon } from "@/components/items/PinnedIcon";
 import { buttonVariants } from "@/components/ui/button";
 import { ITEM_TYPE_META } from "@/lib/constants/item-types";
 import { shortDateFormat } from "@/lib/date-format";
@@ -52,6 +53,7 @@ export function FileRow({ item }: FileRowProps) {
           </time>
         </div>
       </div>
+      {item.isPinned && <PinnedIcon />}
       <ItemFavoriteButton id={item.id} title={item.title} isFavorite={item.isFavorite} className="size-10 md:size-7" />
       {/* Above the title button's ::after overlay, so a click downloads instead of opening the
           drawer. The file route redirects to R2 with Content-Disposition: attachment.

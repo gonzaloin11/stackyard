@@ -21,7 +21,7 @@ describe("getFileItems", () => {
     mocks.itemCount.mockResolvedValue(1);
   });
 
-  it("queries one page of the user's file items, newest edit first, with the file's name and size", async () => {
+  it("queries one page of the user's file items, pinned first, then newest edit, with the file's name and size", async () => {
     mocks.itemFindMany.mockResolvedValue([]);
 
     await getFileItems("user_1");
@@ -31,7 +31,7 @@ describe("getFileItems", () => {
     expect(mocks.itemFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where,
-        orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+        orderBy: [{ isPinned: "desc" }, { updatedAt: "desc" }, { id: "asc" }],
         skip: 0,
         take: ITEMS_PER_PAGE,
         select: expect.objectContaining({ fileName: true, fileSize: true, createdAt: true }),
