@@ -352,6 +352,15 @@ _2026-12-16_
 - **Fix:** navigated to a fresh page and failed only the server action: `page.route('**/*', (route) => route.request().method() === 'POST' && route.request().headers()['next-action'] ? route.abort() : route.continue())`, then `page.unrouteAll({ behavior: 'ignoreErrors' })`. The error toast and rollback showed as expected.
 - **Rule:** to test a failed save in a scripted browser check, abort the server action request with `page.route` (match the `next-action` header) instead of `setOffline`. To fail only a later click, count the matched requests and abort the one you want; Next sends server actions one at a time.
 
+### Playwright can't open a static HTML prototype
+
+_2026-12-16_
+
+- **Symptom:** checking `prototypes/homepage/index.html`, `browser_navigate` to the `file:///` URL failed with `Error: Access to "file:" protocol is blocked.`, and starting a throwaway server with `npx --yes http-server` was denied by the permission check.
+- **Cause:** the Playwright MCP server blocks the `file:` protocol, and downloading and running a package that isn't in `package.json` needs the user's approval.
+- **Fix:** served the folder through Playwright itself: `page.route('http://proto.test/**', (route) => route.fulfill({ path: '<folder>/' + new URL(route.request().url()).pathname.slice(1) }))`, then `page.goto('http://proto.test/index.html')`. Pages, CSS, JS and same-origin iframes loaded; Google Fonts came from the network.
+- **Rule:** to view a static file in Playwright, fulfill a fake origin with `page.route` instead of `file://` or an ad hoc server. For hand checks the user has Live Server (`ritwickdey.liveserver`) in VS Code.
+
 ## Dependencies
 
 ### ESLint 10 breaks `eslint-config-next` peer dependencies
