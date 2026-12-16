@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DevStash</title>
+    <meta
+      name="description"
+      content="One searchable place for your snippets, prompts, commands, notes, files, images and links."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <!-- Mark JS early so scroll-reveal content doesn't flash before it hides -->
+    <script>document.documentElement.classList.add("js");</script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="nav" data-nav>
+      <div class="nav__inner">
+        <a class="logo" href="#top" aria-label="DevStash home">
+          <span class="logo__mark" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </span>
+          DevStash
+        </a>
+        <nav class="nav__links" aria-label="Main">
+          <a href="#features">Features</a>
+          <a href="#pricing">Pricing</a>
+        </nav>
+        <div class="nav__actions">
+          <a class="btn btn--ghost" href="/sign-in">Sign in</a>
+          <a class="btn btn--primary" href="/register">Get started</a>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- Hero -->
+      <section class="hero" id="top">
+        <div class="hero__text reveal">
+          <p class="eyebrow">For developers who keep losing things</p>
+          <h1 class="hero__title">
+            Stop Losing Your
+            <span class="gradient-text">Developer Knowledge</span>
+          </h1>
+          <p class="hero__lede">
+            Snippets in Gists, prompts in old chats, commands in your shell history, links in
+            47 open tabs. DevStash keeps all of it in one place you can search in a keystroke.
+          </p>
+          <div class="hero__ctas">
+            <a class="btn btn--primary btn--lg" href="/register">Start your stash free</a>
+            <a class="btn btn--outline btn--lg" href="#features">See what it stores</a>
+          </div>
+        </div>
+
+        <div class="transform reveal">
+          <figure class="panel chaos" data-chaos>
+            <figcaption class="panel__label">Your knowledge today...</figcaption>
+            <div class="chaos__field" data-chaos-field>
+              <div class="tool" data-tool>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M9 16V8l6 8V8"/></svg>
+                <span>Notion</span>
+              </div>
+              <div class="tool" data-tool>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="5.5" r="2"/><circle cx="6" cy="18.5" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 7.5v9M18 10c0 4-7 3.5-11.2 6.9"/></svg>
+                <span>GitHub Gists</span>
+              </div>
+              <div class="tool" data-tool>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 4v16M14.5 4v16M4 9.5h16M4 14.5h16"/></svg>
+                <span>Slack</span>
+              </div>
+              <div class="tool" data-tool>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 3 21 5.2v13.6L16.5 21 6 12z"/><path d="M3 9l3 3-3 3"/></svg>
+                <span>VS Code</span>
+              </div>
+              <div class="tool" data-tool>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M7 6V4h5v2M12 6V4h5v2"/></svg>
+                <span>47 tabs</span>
+              </div>
+              <div class="tool" data-tool>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12.5 15H17"/></svg>
+                <span>.bash_history</span>
+              </div>
+              <div class="tool" data-tool>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></svg>
+                <span>notes_final2.txt</span>
+              </div>
+              <div class="tool" data-tool>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+                <span>Bookmarks</span>
+              </div>
+            </div>
+          </figure>
+
+          <div class="arrow" aria-hidden="true">
+            <svg viewBox="0 0 48 48"><path d="M8 24h30M28 13l11 11-11 11"/></svg>
+          </div>
+
+          <figure class="panel order">
+            <figcaption class="panel__label">...with DevStash</figcaption>
+            <div class="mini-app" aria-hidden="true">
+              <div class="mini-app__bar">
+                <span class="mini-app__logo"></span>
+                <span class="mini-app__search">Search your stash <kbd>⌘K</kbd></span>
+              </div>
+              <div class="mini-app__body">
+                <ul class="mini-app__nav">
+                  <li class="is-active"><i style="--c: var(--snippet)"></i>Snippets</li>
+                  <li><i style="--c: var(--prompt)"></i>Prompts</li>
+                  <li><i style="--c: var(--command)"></i>Commands</li>
+                  <li><i style="--c: var(--note)"></i>Notes</li>
+                  <li><i style="--c: var(--link)"></i>Links</li>
+                  <li><i style="--c: var(--file)"></i>Files</li>
+                  <li><i style="--c: var(--image)"></i>Images</li>
+                </ul>
+                <div class="mini-app__grid">
+                  <div class="mini-card" style="--c: var(--snippet)"><b>useDebounce hook</b><span>typescript</span></div>
+                  <div class="mini-card" style="--c: var(--prompt)"><b>Code review prompt</b><span>prompt</span></div>
+                  <div class="mini-card" style="--c: var(--command)"><b>git reset --soft HEAD~1</b><span>bash</span></div>
+                  <div class="mini-card" style="--c: var(--note)"><b>Postgres index notes</b><span>note</span></div>
+                  <div class="mini-card" style="--c: var(--link)"><b>lucide.dev/icons</b><span>link</span></div>
+                  <div class="mini-card" style="--c: var(--image)"><b>Auth flow diagram</b><span>image</span></div>
+                </div>
+              </div>
+            </div>
+          </figure>
+        </div>
+      </section>
+
+      <!-- Features -->
+      <section class="section" id="features" aria-labelledby="features-title">
+        <div class="section__head reveal">
+          <p class="eyebrow">What goes in your stash</p>
+          <h2 class="section__title" id="features-title">Every kind of thing you look up twice</h2>
+        </div>
+        <div class="features">
+          <article class="feature reveal" style="--c: var(--snippet)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>
+            <h3>Code Snippets</h3>
+            <p>Save the hook, the regex, the Dockerfile. Syntax highlighting for every language, copy in one click.</p>
+          </article>
+          <article class="feature reveal" style="--c: var(--prompt)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg>
+            <h3>AI Prompts</h3>
+            <p>Keep the prompts that worked, with Markdown preview, instead of scrolling back through old chats.</p>
+          </article>
+          <article class="feature reveal" style="--c: var(--link)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/></svg>
+            <h3>Instant Search</h3>
+            <p>Press <kbd>⌘K</kbd> from any page. Titles, tags, types and content, best match first, typos forgiven.</p>
+          </article>
+          <article class="feature reveal" style="--c: var(--command)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12.5 15H17"/></svg>
+            <h3>Commands</h3>
+            <p>The flags you never remember. Pin the ones you run every week so they sit at the top.</p>
+          </article>
+          <article class="feature reveal" style="--c: var(--image)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>
+            <h3>Files &amp; Docs</h3>
+            <p>Upload PDFs, configs, CSVs and screenshots. Preview them in place, download them under their own name.</p>
+          </article>
+          <article class="feature reveal" style="--c: var(--note)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            <h3>Collections</h3>
+            <p>Group anything by project or topic. One item can live in several collections at once.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- AI -->
+      <section class="section ai" aria-labelledby="ai-title">
+        <div class="ai__copy reveal">
+          <span class="badge">Pro feature</span>
+          <h2 class="section__title" id="ai-title">Let AI do the filing</h2>
+          <p class="section__lede">
+            DevStash reads what you save and suggests how to organize it. Nothing changes until you accept it.
+          </p>
+          <ul class="checklist">
+            <li>Tag suggestions from the title and content</li>
+            <li>One-line summaries for long notes and files</li>
+            <li>Plain-English explanations of any snippet</li>
+            <li>Prompt optimizer that shows what it changed</li>
+          </ul>
+        </div>
+
+        <figure class="editor reveal" data-editor>
+          <div class="editor__bar" aria-hidden="true">
+            <i></i><i></i><i></i>
+            <span>use-debounce.ts</span>
+          </div>
+          <pre class="editor__code"><code><span class="k">export function</span> <span class="f">useDebounce</span>&lt;<span class="t">T</span>&gt;(value: <span class="t">T</span>, delay = <span class="n">300</span>) {
+  <span class="k">const</span> [debounced, setDebounced] = <span class="f">useState</span>(value);
+
+  <span class="f">useEffect</span>(() =&gt; {
+    <span class="k">const</span> id = <span class="f">setTimeout</span>(() =&gt; <span class="f">setDebounced</span>(value), delay);
+    <span class="k">return</span> () =&gt; <span class="f">clearTimeout</span>(id);
+  }, [value, delay]);
+
+  <span class="k">return</span> debounced;
+}</code></pre>
+          <figcaption class="editor__tags">
+            <span class="editor__tags-label">AI Generated Tags</span>
+            <ul>
+              <li style="--i: 0">react</li>
+              <li style="--i: 1">hooks</li>
+              <li style="--i: 2">debounce</li>
+              <li style="--i: 3">typescript</li>
+              <li style="--i: 4">performance</li>
+            </ul>
+            <span class="editor__tags-actions">
+              <button type="button" class="btn btn--primary btn--sm">Accept all</button>
+              <button type="button" class="btn btn--ghost btn--sm">Dismiss</button>
+            </span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- Pricing -->
+      <section class="section" id="pricing" aria-labelledby="pricing-title">
+        <div class="section__head section__head--center reveal">
+          <p class="eyebrow">Pricing</p>
+          <h2 class="section__title" id="pricing-title">Free while it fits. Pro when it doesn't.</h2>
+          <div class="billing" role="group" aria-label="Billing period" data-billing>
+            <button type="button" aria-pressed="true" data-period="monthly">Monthly</button>
+            <button type="button" aria-pressed="false" data-period="yearly">
+              Yearly <span class="billing__save">Save 25%</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="plans">
+          <article class="plan reveal">
+            <h3 class="plan__name">Free</h3>
+            <p class="plan__price"><span class="plan__amount">$0</span><span class="plan__per">forever</span></p>
+            <p class="plan__note">For a personal stash of the essentials.</p>
+            <ul class="plan__list">
+              <li>50 items</li>
+              <li>3 collections</li>
+              <li>Snippets, prompts, commands, notes and links</li>
+              <li>Search with <kbd>⌘K</kbd></li>
+              <li>JSON export</li>
+            </ul>
+            <a class="btn btn--outline btn--block" href="/register">Start free</a>
+          </article>
+
+          <article class="plan plan--pro reveal">
+            <span class="plan__flag">Most popular</span>
+            <h3 class="plan__name">Pro</h3>
+            <p class="plan__price" aria-live="polite">
+              <span class="plan__amount" data-price>$8</span><span class="plan__per" data-per>/ month</span>
+            </p>
+            <p class="plan__note" data-price-note>Billed monthly. Cancel anytime.</p>
+            <ul class="plan__list">
+              <li>Unlimited items and collections</li>
+              <li>File and image uploads</li>
+              <li>AI tags, summaries, code explanations and prompt optimizer</li>
+              <li>ZIP export with your files</li>
+              <li>Priority support</li>
+            </ul>
+            <a class="btn btn--primary btn--block" href="/register">Go Pro</a>
+          </article>
+        </div>
+      </section>
+
+      <!-- CTA -->
+      <section class="cta reveal" aria-labelledby="cta-title">
+        <h2 class="cta__title" id="cta-title">Ready to Organize Your Knowledge?</h2>
+        <p>Move your first ten snippets in tonight. Search for them tomorrow.</p>
+        <a class="btn btn--primary btn--lg" href="/register">Create your stash</a>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer__inner">
+        <div class="footer__brand">
+          <a class="logo" href="#top">
+            <span class="logo__mark" aria-hidden="true"><span></span><span></span><span></span></span>
+            DevStash
+          </a>
+          <p>One searchable home for developer knowledge.</p>
+        </div>
+        <nav class="footer__cols" aria-label="Footer">
+          <div>
+            <h3>Product</h3>
+            <a href="#features">Features</a>
+            <a href="#pricing">Pricing</a>
+            <a href="/register">Get started</a>
+          </div>
+          <div>
+            <h3>Account</h3>
+            <a href="/sign-in">Sign in</a>
+            <a href="/register">Create account</a>
+            <a href="/forgot-password">Reset password</a>
+          </div>
+          <div>
+            <h3>Legal</h3>
+            <a href="#">Privacy</a>
+            <a href="#">Terms</a>
+          </div>
+        </nav>
+      </div>
+      <p class="footer__copy">© <span data-year>2026</span> DevStash. All rights reserved.</p>
+    </footer>
+
+    <script src="script.js"></script>
+  </body>
+</html>
