@@ -1,14 +1,28 @@
-# Current Feature
+# Current Feature: Settings Page
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- New `/settings` page in the `(app)` route group (`src/app/(app)/settings/page.tsx`), so it shares the sidebar and top bar, with an `error.tsx` like `/profile`
+- `/settings` is protected: `/settings/:path*` joins the `src/proxy.ts` matcher, and the page content redirects to `/sign-in?callbackUrl=%2Fsettings` when the session has no user id or the user no longer exists
+- The user menu at the bottom of the sidebar (`src/components/layout/UserMenu.tsx`) gets a "Settings" item (Lucide `Settings` icon) between Profile and Sign out, linking to `/settings`
+- The account actions move from `/profile` to `/settings`: the "Change password" card (`ChangePasswordForm`, credentials accounts only) and the "Delete account" card (`DeleteAccountDialog`), with the same rules as today
+- The demo account note ("its password can't be changed and it can't be deleted") moves with them to `/settings`
+- `/profile` keeps only the account info (`ProfileInfo`) and the stats (`ProfileStats`)
+- Server actions (`changePassword`, `deleteAccount` in `src/actions/profile.ts`) keep their behaviour, session checks and rate limits; delete still signs out to `/sign-in?deleted=1`
 
 ## Notes
+
+- Inline feature, no spec file.
+- The request says "delete account and forgot password". `/profile` has no forgot-password action: it has "Change password" and "Delete account". Read as Change password; forgot password stays on `/sign-in` (`/forgot-password`). Confirm at start.
+- `DeleteAccountDialog` needs the item and collection counts (it says how much will be deleted), so the settings page still loads `getItemStats` and `getCollectionStats`, plus `getProfileUser` for `hasPassword` and `isDemo`.
+- Follow `ProfileContent`: read the session through `getSession()` inside the page's `<Suspense>`, never at the page top level.
+- Components can stay in `src/components/profile/` or move to `src/components/settings/`; decide at start. Moving them is a rename, no behaviour change.
+- `context/project-overview.md` lists `settings/` as planned for billing and export; this page is where those go later.
+- Likely no new unit tests: no new action, utility or route handler. Verify in the browser: menu link, protected route (307 signed out), change password and delete account from `/settings`, `/profile` without them, demo note.
 
 <!-- Additional context, constraints, or details from the spec -->
 

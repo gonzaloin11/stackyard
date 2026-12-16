@@ -13,7 +13,7 @@ export default function ProfilePage() {
       <Suspense
         fallback={
           <CardGridSkeleton
-            count={3}
+            count={2}
             className="flex flex-col gap-6"
             cardClassName="h-40 rounded-xl"
           />

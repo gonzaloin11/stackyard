@@ -882,11 +882,11 @@ devstash/
 │   │   ├── (app)/                     # route group: no URL segment
 │   │   │   ├── layout.tsx             # shared app shell: sidebar + topbar
 │   │   │   ├── dashboard/             # dashboard home (/dashboard)
-│   │   │   ├── profile/               # account info, stats, password, delete (/profile)
+│   │   │   ├── profile/               # account info and stats (/profile)
 │   │   │   ├── items/[type]/          # /items/snippets, /items/prompts…
 │   │   │   ├── collections/           # all collections (/collections)
 │   │   │   │   └── [id]/              # one collection, items grouped by type
-│   │   │   └── settings/              # planned: billing, export
+│   │   │   └── settings/              # password, delete account (/settings); later billing, export
 │   │   ├── api/
 │   │   │   ├── auth/
 │   │   │   │   ├── [...nextauth]/
