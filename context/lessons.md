@@ -343,6 +343,15 @@ _2026-12-15_
 - **Fix:** set each value with the native setter and an `input` event in `javascript_tool` (`Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true }))`), then clicked submit; the change saved ("Password updated.").
 - **Rule:** in Claude in Chrome, check `value.length` of typed fields before submitting, or set values through the native setter. Don't blame the app for a credentials error until the field values are confirmed.
 
+### `setOffline` closes the Playwright page mid-script
+
+_2026-12-16_
+
+- **Symptom:** a `browser_run_code_unsafe` script that called `page.context().setOffline(true)` to make the Pin save fail stopped with `TimeoutError: locator.getAttribute: Timeout 30000ms exceeded.`, and the next call failed with `Error: locator.allInnerTexts: Target page, context or browser has been closed`.
+- **Cause:** not confirmed. Taking the whole browser context offline against `next dev` closed the MCP page instead of failing only the server action; the app code was not involved (the same failure path worked afterwards).
+- **Fix:** navigated to a fresh page and failed only the server action: `page.route('**/*', (route) => route.request().method() === 'POST' && route.request().headers()['next-action'] ? route.abort() : route.continue())`, then `page.unrouteAll({ behavior: 'ignoreErrors' })`. The error toast and rollback showed as expected.
+- **Rule:** to test a failed save in a scripted browser check, abort the server action request with `page.route` (match the `next-action` header) instead of `setOffline`. To fail only a later click, count the matched requests and abort the one you want; Next sends server actions one at a time.
+
 ## Dependencies
 
 ### ESLint 10 breaks `eslint-config-next` peer dependencies
