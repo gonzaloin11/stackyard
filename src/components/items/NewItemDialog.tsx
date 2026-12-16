@@ -1,8 +1,8 @@
 "use client";
 
-import { Loader2, Plus } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent } from "react";
+import { Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition, type FormEvent, type RefObject } from "react";
 import { toast } from "sonner";
 import { createItem } from "@/actions/items";
 import { FileUpload } from "@/components/items/FileUpload";
@@ -17,7 +17,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import type { CreatableTypeSlug } from "@/lib/constants/item-types";
 import { fileBaseName, isFileItemType } from "@/lib/files";
@@ -36,12 +35,18 @@ const CREATE_FAILED = "Couldn't create the item. Try again.";
 const DEFAULT_TYPE: CreatableTypeSlug = "snippet";
 const EMPTY_VALUES: ItemFormValues = { title: "", description: "", content: "", language: "", url: "", tags: "" };
 
-// The top bar's "New item" button and its dialog. The fields follow the chosen type; the server
-// action validates everything, the client only blocks an empty title (and an empty link URL or a
-// missing upload).
-export function NewItemDialog() {
+interface NewItemDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  // The dialog has no trigger of its own (the top bar's New menu opens it), so focus goes here on close
+  finalFocus: RefObject<HTMLElement | null>;
+}
+
+// The New item dialog, opened from the top bar's New menu. The fields follow the chosen type; the
+// server action validates everything, the client only blocks an empty title (and an empty link URL
+// or a missing upload).
+export function NewItemDialog({ open, onOpenChange, finalFocus }: NewItemDialogProps) {
   const router = useRouter();
-  const [isOpen, setIsOpen] = useState(false);
   const [type, setType] = useState<CreatableTypeSlug>(DEFAULT_TYPE);
   const [values, setValues] = useState(EMPTY_VALUES);
   const [collectionIds, setCollectionIds] = useState<string[]>([]);
@@ -52,29 +57,23 @@ export function NewItemDialog() {
   const [isPending, startTransition] = useTransition();
   const fields = itemEditFields(type);
 
-  // The top bar outlives page changes, so a route change (browser Back, a link) closes the dialog.
-  // Adjusted during render, as in ItemDrawerProvider, so it never paints on the new page.
-  const pathname = usePathname();
-  const [dialogPathname, setDialogPathname] = useState(pathname);
-  if (pathname !== dialogPathname) {
-    setDialogPathname(pathname);
-    setIsOpen(false);
-  }
-
-  function handleOpenChange(open: boolean) {
+  // Every dialog starts blank. Adjusted during render when the menu opens it, so it never paints stale.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
     if (open) {
-      // Every dialog starts blank
       setType(DEFAULT_TYPE);
       setValues(EMPTY_VALUES);
       setCollectionIds([]);
       setFieldErrors({});
       setUpload(null);
       setIsUploading(false);
-      setIsOpen(true);
-      return;
     }
-    // Esc or a click outside can't close it while saving, nor drop typed text or an upload
-    // without asking. Closing unmounts FileUpload, which cancels or discards the upload.
+  }
+
+  // Esc or a click outside can't close it while saving, nor drop typed text or an upload without
+  // asking. Closing unmounts FileUpload, which cancels or discards the upload.
+  function requestClose() {
     if (isPending) return;
     const hasChanges =
       hasFormChanges(visibleFormValues(values, fields), EMPTY_VALUES) ||
@@ -82,7 +81,7 @@ export function NewItemDialog() {
       upload !== null ||
       isUploading;
     if (hasChanges && !window.confirm("Discard this new item?")) return;
-    setIsOpen(false);
+    onOpenChange(false);
   }
 
   // Errors belong to the last attempt; a field from another type must not show them again.
@@ -133,7 +132,7 @@ export function NewItemDialog() {
         return;
       }
 
-      setIsOpen(false);
+      onOpenChange(false);
       toast.success("Item created");
       // The lists, stats and sidebar counts are server-rendered: refetch them with the new item
       router.refresh();
@@ -144,13 +143,8 @@ export function NewItemDialog() {
     values.title.trim() === "" || (fields.url && values.url.trim() === "") || (fields.file && upload === null);
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      {/* Icon-only below sm, where the top bar has no room for both labels */}
-      <DialogTrigger render={<Button aria-label="New item" />}>
-        <Plus data-icon="inline-start" />
-        <span className="hidden sm:inline">New item</span>
-      </DialogTrigger>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)] sm:max-w-lg">
+    <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && requestClose()}>
+      <DialogContent finalFocus={finalFocus} className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)] sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>New item</DialogTitle>
           <DialogDescription>Pick a type, then fill in its fields.</DialogDescription>
@@ -190,7 +184,7 @@ export function NewItemDialog() {
           </div>
 
           <DialogFooter className="mt-0">
-            <Button type="button" variant="ghost" onClick={() => handleOpenChange(false)} disabled={isPending}>
+            <Button type="button" variant="ghost" onClick={requestClose} disabled={isPending}>
               Cancel
             </Button>
             <Button type="submit" disabled={isPending || isUploading || isMissingRequired}>

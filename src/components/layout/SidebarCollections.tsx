@@ -31,7 +31,7 @@ export async function SidebarCollections() {
   return (
     <>
       {favorites.length > 0 && (
-        <CollectionGroup label="Favorites">
+        <CollectionGroup label="Favorite collections">
           {favorites.map((collection) => (
             <CollectionMenuItem
               key={collection.id}
