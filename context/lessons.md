@@ -325,6 +325,15 @@ _2026-12-15_
 - **Fix:** read the page with a CSS locator (`page.locator('main h1')`) while the dialog was open. With cacheComponents, `main` can also hold the previous route kept hidden (`display: none`), so scope the locator or check visibility.
 - **Rule:** while a dialog is open, assert on page content with CSS locators, or close the dialog first; use role locators only inside the dialog.
 
+### Claude in Chrome typing adds a character to password fields
+
+_2026-12-15_
+
+- **Symptom:** on `/settings`, Change password answered `Current password is incorrect` for the right password. Reading the inputs showed `len: 16` in all three fields for 15-character passwords; on `/sign-in`, Chrome autofill had also put a saved email in front of the typed one (`Invalid email address`).
+- **Cause:** the Claude in Chrome `type` action, after a click and `ctrl+a Delete` on a password field, left one extra character in each value; autofill fills sign-in fields before typing starts. The form and action were fine.
+- **Fix:** set each value with the native setter and an `input` event in `javascript_tool` (`Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true }))`), then clicked submit; the change saved ("Password updated.").
+- **Rule:** in Claude in Chrome, check `value.length` of typed fields before submitting, or set values through the native setter. Don't blame the app for a credentials error until the field values are confirmed.
+
 ## Dependencies
 
 ### ESLint 10 breaks `eslint-config-next` peer dependencies

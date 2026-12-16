@@ -19,7 +19,7 @@ Read every one of these that exists. Glob first; the list may have grown.
 - Validation: `src/lib/validations/auth.ts`, `src/lib/validations/field-errors.ts`
 - Server actions and route handlers: `src/actions/auth.ts`, `src/actions/profile.ts`, `src/app/api/auth/register/route.ts`, `src/app/api/auth/verify-email/route.ts`
 - Data access: `src/lib/db/users.ts`, plus any `src/lib/db/` function the profile page calls
-- Pages and components: `src/app/(auth)/**`, `src/app/(app)/profile/**`, `src/app/(app)/layout.tsx`, `src/components/auth/**`, `src/components/profile/**`, `src/components/layout/UserMenu.tsx`, `src/components/layout/SidebarUser.tsx`
+- Pages and components: `src/app/(auth)/**`, `src/app/(app)/profile/**`, `src/app/(app)/settings/**`, `src/app/(app)/layout.tsx`, `src/components/auth/**`, `src/components/profile/**`, `src/components/settings/**`, `src/components/layout/UserMenu.tsx`, `src/components/layout/SidebarUser.tsx`
 - Schema and seed: `prisma/schema.prisma` (`User`, `Account`, `VerificationToken`), `prisma/seed.ts`, `prisma/seed-data.ts`
 - `*.test.ts` files next to the above: read them to learn intended behaviour, never as audit targets.
 

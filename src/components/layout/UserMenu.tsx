@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, User } from "lucide-react";
+import { LogOut, Settings, User } from "lucide-react";
 import Link from "next/link";
 import { useTransition } from "react";
 import { signOutUser } from "@/actions/auth";
@@ -52,6 +52,10 @@ export function UserMenu({ name, email, image }: UserMenuProps) {
             <DropdownMenuItem render={<Link href="/profile" />}>
               <User />
               Profile
+            </DropdownMenuItem>
+            <DropdownMenuItem render={<Link href="/settings" />}>
+              <Settings />
+              Settings
             </DropdownMenuItem>
             <DropdownMenuItem disabled={isSigningOut} onClick={handleSignOut}>
               <LogOut />
