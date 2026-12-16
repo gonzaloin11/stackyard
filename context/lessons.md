@@ -371,6 +371,15 @@ _2026-12-16_
 - **Fix:** reached the page through a client-side link and used `page.evaluate(() => history.back())`; the request was no longer aborted and "Item created" showed. The race the test targeted (a save finishing after Back had closed its dialog) could not be produced, because Next holds the Back until the action ends.
 - **Rule:** in a race test around server actions, reach the page by client-side navigation and go back with `history.back()`, never `page.goto` + `page.goBack()`. Log `requestfailed` for `next-action` requests, and confirm the delayed request actually completed before trusting the result.
 
+### A contrast check reads Tailwind colors as `lab()`, not `rgb()`
+
+_2026-12-16_
+
+- **Symptom:** a script measuring the highlighted menu row against its popup reported `bgVsPopup: 1.01` and `ringVsPopup: null` for every popup, although the ring was in the CSS. The raw values were `lab(15.204 0 0)` and `lab(7.78201 -0.0000149012 0)`.
+- **Cause:** Chrome returns Tailwind 4's `oklch()` tokens from `getComputedStyle` as `lab()`. The script parsed the numbers as `rgb` channels and its ring regex only matched `oklch(` and `rgb(`, so the lightness was misread and the ring was never found.
+- **Fix:** matched `lab\([^)]*\)` in `boxShadow` and converted the lightness to luminance (`Y = ((L + 16) / 116) ** 3` for `L > 8`, else `L / 903.3`; neutral grays only). The ring then measured 3.79:1 against the popup.
+- **Rule:** before computing contrast from `getComputedStyle`, print one raw color value and parse the format the browser actually returns. For tinted colors, convert the full `lab()` value, not only its lightness.
+
 ## Dependencies
 
 ### ESLint 10 breaks `eslint-config-next` peer dependencies
