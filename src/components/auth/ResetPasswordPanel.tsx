@@ -37,7 +37,9 @@ export async function ResetPasswordPanel({ searchParams }: ResetPasswordPanelPro
   return (
     <>
       <CardHeader>
-        <CardTitle>{copy.title}</CardTitle>
+        <CardTitle>
+          <h1>{copy.title}</h1>
+        </CardTitle>
         <CardDescription>{copy.description}</CardDescription>
       </CardHeader>
       <CardContent>

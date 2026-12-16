@@ -33,8 +33,9 @@ export function ImageCard({ item }: ImageCardProps) {
           className="relative size-full object-cover transition-transform duration-300 group-focus-within:scale-105 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-focus-within:scale-100 motion-reduce:group-hover:scale-100"
         />
       </div>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+      {/* minmax(0,1fr) so a long title truncates instead of widening the header */}
+      <CardHeader className="grid-cols-[minmax(0,1fr)]">
+        <CardTitle className="flex min-w-0 items-center gap-2">
           <ImageIcon aria-hidden className={cn("size-4 shrink-0", ITEM_TYPE_META.image.textClass)} />
           <ItemDrawerTrigger item={item} className="after:rounded-xl">
             {item.title}

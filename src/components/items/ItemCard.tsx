@@ -29,8 +29,10 @@ export function ItemCard({ item }: ItemCardProps) {
         meta?.borderClass ?? "border-l-border"
       )}
     >
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+      {/* minmax(0,1fr): an auto column grows to the title's unwrapped width, so the title
+          never truncates and the card's overflow-hidden cuts title and description */}
+      <CardHeader className="grid-cols-[minmax(0,1fr)]">
+        <CardTitle className="flex min-w-0 items-center gap-2">
           <Icon aria-hidden className={cn("size-4 shrink-0", meta?.textClass ?? "text-muted-foreground")} />
           <ItemDrawerTrigger item={summary} className="after:rounded-xl">
             {item.title}
@@ -51,8 +53,9 @@ export function ItemCard({ item }: ItemCardProps) {
           <time dateTime={date.toISOString()} className="text-xs text-muted-foreground tabular-nums">
             {shortDateFormat.format(date)}
           </time>
-          <ItemFavoriteButton id={item.id} title={item.title} isFavorite={item.isFavorite} />
-          {copyText && <ItemCopyButton text={copyText} title={item.title} />}
+          {/* 32 px tap targets on phones, so a missed tap on Copy doesn't change the favorite */}
+          <ItemFavoriteButton id={item.id} title={item.title} isFavorite={item.isFavorite} className="size-8 sm:size-6" />
+          {copyText && <ItemCopyButton text={copyText} title={item.title} className="size-8 sm:size-6" />}
         </div>
       </div>
     </Card>

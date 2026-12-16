@@ -11,7 +11,9 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Sign in</CardTitle>
+        <CardTitle>
+          <h1>Sign in</h1>
+        </CardTitle>
         <CardDescription>Welcome back to your stash.</CardDescription>
       </CardHeader>
       <CardContent>
