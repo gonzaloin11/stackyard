@@ -1,8 +1,8 @@
 "use client";
 
-import { FolderPlus, Loader2 } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent } from "react";
+import { Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition, type FormEvent, type RefObject } from "react";
 import { toast } from "sonner";
 import { createCollection } from "@/actions/collections";
 import { CollectionFormFields, type CollectionFormValues } from "@/components/collections/CollectionFormFields";
@@ -14,44 +14,44 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import type { FieldErrors } from "@/lib/validations/field-errors";
 
 const CREATE_FAILED = "Couldn't create the collection. Try again.";
 const EMPTY_VALUES: CollectionFormValues = { name: "", description: "" };
 
-// The top bar's "New collection" button and its dialog. The server action validates everything
-// (a name the user already has comes back as a name error); the client only blocks an empty name.
-export function NewCollectionDialog() {
+interface NewCollectionDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  // The dialog has no trigger of its own (the top bar's New menu opens it), so focus goes here on close
+  finalFocus: RefObject<HTMLElement | null>;
+}
+
+// The New collection dialog, opened from the top bar's New menu. The server action validates
+// everything (a name the user already has comes back as a name error); the client only blocks an
+// empty name.
+export function NewCollectionDialog({ open, onOpenChange, finalFocus }: NewCollectionDialogProps) {
   const router = useRouter();
-  const [isOpen, setIsOpen] = useState(false);
   const [values, setValues] = useState(EMPTY_VALUES);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [isPending, startTransition] = useTransition();
 
-  // The top bar outlives page changes, so a route change (browser Back, a link) closes the dialog.
-  // Adjusted during render, as in NewItemDialog, so it never paints on the new page.
-  const pathname = usePathname();
-  const [dialogPathname, setDialogPathname] = useState(pathname);
-  if (pathname !== dialogPathname) {
-    setDialogPathname(pathname);
-    setIsOpen(false);
-  }
-
-  function handleOpenChange(open: boolean) {
+  // Every dialog starts blank. Adjusted during render when the menu opens it, so it never paints stale.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
     if (open) {
-      // Every dialog starts blank
       setValues(EMPTY_VALUES);
       setFieldErrors({});
-      setIsOpen(true);
-      return;
     }
-    // Esc or a click outside can't close it while saving, nor drop typed text without asking
+  }
+
+  // Esc or a click outside can't close it while saving, nor drop typed text without asking
+  function requestClose() {
     if (isPending) return;
     const hasChanges = values.name.trim() !== "" || values.description.trim() !== "";
     if (hasChanges && !window.confirm("Discard this new collection?")) return;
-    setIsOpen(false);
+    onOpenChange(false);
   }
 
   function setField(field: keyof CollectionFormValues, value: string) {
@@ -78,7 +78,7 @@ export function NewCollectionDialog() {
         return;
       }
 
-      setIsOpen(false);
+      onOpenChange(false);
       toast.success("Collection created");
       // The stats, recent collections and sidebar are server-rendered: refetch them with the new one
       router.refresh();
@@ -86,13 +86,8 @@ export function NewCollectionDialog() {
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      {/* Icon-only below sm, where the top bar has no room for both labels */}
-      <DialogTrigger render={<Button variant="outline" aria-label="New collection" />}>
-        <FolderPlus data-icon="inline-start" />
-        <span className="hidden sm:inline">New collection</span>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+    <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && requestClose()}>
+      <DialogContent finalFocus={finalFocus} className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>New collection</DialogTitle>
           <DialogDescription>Group related items under one name.</DialogDescription>
@@ -102,7 +97,7 @@ export function NewCollectionDialog() {
           <CollectionFormFields idPrefix="new-collection" values={values} fieldErrors={fieldErrors} onChange={setField} />
 
           <DialogFooter className="mt-0">
-            <Button type="button" variant="ghost" onClick={() => handleOpenChange(false)} disabled={isPending}>
+            <Button type="button" variant="ghost" onClick={requestClose} disabled={isPending}>
               Cancel
             </Button>
             <Button type="submit" disabled={isPending || values.name.trim() === ""}>

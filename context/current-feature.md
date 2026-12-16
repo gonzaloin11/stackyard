@@ -1,14 +1,26 @@
-# Current Feature
+# Current Feature: Top Bar Mobile Cleanup
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- Below `sm` (640 px) the search box is replaced by a magnifier icon button that opens the same command palette (`aria-label` "Search", same `aria-keyshortcuts`); from `sm` up the input-style `SearchTrigger` stays, and its "Ctrl K" / "⌘K" badge shows from `md` up
+- "New item" and "New collection" become one "New" button with a menu (Item, Collection); each entry opens the existing dialog, which keeps its behaviour (discard prompt, can't close while saving, closes on a route change); focus returns to the "New" button when the dialog closes
+- Favorites moves from the top bar to the sidebar: a "Favorites" link (star icon) to `/favorites`, visible in the collapsed icon rail too, marked active on `/favorites`; the favorite collections group is relabelled "Favorite collections" so the sidebar doesn't show two "Favorites"
+- Button labels ("New") show from `lg` (1024 px) up; below that the buttons are icon-only with an `aria-label`
+- Every top-bar button has one size and style: ghost icon buttons for secondary actions, one solid "New", at least 40 px tall below `sm` for touch
+- Tighter spacing below `sm`: header `gap-2 px-3`; the logo wrapper is `w-60` only from `lg`, where it lines up with the sidebar
+- At 320, 390, 640, 800 and 1024 px: no horizontal overflow, no cut-off search text, every control reachable
 
 ## Notes
+
+- From the Playwright review on 2026-12-16 (screenshot `.playwright-mcp/topbar-small.png`): at 320 px the search box was 46 px wide (icon only), at 390 px it read "Searc...", at 640 px "Search you... Ctrl K"; Star, New collection and New item were 32, 36 and 36 px with three different styles; no target reached 44 px.
+- All six suggestions were approved by the user.
+- `NewItemDialog` and `NewCollectionDialog` own their `DialogTrigger` today; they need to open from a menu instead (controlled `open` or a shared trigger), without losing their open/close guards.
+- Playwright's window can't go below 488 px: measure narrow widths in a same-origin iframe (see `context/lessons.md`).
+- No server actions, utilities or route handlers change, so no new unit tests are expected; components are checked in the browser.
 
 <!-- Additional context, constraints, or details from the spec -->
 

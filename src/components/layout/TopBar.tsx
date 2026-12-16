@@ -1,35 +1,22 @@
-import Link from "next/link";
-import { Star } from "lucide-react";
-import { NewCollectionDialog } from "@/components/collections/NewCollectionDialog";
-import { NewItemDialog } from "@/components/items/NewItemDialog";
+import { NewMenu } from "@/components/layout/NewMenu";
 import { SearchTrigger } from "@/components/search/SearchTrigger";
-import { buttonVariants } from "@/components/ui/button";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 
+// Below sm: the sidebar toggle and name on the left, the search and New buttons on the right.
+// From sm the search box sits in the middle; from lg the name column lines up with the sidebar.
 export function TopBar() {
   return (
-    <header className="flex h-14 shrink-0 items-center gap-4 border-b border-border px-4">
-      <div className="flex w-60 items-center gap-2">
-        <SidebarTrigger />
+    <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-3 sm:gap-4 sm:px-4">
+      <div className="flex items-center gap-2 lg:w-60">
+        <SidebarTrigger className="size-10 sm:size-8" />
         <span className="text-lg font-semibold tracking-tight">devstash</span>
       </div>
 
-      <div className="mx-auto w-full max-w-md min-w-0">
+      <div className="ml-auto flex min-w-0 sm:mx-auto sm:w-full sm:max-w-md">
         <SearchTrigger />
       </div>
 
-      <div className="flex items-center gap-2">
-        <Link
-          href="/favorites"
-          aria-label="Favorites"
-          title="Favorites"
-          className={buttonVariants({ variant: "ghost", size: "icon" })}
-        >
-          <Star aria-hidden />
-        </Link>
-        <NewCollectionDialog />
-        <NewItemDialog />
-      </div>
+      <NewMenu />
     </header>
   );
 }
