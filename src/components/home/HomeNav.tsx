@@ -14,12 +14,13 @@ export function HomeNav() {
       <div className={cn(HOME_CONTAINER_CLASS, "flex h-16 items-center gap-8")}>
         <Logo />
         <nav aria-label="Main" className="hidden gap-6 text-sm text-muted-foreground md:flex">
-          <a href="#features" className="transition-colors hover:text-foreground">
+          {/* Root-relative, so the links also work from the auth pages, which share this nav */}
+          <Link href="/#features" className="transition-colors hover:text-foreground">
             Features
-          </a>
-          <a href="#pricing" className="transition-colors hover:text-foreground">
+          </Link>
+          <Link href="/#pricing" className="transition-colors hover:text-foreground">
             Pricing
-          </a>
+          </Link>
         </nav>
         <div className="ml-auto flex gap-2">
           {/* Most visitors are signed out, so their buttons show until the session is known */}

@@ -1,10 +1,9 @@
 "use client";
 
-import { LogOut, Settings, User } from "lucide-react";
+import { CircleUser, LogOut, Settings, User } from "lucide-react";
 import Link from "next/link";
 import { useTransition } from "react";
 import { signOutUser } from "@/actions/auth";
-import { UserAvatar } from "@/components/shared/UserAvatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,10 +18,9 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui
 interface UserMenuProps {
   name: string | null;
   email: string | null;
-  image: string | null;
 }
 
-export function UserMenu({ name, email, image }: UserMenuProps) {
+export function UserMenu({ name, email }: UserMenuProps) {
   const [isSigningOut, startSignOut] = useTransition();
   const displayName = name ?? email ?? "Account";
 
@@ -38,8 +36,12 @@ export function UserMenu({ name, email, image }: UserMenuProps) {
           <DropdownMenuTrigger
             render={<SidebarMenuButton size="lg" aria-label="Open account menu" />}
           >
-            <UserAvatar name={name} email={email} image={image} />
-            <div className="grid min-w-0 flex-1 text-left text-sm leading-tight">
+            {/* The collapsed icon rail hides the name, so the icon is the button's only visible content there */}
+            <CircleUser
+              aria-hidden
+              className="hidden group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:block"
+            />
+            <div className="grid min-w-0 flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
               <span className="truncate font-medium">{displayName}</span>
               {email && <span className="truncate text-xs text-muted-foreground">{email}</span>}
             </div>

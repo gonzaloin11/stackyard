@@ -6,6 +6,6 @@ export async function SidebarUser() {
   const session = await getSession();
   if (!session?.user) return null;
 
-  const { name, email, image } = session.user;
-  return <UserMenu name={name ?? null} email={email ?? null} image={image ?? null} />;
+  const { name, email } = session.user;
+  return <UserMenu name={name ?? null} email={email ?? null} />;
 }
