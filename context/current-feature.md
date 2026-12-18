@@ -1,16 +1,35 @@
-# Current Feature
+# Current Feature: Stripe Integration, Phase 1 (Core Infrastructure)
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- `stripe` installed at an exact version at least two weeks old; `getStripe()` in `src/lib/stripe.ts` creates the client on first use and throws `STRIPE_SECRET_KEY is not set` without the key, so `npm run build` passes with no `STRIPE_*` variable
+- `FREE_LIMITS` in `src/lib/constants/limits.ts`; `src/lib/constants/home.ts` builds the Free plan copy from it with the homepage text unchanged
+- `isFeatureGatingEnabled()` in `src/lib/flags.ts`, on unless `FEATURE_GATING_ENABLED` is exactly `"false"`
+- Usage-limits module: `src/lib/usage-limits.ts` (`hasProAccess`, `PlanLimit`, `PlanLimitError` with messages built from `FREE_LIMITS`) and `src/lib/db/usage-limits.ts` (`assertCanCreateItem`, `assertCanCreateCollection`, `assertProAccess`; counts scoped by `userId`; a missing user counts as Free); no callers yet
+- Billing helpers: `src/lib/billing-prices.ts` (`priceIdFor`, `periodForPrice`), `src/lib/billing.ts` (`isProStatus`, `pickCurrentSubscription`, `billingStateFrom`, `syncStripeCustomer`, `ensureStripeCustomer`, `cancelActiveSubscriptions`) and `billingPeriodSchema`; no callers yet
+- Migration `add_stripe_cancel_at` (`User.stripeCancelAt DateTime?`) applied to the development branch only
+- `session.user.isPro` from the existing per-request lookup (`refreshTokenUser` in `src/lib/session-user.ts`), still one query per render, still `null` for a deleted user, still fail-open; `src/proxy.ts` never reads it
+- `getBillingUser(userId)` in `src/lib/db/users.ts` and `RATE_LIMITS.billing` (10 per 15 minutes by user id)
+- `.env.example` Stripe block from the plan (no publishable key) and `FEATURE_GATING_ENABLED`; local `.env` sets it to `"false"`; `context/project-overview.md` drops `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`
+- Unit tests written first and failing first: the usage-limits module (both files, required), flags, billing, billing-prices, stripe client, session-user, `getBillingUser`, billing validation; listed in `docs/test-files.md`
+- `npm test` passes with new files near 100% lines and `src/lib/`, `src/actions/`, `src/app/api/` at 80% or more; `npx tsc --noEmit`, `npm run lint` and `npm run build` (development `DATABASE_URL`) clean
+- Browser check on development: sign-in, `/dashboard`, `/settings` and the homepage unchanged; a user deleted by script is still sent to `/sign-in`
 
 ## Notes
 
-<!-- Additional context, constraints, or details from the spec -->
+- Spec: `context/features/stripe-phase-1-spec.md`; reference: `docs/stripe-integration-plan.md` (sections 1 to 6). Phase 2 (`context/features/stripe-phase-2-spec.md`) wires the checks, webhook, checkout and UI.
+- Users see no change in this phase: nothing calls the limit checks or Stripe yet.
+- The plan's `src/lib/plan.ts` / `src/lib/db/plan.ts` are named `src/lib/usage-limits.ts` / `src/lib/db/usage-limits.ts`; `isProStatus` lives in `src/lib/billing.ts`.
+- Decided at start (2026-12-18): `past_due` does **not** keep Pro (only `active` and `trialing`); `stripeSubscriptionStatus String?` is added in the same migration and written by `billingStateFrom` / `syncStripeCustomer`; the demo account is seeded with `isPro: true`; `stripe@23.2.0` (published 2026-11-19, newest release at least two weeks old).
+- Follows from `past_due` not being Pro: `cancelActiveSubscriptions` cancels every subscription that can still charge (anything but `canceled` and `incomplete_expired`), not only Pro-status ones, so a deleted account with a `past_due` subscription stops being retried; `pickCurrentSubscription` prefers a Pro subscription, then one that hasn't ended, then the newest.
+- Server-only env values are read at call time, never at module load.
+- Migration on the development branch only, then restart `npm run dev`. Production needs `npx prisma migrate deploy` before this branch's deploy, not only before Phase 2: the Prisma adapter's user queries (GitHub sign-in) and `prisma.user.update` in `src/lib/account.ts` return every column, so they fail on a database without `stripeCancelAt` and `stripeSubscriptionStatus`; the user runs it.
+- Stripe Dashboard test-mode steps 1 and 2 (product, two prices, secret key) are done by the user; Phase 1 tests don't need them.
+- Out of scope: webhook route, checkout and portal actions, Billing card and other UI, wiring the checks into create paths, cancellation on account deletion, anything needing the Stripe CLI.
 
  ## History
   <!-- Keep this updated. Earliest to latest -->

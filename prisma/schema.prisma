@@ -21,11 +21,16 @@ model User {
   password      String? // argon2/bcrypt hash. Null for OAuth-only users
 
   // Billing: Stripe webhooks are the source of truth; these are a cache
-  isPro                  Boolean   @default(false)
-  stripeCustomerId       String?   @unique
-  stripeSubscriptionId   String?   @unique
-  stripePriceId          String?
-  stripeCurrentPeriodEnd DateTime?
+  isPro                    Boolean   @default(false)
+  stripeCustomerId         String?   @unique
+  stripeSubscriptionId     String?   @unique
+  stripePriceId            String?
+  // Stripe's status of that subscription (active, past_due, canceled...), so the Billing card can
+  // tell a failed payment apart; null without a subscription
+  stripeSubscriptionStatus String?
+  stripeCurrentPeriodEnd   DateTime?
+  // Set when the subscription is scheduled to end (canceled in the portal); null while it renews
+  stripeCancelAt           DateTime?
 
   // Code editor settings (font size, tab size, word wrap, minimap, theme). Null until the user
   // changes one; the app fills missing or invalid fields with defaults when reading it.

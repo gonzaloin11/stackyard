@@ -30,6 +30,39 @@ export async function getProfileUser(userId: string): Promise<ProfileUser | null
   return { ...profile, hasPassword: password !== null, isDemo: user.email === DEMO_USER_EMAIL };
 }
 
+export interface BillingUser {
+  id: string;
+  email: string;
+  isPro: boolean;
+  stripeCustomerId: string | null;
+  stripePriceId: string | null;
+  stripeSubscriptionStatus: string | null;
+  stripeCurrentPeriodEnd: Date | null;
+  stripeCancelAt: Date | null;
+  isDemo: boolean;
+}
+
+// The billing fields of the user's own row, for checkout, the portal and the Billing card.
+// null when the session outlives the user.
+export async function getBillingUser(userId: string): Promise<BillingUser | null> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      email: true,
+      isPro: true,
+      stripeCustomerId: true,
+      stripePriceId: true,
+      stripeSubscriptionStatus: true,
+      stripeCurrentPeriodEnd: true,
+      stripeCancelAt: true,
+    },
+  });
+  if (!user) return null;
+
+  return { ...user, isDemo: user.email === DEMO_USER_EMAIL };
+}
+
 // cache() dedupes the redirect check across every component in one request. getSession() already
 // returns null when the user was deleted, so no lookup is needed here. The sidebar callers render
 // in the (app) layout, which doesn't know the current path, so the redirect carries no callbackUrl.
