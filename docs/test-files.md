@@ -26,6 +26,12 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/app/api/items/[id]/file/route.test.ts` | `src/app/api/items/[id]/file/route.ts` |
 | `src/app/api/upload/route.test.ts` | `src/app/api/upload/route.ts` |
 
+## Auth config: `src/`
+
+| Test file | Covers |
+| --- | --- |
+| `src/auth.config.test.ts` | the `session` callback in `src/auth.config.ts` |
+
 ## Utilities: `src/lib/`
 
 | Test file | Covers |
@@ -36,6 +42,8 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/lib/auth-adapter.test.ts` | `src/lib/auth-adapter.ts` |
 | `src/lib/auth-errors.test.ts` | `src/lib/auth-errors.ts` |
 | `src/lib/auth-redirect.test.ts` | `src/lib/auth-redirect.ts` |
+| `src/lib/billing.test.ts` | `src/lib/billing.ts` |
+| `src/lib/billing-prices.test.ts` | `src/lib/billing-prices.ts` |
 | `src/lib/chaos-motion.test.ts` | `src/lib/chaos-motion.ts` |
 | `src/lib/code-editor.test.ts` | `src/lib/code-editor.ts` |
 | `src/lib/collection-options.test.ts` | `src/lib/collection-options.ts` |
@@ -62,12 +70,15 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/lib/safe-url.test.ts` | `src/lib/safe-url.ts` |
 | `src/lib/session.test.ts` | `src/lib/session.ts` |
 | `src/lib/session-user.test.ts` | `src/lib/session-user.ts` |
+| `src/lib/stripe.test.ts` | `src/lib/stripe.ts` |
 | `src/lib/token-store.test.ts` | `src/lib/token-store.ts` |
 | `src/lib/tokens.test.ts` | `src/lib/tokens.ts` |
 | `src/lib/upload-file.test.ts` | `src/lib/upload-file.ts` |
 | `src/lib/uploads.test.ts` | `src/lib/uploads.ts` |
+| `src/lib/usage-limits.test.ts` | `src/lib/usage-limits.ts` |
 | `src/lib/constants/item-types.test.ts` | `src/lib/constants/item-types.ts` |
 | `src/lib/validations/auth.test.ts` | `src/lib/validations/auth.ts` |
+| `src/lib/validations/billing.test.ts` | `src/lib/validations/billing.ts` |
 | `src/lib/validations/collections.test.ts` | `src/lib/validations/collections.ts` |
 | `src/lib/validations/editor-preferences.test.ts` | `src/lib/validations/editor-preferences.ts` |
 | `src/lib/validations/field-errors.test.ts` | `src/lib/validations/field-errors.ts` |
@@ -75,7 +86,7 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 
 ## Database queries: `src/lib/db/`
 
-These seventeen files are named by topic, not after the file they cover.
+Most of these files are named by topic, not after the file they cover.
 
 | Test file | Covers |
 | --- | --- |
@@ -99,5 +110,7 @@ These seventeen files are named by topic, not after the file they cover.
 | `src/lib/db/pin-toggle.test.ts` | `setItemPinned` in `src/lib/db/items.ts` |
 | `src/lib/db/profile-queries.test.ts` | profile queries in `src/lib/db/items.ts` and `src/lib/db/users.ts` |
 | `src/lib/db/update-item.test.ts` | `updateItem` in `src/lib/db/items.ts` |
+| `src/lib/db/billing-user.test.ts` | `getBillingUser` in `src/lib/db/users.ts` |
+| `src/lib/db/usage-limits.test.ts` | `src/lib/db/usage-limits.ts` |
 
 Update this file when you add, rename or remove a test file.

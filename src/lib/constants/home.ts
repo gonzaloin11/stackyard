@@ -1,5 +1,6 @@
 import { Code, File, Folder, Search, Sparkles, Terminal, type LucideIcon } from "lucide-react";
 import { SYSTEM_TYPE_SLUGS, type SystemTypeSlug } from "@/lib/constants/item-types";
+import { FREE_LIMITS } from "@/lib/constants/limits";
 
 // Content of the marketing homepage (src/app/page.tsx). The components map over these lists.
 
@@ -103,10 +104,6 @@ export const AI_CAPABILITIES = [
 
 export const AI_DEMO_TAGS = ["react", "hooks", "debounce", "typescript", "performance"] as const;
 
-// Free-tier limits. Move to src/lib/constants/limits.ts (FREE_LIMITS) when limits are enforced.
-const FREE_ITEMS = 50;
-const FREE_COLLECTIONS = 3;
-
 const PRO_MONTHLY = 8;
 const PRO_YEARLY = 72;
 const PRO_YEARLY_SAVINGS = PRO_MONTHLY * 12 - PRO_YEARLY;
@@ -133,8 +130,8 @@ export const PRO_PRICES: Record<BillingPeriod, PriceLabel> = {
 export const YEARLY_DISCOUNT_PERCENT = Math.round((PRO_YEARLY_SAVINGS / (PRO_MONTHLY * 12)) * 100);
 
 export const FREE_PLAN_FEATURES = [
-  `${FREE_ITEMS} items`,
-  `${FREE_COLLECTIONS} collections`,
+  `${FREE_LIMITS.items} items`,
+  `${FREE_LIMITS.collections} collections`,
   "Snippets, prompts, commands, notes and links",
   "Search with ⌘K",
   "JSON export",

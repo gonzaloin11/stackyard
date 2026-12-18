@@ -20,6 +20,8 @@ export const RATE_LIMITS = {
   upload: { attempts: 30, window: "15 m" },
   // Editor settings, by user: each change saves at once, so this leaves room for clicking through options
   editorPreferences: { attempts: 60, window: "15 m" },
+  // Stripe Checkout and Customer Portal sessions, by user: each click creates a session in Stripe
+  billing: { attempts: 10, window: "15 m" },
 } as const satisfies Record<string, RateLimitRule>;
 
 export type RateLimitName = keyof typeof RATE_LIMITS;

@@ -19,7 +19,8 @@ export default {
   callbacks: {
     session({ session, token }) {
       if (!token.sub) return session;
-      return { ...session, user: { ...session.user, id: token.sub } };
+      // isPro is refreshed from the database by the jwt callback in src/auth.ts; the proxy never reads it
+      return { ...session, user: { ...session.user, id: token.sub, isPro: token.isPro === true } };
     },
   },
 } satisfies NextAuthConfig;

@@ -27,7 +27,8 @@ export const DEMO_USER = {
   email: "demo@devstash.io",
   name: "Demo User",
   password: "12345678",
-  isPro: false,
+  // Pro, so the demo shows the whole product under gating (it holds more than 3 collections)
+  isPro: true,
 } as const;
 
 export const BCRYPT_ROUNDS = 12;
