@@ -277,6 +277,37 @@ _2026-12-13_
 - **Fix:** in R2 > bucket > Settings > CORS Policy (JSON tab): `AllowedOrigins` `http://localhost:3000` and `https://devstash-gamma-ashy.vercel.app`, `AllowedMethods` `["PUT"]`, `AllowedHeaders` `["Content-Type", "Content-Disposition"]`, `MaxAgeSeconds` 3600. The next upload worked. Downloads and previews need no `GET` rule: they reach R2 by a redirect that links and `<img>` follow without CORS.
 - **Rule:** any new origin that uploads (a custom domain, a Vercel preview URL) must be added to the bucket's CORS policy, and any new header signed into the PUT must be added to `AllowedHeaders`. When an upload fails, read the browser console before the server log: the PUT never reaches the app.
 
+## Billing (Stripe)
+
+### Two webhook events for one customer race and one answers 500
+
+_2026-12-19_
+
+- **Symptom:** `stripe trigger customer.subscription.updated` forwarded `customer.subscription.created` and `.updated` together; `stripe listen` showed `[500] POST http://localhost:3000/api/webhooks/stripe` for one of them, and the dev log said `Stripe webhook sync failed Error: [req_cZ78C2LlIgNaGL] No such subscription: 'sub_1UoWp40ahhqh2SJGxlmwrjql'`.
+- **Cause:** the route handled both events in parallel. Both found no DevStash user for the customer, both called `cancelActiveSubscriptions`, and both listed the same subscription as live. The first cancel won; Stripe answered the second with `resource_missing`, which the route turned into a 500.
+- **Fix:** `cancelActiveSubscriptions` (`src/lib/billing.ts`) treats an error with `type: "StripeInvalidRequestError"` and `code: "resource_missing"` from `subscriptions.cancel` as already canceled; any other error still throws. A second trigger logged no error.
+- **Rule:** Stripe sends related events at the same time, so any webhook side effect must be safe to run twice in parallel. Test webhooks with `stripe trigger`, which fires several events at once, not only with single-event unit tests.
+
+## Tooling (Stripe CLI)
+
+### `stripe` not found right after installing it
+
+_2026-12-19_
+
+- **Symptom:** after `winget install --id Stripe.StripeCli` succeeded ("Path environment variable modified; restart your shell"), the VS Code terminal answered `stripe : El término 'stripe' no se reconoce como nombre de un cmdlet`.
+- **Cause:** winget added the package folder to the user `Path`, but the open terminal, and every new tab VS Code starts, inherits the `Path` VS Code itself started with.
+- **Fix:** reloaded `Path` in the terminal: `$env:Path = [Environment]::GetEnvironmentVariable('Path','User') + ';' + [Environment]::GetEnvironmentVariable('Path','Machine')`; `stripe version` then printed `1.57.0`.
+- **Rule:** after installing a CLI, reload `Path` in each open terminal or restart VS Code; a new terminal tab is not enough.
+
+### `stripe listen` exits: `must specify events to forward`
+
+_2026-12-19_
+
+- **Symptom:** `stripe listen --forward-to localhost:3000/api/webhooks/stripe` printed `must specify events to forward using --events, --all-snapshot, or --all-thin` and exited, so a `stripe trigger` run right after reached nothing.
+- **Cause:** Stripe CLI 1.57.0 no longer forwards every event by default.
+- **Fix:** listed the 6 event types the route handles: `stripe listen --events checkout.session.completed,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,customer.subscription.paused,customer.subscription.resumed --forward-to localhost:3000/api/webhooks/stripe`.
+- **Rule:** start `stripe listen` with `--events` set to `SYNCED_EVENTS` in `src/app/api/webhooks/stripe/route.ts`, and keep the two lists the same. Its `whsec_` secret stays the same between runs, so `.env` needs it once.
+
 ## Testing (Vitest)
 
 ### Vitest cannot import `next-auth`: `Cannot find module '.../next/server'`

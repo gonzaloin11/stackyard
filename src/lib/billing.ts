@@ -112,7 +112,17 @@ export async function cancelActiveSubscriptions(customerId: string): Promise<voi
   const stripe = getStripe();
   const { data } = await stripe.subscriptions.list({ customer: customerId, status: "all", limit: 10 });
   const live = data.filter((subscription) => !ENDED_STATUSES.has(subscription.status));
-  await Promise.all(live.map((subscription) => stripe.subscriptions.cancel(subscription.id)));
+  await Promise.all(
+    live.map((subscription) => stripe.subscriptions.cancel(subscription.id).catch(ignoreAlreadyCanceled)),
+  );
+}
+
+// Two webhook events for one customer can race: both list the subscription as live, the first
+// cancels it, and Stripe answers the second with resource_missing. It is canceled either way.
+function ignoreAlreadyCanceled(error: unknown): void {
+  const { type, code } = (error ?? {}) as { type?: unknown; code?: unknown };
+  if (type === "StripeInvalidRequestError" && code === "resource_missing") return;
+  throw error;
 }
 
 // Stops everything that could still charge a customer, for account deletion: open Checkout
