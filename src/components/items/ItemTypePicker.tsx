@@ -1,3 +1,4 @@
+import { ProTypeTag } from "@/components/billing/ProTypeTag";
 import { CREATABLE_TYPE_SLUGS, ITEM_TYPE_META, type CreatableTypeSlug } from "@/lib/constants/item-types";
 
 interface ItemTypePickerProps {
@@ -13,7 +14,7 @@ export function ItemTypePicker({ value, onChange, disabled = false }: ItemTypePi
       <legend className="mb-2 text-sm font-medium">Type</legend>
       <div className="flex flex-wrap gap-2">
         {CREATABLE_TYPE_SLUGS.map((slug) => {
-          const { icon: Icon, singularLabel, textClass } = ITEM_TYPE_META[slug];
+          const { icon: Icon, singularLabel, textClass, proOnly } = ITEM_TYPE_META[slug];
           return (
             <label
               key={slug}
@@ -29,6 +30,7 @@ export function ItemTypePicker({ value, onChange, disabled = false }: ItemTypePi
               />
               <Icon aria-hidden className={`size-4 ${textClass}`} />
               {singularLabel}
+              {proOnly && <ProTypeTag />}
             </label>
           );
         })}

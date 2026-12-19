@@ -2,6 +2,7 @@ import { cache } from "react";
 import type { Prisma } from "@/generated/prisma/client";
 import { COLLECTIONS_PER_PAGE, DASHBOARD_COLLECTIONS_LIMIT, FAVORITES_LIMIT } from "@/lib/constants/pagination";
 import { isSystemTypeSlug, SYSTEM_TYPE_SLUGS, type SystemTypeSlug } from "@/lib/constants/item-types";
+import { assertCanCreateCollection } from "@/lib/db/usage-limits";
 import { paginate, type Page } from "@/lib/pagination";
 import { prisma } from "@/lib/prisma";
 import type { CreateCollectionInput, UpdateCollectionInput } from "@/lib/validations/collections";
@@ -119,12 +120,20 @@ export async function getCollectionStats(userId: string): Promise<CollectionStat
   return { collections, favoriteCollections };
 }
 
-// Throws Prisma's P2002 when the user already has a collection with this name
+// Throws Prisma's P2002 when the user already has a collection with this name, and PlanLimitError
+// when a Free user is at the collection limit. Serializable, so two parallel creates can't both
+// pass the count.
 export async function createCollection(userId: string, input: CreateCollectionInput): Promise<CollectionLink> {
-  return prisma.collection.create({
-    data: { userId, name: input.name, description: input.description },
-    select: { id: true, name: true },
-  });
+  return prisma.$transaction(
+    async (tx) => {
+      await assertCanCreateCollection(tx, userId);
+      return tx.collection.create({
+        data: { userId, name: input.name, description: input.description },
+        select: { id: true, name: true },
+      });
+    },
+    { isolationLevel: "Serializable" },
+  );
 }
 
 // Updates one of the user's collections and returns its new name and description; null when it

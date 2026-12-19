@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent, type RefObject } from "react";
 import { toast } from "sonner";
 import { createItem } from "@/actions/items";
+import { PlanUsageLine } from "@/components/billing/PlanUsageLine";
+import { ProFeatureGate } from "@/components/billing/ProFeatureGate";
+import { showUpgradeToast } from "@/components/billing/upgrade-toast";
 import { FileUpload } from "@/components/items/FileUpload";
 import { ItemFieldInputs } from "@/components/items/ItemFieldInputs";
 import { ItemFormField } from "@/components/items/ItemFormField";
@@ -128,7 +131,8 @@ export function NewItemDialog({ open, onOpenChange, finalFocus }: NewItemDialogP
 
       if (!result.success) {
         setFieldErrors(result.fieldErrors ?? {});
-        toast.error(result.error ?? CREATE_FAILED);
+        if (result.upgradeRequired) showUpgradeToast(result.error ?? CREATE_FAILED, (href) => router.push(href));
+        else toast.error(result.error ?? CREATE_FAILED);
         return;
       }
 
@@ -148,6 +152,7 @@ export function NewItemDialog({ open, onOpenChange, finalFocus }: NewItemDialogP
         <DialogHeader>
           <DialogTitle>New item</DialogTitle>
           <DialogDescription>Pick a type, then fill in its fields.</DialogDescription>
+          <PlanUsageLine limit="items" />
         </DialogHeader>
 
         <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-col">
@@ -155,19 +160,22 @@ export function NewItemDialog({ open, onOpenChange, finalFocus }: NewItemDialogP
             <ItemTypePicker value={type} onChange={handleTypeChange} disabled={isPending || isUploading} />
 
             {isFileItemType(type) && (
-              <ItemFormField id="new-item-file" label={type === "image" ? "Image" : "File"} error={fieldErrors.file}>
-                <FileUpload
-                  key={type}
-                  id="new-item-file"
-                  type={type}
-                  value={upload}
-                  onChange={handleUploadChange}
-                  onUploadingChange={setIsUploading}
-                  disabled={isPending}
-                  describedById={fieldErrors.file ? "new-item-file-error" : undefined}
-                  isInvalid={Boolean(fieldErrors.file)}
-                />
-              </ItemFormField>
+              // Free users can't get an upload URL, so they see the upgrade note instead
+              <ProFeatureGate message="Files and images are a Pro feature.">
+                <ItemFormField id="new-item-file" label={type === "image" ? "Image" : "File"} error={fieldErrors.file}>
+                  <FileUpload
+                    key={type}
+                    id="new-item-file"
+                    type={type}
+                    value={upload}
+                    onChange={handleUploadChange}
+                    onUploadingChange={setIsUploading}
+                    disabled={isPending}
+                    describedById={fieldErrors.file ? "new-item-file-error" : undefined}
+                    isInvalid={Boolean(fieldErrors.file)}
+                  />
+                </ItemFormField>
+              </ProFeatureGate>
             )}
 
             <ItemFieldInputs

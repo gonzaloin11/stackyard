@@ -4,8 +4,9 @@ import { getStripe } from "@/lib/stripe";
 
 type SubscriptionStatus = Stripe.Subscription.Status;
 
-// past_due doesn't keep Pro: a failed renewal ends Pro until the card is fixed
-const PRO_STATUSES: ReadonlySet<SubscriptionStatus> = new Set(["active", "trialing"]);
+// past_due keeps Pro while Stripe's Smart Retries try the card; after the last retry Stripe
+// cancels the subscription and the webhook ends Pro
+const PRO_STATUSES: ReadonlySet<SubscriptionStatus> = new Set(["active", "trialing", "past_due"]);
 // Subscriptions that can never charge again
 const ENDED_STATUSES: ReadonlySet<SubscriptionStatus> = new Set(["canceled", "incomplete_expired"]);
 
@@ -34,7 +35,7 @@ const NO_SUBSCRIPTION: BillingState = {
 const fromUnix = (seconds: number) => new Date(seconds * 1000);
 
 // Stripe lists newest first. A subscription that grants Pro wins, then one that hasn't ended
-// (a past_due one over a newer abandoned checkout), then the newest.
+// (an unpaid one over a newer abandoned checkout), then the newest.
 export function pickCurrentSubscription(subscriptions: Stripe.Subscription[]): Stripe.Subscription | null {
   return (
     subscriptions.find((subscription) => isProStatus(subscription.status)) ??
@@ -93,12 +94,34 @@ export async function ensureStripeCustomer(user: CustomerOwner): Promise<string>
   return customer.id;
 }
 
+// Whether the customer has a subscription that can still charge, whether or not the webhook has
+// reported it yet. Checkout refuses either way, so a user back from Checkout before the webhook lands
+// can't start a second subscription. "incomplete": the only one left is waiting for its first
+// payment, which can still complete until Stripe expires it (about 23 hours).
+export async function liveSubscriptionState(customerId: string): Promise<"live" | "incomplete" | "none"> {
+  const { data } = await getStripe().subscriptions.list({ customer: customerId, status: "all", limit: 10 });
+  const live = data.filter((subscription) => !ENDED_STATUSES.has(subscription.status));
+  if (live.length === 0) return "none";
+  return live.every((subscription) => subscription.status === "incomplete") ? "incomplete" : "live";
+}
+
 // Cancels, at once, every subscription that can still charge (past_due and unpaid included, since
-// they aren't Pro but Stripe keeps retrying them), for account deletion. Throws on a Stripe error so
+// Stripe keeps retrying them), for account deletion. Throws on a Stripe error so
 // the caller keeps the account rather than leaving a card being charged.
 export async function cancelActiveSubscriptions(customerId: string): Promise<void> {
   const stripe = getStripe();
   const { data } = await stripe.subscriptions.list({ customer: customerId, status: "all", limit: 10 });
   const live = data.filter((subscription) => !ENDED_STATUSES.has(subscription.status));
   await Promise.all(live.map((subscription) => stripe.subscriptions.cancel(subscription.id)));
+}
+
+// Stops everything that could still charge a customer, for account deletion: open Checkout
+// sessions first (one paid in another tab would start a subscription for a deleted account), then
+// live subscriptions, so a session completed between the two steps is canceled too. Throws on a
+// Stripe error.
+export async function endCustomerBilling(customerId: string): Promise<void> {
+  const stripe = getStripe();
+  const { data } = await stripe.checkout.sessions.list({ customer: customerId, status: "open", limit: 100 });
+  await Promise.all(data.map((session) => stripe.checkout.sessions.expire(session.id)));
+  await cancelActiveSubscriptions(customerId);
 }

@@ -9,6 +9,7 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | Test file | Covers |
 | --- | --- |
 | `src/actions/auth.test.ts` | `src/actions/auth.ts` |
+| `src/actions/billing.test.ts` | `src/actions/billing.ts` |
 | `src/actions/collections.test.ts` | `src/actions/collections.ts` |
 | `src/actions/favorites.test.ts` | `src/actions/favorites.ts` |
 | `src/actions/items.test.ts` | `src/actions/items.ts` |
@@ -25,6 +26,7 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/app/api/items/[id]/route.test.ts` | `src/app/api/items/[id]/route.ts` |
 | `src/app/api/items/[id]/file/route.test.ts` | `src/app/api/items/[id]/file/route.ts` |
 | `src/app/api/upload/route.test.ts` | `src/app/api/upload/route.ts` |
+| `src/app/api/webhooks/stripe/route.test.ts` | `src/app/api/webhooks/stripe/route.ts` |
 
 ## Auth config: `src/`
 
@@ -44,6 +46,7 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/lib/auth-redirect.test.ts` | `src/lib/auth-redirect.ts` |
 | `src/lib/billing.test.ts` | `src/lib/billing.ts` |
 | `src/lib/billing-prices.test.ts` | `src/lib/billing-prices.ts` |
+| `src/lib/billing-display.test.ts` | `src/lib/billing-display.ts` |
 | `src/lib/chaos-motion.test.ts` | `src/lib/chaos-motion.ts` |
 | `src/lib/code-editor.test.ts` | `src/lib/code-editor.ts` |
 | `src/lib/collection-options.test.ts` | `src/lib/collection-options.ts` |
@@ -63,6 +66,7 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/lib/item-fields.test.ts` | `src/lib/item-fields.ts` |
 | `src/lib/search-rank.test.ts` | `src/lib/search-rank.ts` |
 | `src/lib/pagination.test.ts` | `src/lib/pagination.ts` |
+| `src/lib/plan-usage.test.ts` | `src/lib/plan-usage.ts` |
 | `src/lib/password.test.ts` | `src/lib/password.ts` |
 | `src/lib/password-reset.test.ts` | `src/lib/password-reset.ts` |
 | `src/lib/r2.test.ts` | `src/lib/r2.ts` |

@@ -9,6 +9,7 @@ import {
   type CollectionLink,
 } from "@/lib/db/collections";
 import { getSignedInUserId } from "@/lib/session";
+import { PlanLimitError } from "@/lib/usage-limits";
 import { collectionIdSchema, createCollectionSchema, updateCollectionSchema } from "@/lib/validations/collections";
 import { firstFieldErrors, type FieldErrors } from "@/lib/validations/field-errors";
 
@@ -18,6 +19,8 @@ export interface CreateCollectionState {
   error: string | null;
   // One message per invalid field, for showing under each input
   fieldErrors: FieldErrors | null;
+  // The Free plan's collection limit refused the create: the dialog offers an upgrade
+  upgradeRequired?: boolean;
 }
 
 const DUPLICATE_NAME = "You already have a collection with this name.";
@@ -46,6 +49,8 @@ export async function createCollection(data: unknown): Promise<CreateCollectionS
   } catch (error) {
     // The unique userId + name constraint: no check-then-insert, so two racing creates can't both pass
     if (isDuplicateName(error)) return failure(DUPLICATE_NAME, { name: DUPLICATE_NAME });
+    // An expected answer for a Free user, not a failure worth logging
+    if (error instanceof PlanLimitError) return { ...failure(error.message), upgradeRequired: true };
     console.error("Creating the collection failed", error);
     return failure("Couldn't create the collection. Try again.");
   }

@@ -38,6 +38,8 @@ const DELETE_ACCOUNT_ERRORS: Record<Exclude<DeleteAccountResult, "deleted" | "no
   "wrong-password": "Password is incorrect",
   "wrong-email": "That isn't your account email",
   demo: DEMO_LOCKED,
+  "billing-failed":
+    "Couldn't cancel your subscription, so your account wasn't deleted. Try again, or cancel it in Manage billing first.",
 };
 
 export async function changePassword(formData: FormData): Promise<ChangePasswordState> {

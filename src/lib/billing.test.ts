@@ -6,12 +6,15 @@ const mocks = vi.hoisted(() => ({
   subscriptionsCancel: vi.fn(),
   customersCreate: vi.fn(),
   userUpdateMany: vi.fn(),
+  sessionsList: vi.fn(),
+  sessionsExpire: vi.fn(),
 }));
 
 vi.mock("@/lib/stripe", () => ({
   getStripe: () => ({
     subscriptions: { list: mocks.subscriptionsList, cancel: mocks.subscriptionsCancel },
     customers: { create: mocks.customersCreate },
+    checkout: { sessions: { list: mocks.sessionsList, expire: mocks.sessionsExpire } },
   }),
 }));
 
@@ -20,7 +23,9 @@ vi.mock("@/lib/prisma", () => ({ prisma: { user: { updateMany: mocks.userUpdateM
 import {
   billingStateFrom,
   cancelActiveSubscriptions,
+  endCustomerBilling,
   ensureStripeCustomer,
+  liveSubscriptionState,
   isProStatus,
   pickCurrentSubscription,
   syncStripeCustomer,
@@ -69,11 +74,12 @@ beforeEach(() => {
 });
 
 describe("isProStatus", () => {
-  it.each(["active", "trialing"] as const)("grants Pro for %s", (status) => {
+  // past_due keeps Pro while Stripe's Smart Retries try the card; Stripe cancels it after the last retry
+  it.each(["active", "trialing", "past_due"] as const)("grants Pro for %s", (status) => {
     expect(isProStatus(status)).toBe(true);
   });
 
-  it.each(["past_due", "incomplete", "incomplete_expired", "unpaid", "canceled", "paused"] as const)(
+  it.each(["incomplete", "incomplete_expired", "unpaid", "canceled", "paused"] as const)(
     "doesn't grant Pro for %s",
     (status) => {
       expect(isProStatus(status)).toBe(false);
@@ -90,10 +96,10 @@ describe("pickCurrentSubscription", () => {
   });
 
   it("prefers a subscription that hasn't ended over a newer expired one", () => {
-    const pastDue = subscription({ id: "sub_past_due", status: "past_due" });
+    const unpaid = subscription({ id: "sub_unpaid", status: "unpaid" });
     const expired = subscription({ id: "sub_abandoned", status: "incomplete_expired" });
 
-    expect(pickCurrentSubscription([expired, pastDue])).toBe(pastDue);
+    expect(pickCurrentSubscription([expired, unpaid])).toBe(unpaid);
   });
 
   it("falls back to the newest when every subscription has ended", () => {
@@ -127,10 +133,10 @@ describe("billingStateFrom", () => {
     expect(state.isPro).toBe(true);
   });
 
-  it("keeps the status of a past_due subscription without granting Pro", () => {
+  it("keeps Pro and the status of a past_due subscription", () => {
     const state = billingStateFrom(subscription({ status: "past_due" }));
 
-    expect(state.isPro).toBe(false);
+    expect(state.isPro).toBe(true);
     expect(state.stripeSubscriptionStatus).toBe("past_due");
   });
 
@@ -238,5 +244,73 @@ describe("cancelActiveSubscriptions", () => {
     mocks.subscriptionsCancel.mockRejectedValue(error);
 
     await expect(cancelActiveSubscriptions("cus_1")).rejects.toBe(error);
+  });
+});
+
+describe("liveSubscriptionState", () => {
+  it.each(["active", "trialing", "past_due", "unpaid", "paused"] as const)("is live with a %s subscription", async (status) => {
+    mocks.subscriptionsList.mockResolvedValue({
+      data: [subscription({ id: "sub_old", status: "canceled" }), subscription({ id: "sub_live", status })],
+    });
+
+    expect(await liveSubscriptionState("cus_1")).toBe("live");
+    expect(mocks.subscriptionsList).toHaveBeenCalledWith({ customer: "cus_1", status: "all", limit: 10 });
+  });
+
+  it("is incomplete when the only subscription left is waiting for its first payment", async () => {
+    mocks.subscriptionsList.mockResolvedValue({
+      data: [subscription({ status: "incomplete" }), subscription({ status: "canceled" })],
+    });
+
+    expect(await liveSubscriptionState("cus_1")).toBe("incomplete");
+  });
+
+  it("is live when a live subscription sits beside an incomplete one", async () => {
+    mocks.subscriptionsList.mockResolvedValue({
+      data: [subscription({ id: "sub_new", status: "incomplete" }), subscription({ id: "sub_paid", status: "active" })],
+    });
+
+    expect(await liveSubscriptionState("cus_1")).toBe("live");
+  });
+
+  it("is none when every subscription has ended", async () => {
+    mocks.subscriptionsList.mockResolvedValue({
+      data: [subscription({ status: "canceled" }), subscription({ status: "incomplete_expired" })],
+    });
+
+    expect(await liveSubscriptionState("cus_1")).toBe("none");
+  });
+
+  it("is none without subscriptions", async () => {
+    mocks.subscriptionsList.mockResolvedValue({ data: [] });
+
+    expect(await liveSubscriptionState("cus_1")).toBe("none");
+  });
+});
+
+describe("endCustomerBilling", () => {
+  beforeEach(() => {
+    mocks.sessionsList.mockResolvedValue({ data: [{ id: "cs_open_1" }, { id: "cs_open_2" }] });
+    mocks.sessionsExpire.mockResolvedValue({});
+    mocks.subscriptionsList.mockResolvedValue({ data: [subscription({ id: "sub_active", status: "active" })] });
+    mocks.subscriptionsCancel.mockResolvedValue({});
+  });
+
+  it("expires the customer's open checkouts, then cancels live subscriptions", async () => {
+    await endCustomerBilling("cus_1");
+
+    expect(mocks.sessionsList).toHaveBeenCalledWith({ customer: "cus_1", status: "open", limit: 100 });
+    expect(mocks.sessionsExpire.mock.calls.map(([id]) => id)).toEqual(["cs_open_1", "cs_open_2"]);
+    expect(mocks.subscriptionsCancel).toHaveBeenCalledWith("sub_active");
+    const lastExpire = Math.max(...mocks.sessionsExpire.mock.invocationCallOrder);
+    expect(lastExpire).toBeLessThan(mocks.subscriptionsList.mock.invocationCallOrder[0] ?? -1);
+  });
+
+  it("rethrows a Stripe error without canceling", async () => {
+    const error = new Error("Stripe is down");
+    mocks.sessionsExpire.mockRejectedValue(error);
+
+    await expect(endCustomerBilling("cus_1")).rejects.toBe(error);
+    expect(mocks.subscriptionsCancel).not.toHaveBeenCalled();
   });
 });

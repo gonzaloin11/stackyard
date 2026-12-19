@@ -999,8 +999,8 @@ FEATURE_GATING_ENABLED="false"
 ### Phase 3: Pro
 
 14. [x] Cloudflare R2 uploads (presigned URLs, size/MIME limits) for file & image types
-15. [ ] Stripe Checkout, Billing Portal, webhooks
-16. [ ] Free-tier limits + downgrade policy + feature gating flag
+15. [x] Stripe Checkout, Billing Portal, webhooks (test mode)
+16. [x] Free-tier limits + downgrade policy + feature gating flag
 17. [ ] AI features + per-user quota
 18. [ ] ZIP export
 
