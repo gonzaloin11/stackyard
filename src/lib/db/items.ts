@@ -3,6 +3,7 @@ import { DASHBOARD_RECENT_ITEMS_LIMIT, FAVORITES_LIMIT, ITEMS_PER_PAGE } from "@
 import { isSystemTypeSlug, SYSTEM_TYPE_SLUGS, type SystemTypeSlug } from "@/lib/constants/item-types";
 import type { Prisma } from "@/generated/prisma/client";
 import { assertOwnCollections } from "@/lib/db/collections";
+import { assertCanCreateItem } from "@/lib/db/usage-limits";
 import { itemCopyText, itemEditFields, itemSearchPreview, type ItemEditFields } from "@/lib/item-fields";
 import { paginate, type Page } from "@/lib/pagination";
 import { prisma } from "@/lib/prisma";
@@ -310,7 +311,9 @@ export async function createItem(userId: string, input: CreateItemInput, file?: 
   const fields = itemEditFields(input.type);
   const collectionIds = input.collectionIds ?? [];
 
+  // Serializable, so two parallel creates can't both pass the plan's item count
   const item = await prisma.$transaction(async (tx) => {
+    await assertCanCreateItem(tx, userId, input.type);
     await assertOwnCollections(tx, userId, collectionIds);
     return tx.item.create({
       data: {
@@ -322,7 +325,7 @@ export async function createItem(userId: string, input: CreateItemInput, file?: 
       },
       select: itemDetailSelect,
     });
-  });
+  }, { isolationLevel: "Serializable" });
 
   return toItemDetail(item);
 }

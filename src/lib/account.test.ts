@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   compare: vi.fn(),
   hashPassword: vi.fn(),
   deleteFilesWithPrefix: vi.fn(),
+  endCustomerBilling: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -24,6 +25,7 @@ vi.mock("bcryptjs", () => ({ default: { compare: mocks.compare } }));
 vi.mock("@/lib/password", () => ({ hashPassword: mocks.hashPassword }));
 vi.mock("@/lib/email", () => ({}));
 vi.mock("@/lib/r2", () => ({ deleteFilesWithPrefix: mocks.deleteFilesWithPrefix }));
+vi.mock("@/lib/billing", () => ({ endCustomerBilling: mocks.endCustomerBilling }));
 
 import { changeUserPassword, deleteUserAccount } from "@/lib/account";
 
@@ -95,8 +97,9 @@ describe("account", () => {
   });
 
   describe("deleteUserAccount", () => {
-    const CREDENTIALS_USER = { email: EMAIL, password: "$2b$12$hash" };
-    const GITHUB_USER = { email: EMAIL, password: null };
+    const CREDENTIALS_USER = { email: EMAIL, password: "$2b$12$hash", stripeCustomerId: null };
+    const GITHUB_USER = { email: EMAIL, password: null, stripeCustomerId: null };
+    const SUBSCRIBER = { ...CREDENTIALS_USER, stripeCustomerId: "cus_1" };
 
     function expectFullDelete() {
       // Items before the user: Item -> ItemType is onDelete: Restrict
@@ -122,10 +125,45 @@ describe("account", () => {
       expect(result).toBe("deleted");
       expect(mocks.userFindUnique).toHaveBeenCalledWith({
         where: { id: USER_ID },
-        select: { email: true, password: true },
+        select: { email: true, password: true, stripeCustomerId: true },
       });
       expect(mocks.compare).toHaveBeenCalledWith("mypassword", "$2b$12$hash");
       expectFullDelete();
+      // No Stripe customer: nothing to cancel
+      expect(mocks.endCustomerBilling).not.toHaveBeenCalled();
+    });
+
+    it("cancels a subscriber's Stripe subscriptions before deleting anything", async () => {
+      mocks.userFindUnique.mockResolvedValue(SUBSCRIBER);
+      mocks.compare.mockResolvedValue(true);
+      mocks.endCustomerBilling.mockResolvedValue(undefined);
+
+      expect(await deleteUserAccount(USER_ID, { password: "mypassword" })).toBe("deleted");
+      expect(mocks.endCustomerBilling).toHaveBeenCalledWith("cus_1");
+      expect(mocks.endCustomerBilling.mock.invocationCallOrder[0]).toBeLessThan(
+        mocks.transaction.mock.invocationCallOrder[0] ?? -1,
+      );
+      expectFullDelete();
+    });
+
+    it("deletes nothing and answers billing-failed when Stripe can't cancel", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      mocks.userFindUnique.mockResolvedValue(SUBSCRIBER);
+      mocks.compare.mockResolvedValue(true);
+      mocks.endCustomerBilling.mockRejectedValue(new Error("Stripe is down"));
+
+      expect(await deleteUserAccount(USER_ID, { password: "mypassword" })).toBe("billing-failed");
+      expect(mocks.transaction).not.toHaveBeenCalled();
+      expect(mocks.deleteFilesWithPrefix).not.toHaveBeenCalled();
+      expect(console.error).toHaveBeenCalledWith("Canceling the subscription before deleting the account failed", expect.any(Error));
+    });
+
+    it("never touches Stripe for a wrong password", async () => {
+      mocks.userFindUnique.mockResolvedValue(SUBSCRIBER);
+      mocks.compare.mockResolvedValue(false);
+
+      expect(await deleteUserAccount(USER_ID, { password: "wrong" })).toBe("wrong-password");
+      expect(mocks.endCustomerBilling).not.toHaveBeenCalled();
     });
 
     it("refuses a wrong password without deleting anything", async () => {

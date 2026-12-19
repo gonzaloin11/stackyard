@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   itemCreate: vi.fn(),
   collectionCount: vi.fn(),
   transaction: vi.fn(),
+  assertCanCreateItem: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({
@@ -15,8 +16,11 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 
+vi.mock("@/lib/db/usage-limits", () => ({ assertCanCreateItem: mocks.assertCanCreateItem }));
+
 import { CollectionNotFoundError } from "@/lib/db/collections";
 import { createItem } from "@/lib/db/items";
+import { PlanLimitError } from "@/lib/usage-limits";
 import type { CreateItemInput } from "@/lib/validations/items";
 
 const CREATED_AT = new Date("2026-12-12T10:00:00Z");
@@ -50,6 +54,9 @@ const CREATED_ROW = {
   collections: [],
 };
 
+// The transaction client every test's transaction callback receives
+const TX = { item: { create: mocks.itemCreate }, collection: { count: mocks.collectionCount } };
+
 function createData() {
   return mocks.itemCreate.mock.calls[0]?.[0]?.data;
 }
@@ -59,10 +66,31 @@ describe("createItem", () => {
     vi.clearAllMocks();
     mocks.itemTypeFindFirst.mockResolvedValue({ id: "sys_command" });
     mocks.itemCreate.mockResolvedValue(CREATED_ROW);
+    mocks.assertCanCreateItem.mockResolvedValue(undefined);
     // The transaction runs its callback with the same mocked client
-    mocks.transaction.mockImplementation((run: (tx: unknown) => unknown) =>
-      run({ item: { create: mocks.itemCreate }, collection: { count: mocks.collectionCount } }),
-    );
+    mocks.transaction.mockImplementation((run: (tx: unknown) => unknown) => run(TX));
+  });
+
+  describe("plan limits", () => {
+    it("checks the limit for this user and type first, inside a Serializable transaction", async () => {
+      mocks.collectionCount.mockResolvedValue(1);
+
+      await createItem("user_1", { ...INPUT, collectionIds: ["col_1"] });
+
+      expect(mocks.transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "Serializable" });
+      expect(mocks.assertCanCreateItem).toHaveBeenCalledWith(TX, "user_1", "command");
+      const checkOrder = mocks.assertCanCreateItem.mock.invocationCallOrder[0] ?? Infinity;
+      expect(checkOrder).toBeLessThan(mocks.collectionCount.mock.invocationCallOrder[0] ?? -1);
+      expect(checkOrder).toBeLessThan(mocks.itemCreate.mock.invocationCallOrder[0] ?? -1);
+    });
+
+    it("rolls back with nothing created when the user is over a limit", async () => {
+      const limit = new PlanLimitError("items");
+      mocks.assertCanCreateItem.mockRejectedValue(limit);
+
+      await expect(createItem("user_1", INPUT)).rejects.toBe(limit);
+      expect(mocks.itemCreate).not.toHaveBeenCalled();
+    });
   });
 
   it("looks the type up as a system type by name", async () => {

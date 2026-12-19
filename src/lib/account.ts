@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import { endCustomerBilling } from "@/lib/billing";
 import { DEMO_USER_EMAIL } from "@/lib/db/users";
 import { emailVerificationIdentifier } from "@/lib/email-verification";
 import { hashPassword } from "@/lib/password";
@@ -10,7 +11,14 @@ import type { DeleteAccountConfirmation } from "@/lib/validations/auth";
 
 // "demo": the seeded demo account is a shared public login, so nobody may lock others out of it
 export type ChangePasswordResult = "changed" | "wrong-password" | "no-password" | "demo" | "not-found";
-export type DeleteAccountResult = "deleted" | "wrong-password" | "wrong-email" | "demo" | "not-found";
+// "billing-failed": Stripe couldn't cancel the subscription, so nothing was deleted
+export type DeleteAccountResult =
+  | "deleted"
+  | "wrong-password"
+  | "wrong-email"
+  | "demo"
+  | "not-found"
+  | "billing-failed";
 
 export async function changeUserPassword(
   userId: string,
@@ -40,7 +48,10 @@ export async function deleteUserAccount(
   userId: string,
   confirmation: DeleteAccountConfirmation,
 ): Promise<DeleteAccountResult> {
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true, password: true } });
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { email: true, password: true, stripeCustomerId: true },
+  });
   if (!user) return "not-found";
   if (user.email === DEMO_USER_EMAIL) return "demo";
 
@@ -49,6 +60,17 @@ export async function deleteUserAccount(
     if (!isValid) return "wrong-password";
   } else if (confirmation.email !== user.email) {
     return "wrong-email";
+  }
+
+  // Before any row goes: a deleted account must not keep being charged, nor pay a Checkout left
+  // open in another tab. The Stripe customer stays, so its invoices remain for bookkeeping.
+  if (user.stripeCustomerId) {
+    try {
+      await endCustomerBilling(user.stripeCustomerId);
+    } catch (error) {
+      console.error("Canceling the subscription before deleting the account failed", error);
+      return "billing-failed";
+    }
   }
 
   await prisma.$transaction([

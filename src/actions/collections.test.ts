@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Prisma } from "@/generated/prisma/client";
 import { SIGNED_OUT_MESSAGE } from "@/lib/auth-errors";
+import { PlanLimitError } from "@/lib/usage-limits";
 
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
@@ -37,6 +38,16 @@ describe("createCollection action", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     mocks.auth.mockResolvedValue(SESSION);
     mocks.createCollection.mockResolvedValue(CREATED);
+  });
+
+  it("answers a create over the limit with its message and an upgrade prompt, without logging", async () => {
+    const limit = new PlanLimitError("collections");
+    mocks.createCollection.mockRejectedValue(limit);
+
+    const result = await createCollection({ name: "React Patterns", description: "" });
+
+    expect(result).toEqual({ success: false, data: null, error: limit.message, fieldErrors: null, upgradeRequired: true });
+    expect(console.error).not.toHaveBeenCalled();
   });
 
   it("creates the validated collection for the signed-in user", async () => {

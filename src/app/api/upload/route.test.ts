@@ -5,17 +5,20 @@ const mocks = vi.hoisted(() => ({
   createUploadUrl: vi.fn(),
   buildFileKey: vi.fn(),
   checkRateLimit: vi.fn(),
+  assertProAccess: vi.fn(),
 }));
 
 vi.mock("@/auth", () => ({ auth: mocks.auth }));
 vi.mock("@/lib/r2", () => ({ createUploadUrl: mocks.createUploadUrl }));
 vi.mock("@/lib/uploads", () => ({ buildFileKey: mocks.buildFileKey }));
+vi.mock("@/lib/db/usage-limits", () => ({ assertProAccess: mocks.assertProAccess }));
 vi.mock("@/lib/rate-limit", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/rate-limit")>()),
   checkRateLimit: mocks.checkRateLimit,
 }));
 
 import { POST } from "@/app/api/upload/route";
+import { PlanLimitError } from "@/lib/usage-limits";
 
 const SESSION = { user: { id: "user_1" } };
 const KEY = "user_1/0b6f2c1e-1d2a-4c3b-9e8f-7a6b5c4d3e2f-Report.pdf";
@@ -39,6 +42,29 @@ describe("POST /api/upload", () => {
     mocks.checkRateLimit.mockResolvedValue({ success: true, remaining: 29, reset: 0 });
     mocks.buildFileKey.mockReturnValue(KEY);
     mocks.createUploadUrl.mockResolvedValue(TARGET);
+    mocks.assertProAccess.mockResolvedValue(undefined);
+  });
+
+  it("answers 403 with the files message for a user without Pro access, signing nothing", async () => {
+    const limit = new PlanLimitError("files");
+    mocks.assertProAccess.mockRejectedValue(limit);
+
+    const response = await post({ type: "image", fileName: "shot.png", fileSize: 2048 });
+
+    expect(response.status).toBe(403);
+    expect((await response.json()).error).toBe(limit.message);
+    expect(mocks.assertProAccess).toHaveBeenCalledWith("user_1");
+    expect(mocks.createUploadUrl).not.toHaveBeenCalled();
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it("checks Pro access only after the rate limit", async () => {
+    mocks.checkRateLimit.mockResolvedValue({ success: false, remaining: 0, reset: Date.now() + 60_000 });
+
+    const response = await post({ type: "file", fileName: "Report.pdf", fileSize: 2048 });
+
+    expect(response.status).toBe(429);
+    expect(mocks.assertProAccess).not.toHaveBeenCalled();
   });
 
   it("signs an upload for the user's file with its stored type and a download disposition", async () => {

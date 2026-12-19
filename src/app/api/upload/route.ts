@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import { errorResponse, rateLimitedResponse } from "@/lib/api-response";
 import { SIGNED_OUT_MESSAGE } from "@/lib/auth-errors";
+import { assertProAccess } from "@/lib/db/usage-limits";
 import { attachmentDisposition, checkFile } from "@/lib/files";
 import { createUploadUrl } from "@/lib/r2";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getSignedInUserId } from "@/lib/session";
 import { buildFileKey } from "@/lib/uploads";
+import { PlanLimitError } from "@/lib/usage-limits";
 import { uploadRequestSchema } from "@/lib/validations/items";
 
 // Signs a short-lived upload URL for one file or image, bound to the checked size and type. The
@@ -34,6 +36,8 @@ export async function POST(request: Request) {
   if (!limit.success) return rateLimitedResponse(limit.reset);
 
   try {
+    // Files and images are Pro: a Free user never gets an upload URL
+    await assertProAccess(userId);
     const key = buildFileKey(userId, fileName);
     const target = await createUploadUrl({
       key,
@@ -47,6 +51,7 @@ export async function POST(request: Request) {
       error: null,
     });
   } catch (error) {
+    if (error instanceof PlanLimitError) return errorResponse(error.message, 403);
     console.error("Signing the upload failed", error);
     return errorResponse("Couldn't start the upload. Try again.", 500);
   }

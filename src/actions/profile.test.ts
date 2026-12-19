@@ -170,6 +170,10 @@ describe("profile actions", () => {
       ["wrong-password", "Password is incorrect"],
       ["wrong-email", "That isn't your account email"],
       ["demo", "The demo account is shared, so it can't be changed or deleted."],
+      [
+        "billing-failed",
+        "Couldn't cancel your subscription, so your account wasn't deleted. Try again, or cancel it in Manage billing first.",
+      ],
     ])("maps %s to a message and stays signed in", async (status, message) => {
       mocks.deleteUserAccount.mockResolvedValue(status);
 

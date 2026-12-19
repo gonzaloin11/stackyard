@@ -9,10 +9,12 @@ import {
   isFileKeyInUse,
   updateItem as saveItem,
 } from "@/lib/db/items";
+import { assertProAccess } from "@/lib/db/usage-limits";
 import { isFileItemType, type FileItemType } from "@/lib/files";
 import { deleteFileQuietly } from "@/lib/r2";
 import { getSignedInUserId } from "@/lib/session";
 import { isUserFileKey, verifyUploadedFile } from "@/lib/uploads";
+import { PlanLimitError } from "@/lib/usage-limits";
 import { firstFieldErrors, type FieldErrors } from "@/lib/validations/field-errors";
 import { createItemSchema, fileKeySchema, itemIdSchema, updateItemSchema } from "@/lib/validations/items";
 import type { ItemDetail, ItemFile } from "@/types/items";
@@ -23,12 +25,19 @@ export interface UpdateItemState {
   error: string | null;
   // One message per invalid field, for showing under each input
   fieldErrors: FieldErrors | null;
+  // A Free plan limit refused the save: the form offers an upgrade
+  upgradeRequired?: boolean;
 }
 
 const NOT_FOUND = "This item no longer exists.";
 
 function failure(error: string, fieldErrors: FieldErrors | null = null): UpdateItemState {
   return { success: false, data: null, error, fieldErrors };
+}
+
+// An expected answer for a Free user, not a failure worth logging
+function upgradeFailure(error: PlanLimitError): UpdateItemState {
+  return { ...failure(error.message), upgradeRequired: true };
 }
 
 // A picked collection was deleted (or was never the user's) after the form loaded the list
@@ -70,6 +79,8 @@ export async function updateItem(itemId: string, data: unknown): Promise<UpdateI
   try {
     // A replacement upload: checked against the item's own type, the old file deleted after saving
     if (fileKey && fileName) {
+      // Uploading is Pro; editing a file item's text fields isn't
+      await assertProAccess(userId);
       const existing = await getItemFile(userId, id.data);
       if (!existing) return failure(NOT_FOUND);
       if (!isFileItemType(existing.type)) return failure("This item can't hold a file.", { file: "This item can't hold a file." });
@@ -89,6 +100,7 @@ export async function updateItem(itemId: string, data: unknown): Promise<UpdateI
   } catch (error) {
     // The transaction rolled back, so neither the fields nor the links were saved
     if (error instanceof CollectionNotFoundError) return collectionFailure();
+    if (error instanceof PlanLimitError) return upgradeFailure(error);
     console.error("Updating the item failed", error);
     return failure("Couldn't save the item. Try again.");
   }
@@ -121,6 +133,8 @@ export async function createItem(data: unknown): Promise<CreateItemState> {
   } catch (error) {
     // The upload is kept for a retry; the form discards it if it closes unsaved
     if (error instanceof CollectionNotFoundError) return collectionFailure();
+    // Over the item limit, or a file type on Free: the transaction created nothing
+    if (error instanceof PlanLimitError) return upgradeFailure(error);
     console.error("Creating the item failed", error);
     return failure("Couldn't create the item. Try again.");
   }

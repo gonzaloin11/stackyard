@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   isFileKeyInUse: vi.fn(),
   verifyUploadedFile: vi.fn(),
   deleteFileQuietly: vi.fn(),
+  assertProAccess: vi.fn(),
 }));
 
 vi.mock("@/auth", () => ({ auth: mocks.auth }));
@@ -22,6 +23,7 @@ vi.mock("@/lib/db/items", () => ({
 // The real CollectionNotFoundError comes from this module, so its Prisma import is stubbed
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 vi.mock("@/lib/r2", () => ({ deleteFileQuietly: mocks.deleteFileQuietly }));
+vi.mock("@/lib/db/usage-limits", () => ({ assertProAccess: mocks.assertProAccess }));
 vi.mock("@/lib/uploads", async (importOriginal) => ({
   // The real key check: it is pure, and discardUpload depends on it
   isUserFileKey: (await importOriginal<typeof import("@/lib/uploads")>()).isUserFileKey,
@@ -30,6 +32,7 @@ vi.mock("@/lib/uploads", async (importOriginal) => ({
 
 import { createItem, deleteItem, discardUpload, updateItem } from "@/actions/items";
 import { CollectionNotFoundError } from "@/lib/db/collections";
+import { PlanLimitError } from "@/lib/usage-limits";
 
 const SESSION = { user: { id: "user_1" } };
 const VALID = { title: " useDebounce ", description: "", content: "code", tags: ["react"] };
@@ -567,5 +570,80 @@ describe("item actions with collections", () => {
       error: COLLECTION_GONE,
       fieldErrors: { collectionIds: COLLECTION_GONE },
     });
+  });
+});
+
+describe("item actions with plan limits", () => {
+  const ITEMS_LIMIT = new PlanLimitError("items");
+  const FILES_LIMIT = new PlanLimitError("files");
+  const WITH_FILE = { ...VALID, fileKey: NEW_KEY, fileName: "Report.pdf" };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.auth.mockResolvedValue(SESSION);
+    mocks.assertProAccess.mockResolvedValue(undefined);
+    mocks.getItemFile.mockResolvedValue({ type: "file", fileKey: OLD_KEY });
+    mocks.verifyUploadedFile.mockResolvedValue({ ok: true, file: VERIFIED });
+    mocks.isFileKeyInUse.mockResolvedValue(false);
+  });
+
+  it("answers a create over the limit with its message and an upgrade prompt, without logging", async () => {
+    mocks.createItem.mockRejectedValue(ITEMS_LIMIT);
+
+    const result = await createItem({ type: "note", title: "Ideas", tags: [] });
+
+    expect(result).toEqual({
+      success: false,
+      data: null,
+      error: ITEMS_LIMIT.message,
+      fieldErrors: null,
+      upgradeRequired: true,
+    });
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it("keeps the generic answer when a Serializable create is aborted", async () => {
+    mocks.createItem.mockRejectedValue(Object.assign(new Error("write conflict"), { code: "P2034" }));
+
+    const result = await createItem({ type: "note", title: "Ideas", tags: [] });
+
+    expect(result).toEqual({ success: false, data: null, error: "Couldn't create the item. Try again.", fieldErrors: null });
+  });
+
+  it("refuses a replacement upload from a Free user before checking the upload", async () => {
+    mocks.assertProAccess.mockRejectedValue(FILES_LIMIT);
+
+    const result = await updateItem("item_1", WITH_FILE);
+
+    expect(result).toEqual({
+      success: false,
+      data: null,
+      error: FILES_LIMIT.message,
+      fieldErrors: null,
+      upgradeRequired: true,
+    });
+    expect(mocks.assertProAccess).toHaveBeenCalledWith("user_1");
+    expect(mocks.verifyUploadedFile).not.toHaveBeenCalled();
+    expect(mocks.updateItem).not.toHaveBeenCalled();
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it("lets a Pro user replace the file", async () => {
+    mocks.updateItem.mockResolvedValue(SAVED);
+
+    const result = await updateItem("item_1", WITH_FILE);
+
+    expect(result.success).toBe(true);
+    expect(mocks.assertProAccess).toHaveBeenCalledWith("user_1");
+  });
+
+  it("needs no Pro to edit a file item's text fields", async () => {
+    mocks.updateItem.mockResolvedValue(SAVED);
+
+    const result = await updateItem("item_1", VALID);
+
+    expect(result.success).toBe(true);
+    expect(mocks.assertProAccess).not.toHaveBeenCalled();
   });
 });

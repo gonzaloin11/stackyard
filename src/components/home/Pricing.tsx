@@ -1,7 +1,9 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
+import { BILLING_HREF } from "@/lib/constants/billing";
 import { FREE_PLAN_FEATURES, FREE_PRICE, PRO_PLAN_FEATURES, REGISTER_HREF } from "@/lib/constants/home";
+import { getSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { BillingPeriodProvider, BillingToggle, ProPrice } from "./BillingPeriod";
 import { PlanPrice } from "./PlanPrice";
@@ -18,12 +20,54 @@ export function Pricing() {
         </SectionHeader>
 
         <div className="mx-auto grid max-w-[52rem] gap-5 md:grid-cols-2">
-          <Plan name="Free" price={<PlanPrice price={FREE_PRICE} />} features={FREE_PLAN_FEATURES} cta="Start free" />
-          {/* Go Pro signs up first; Stripe Checkout comes with billing (roadmap step 15) */}
-          <Plan name="Pro" price={<ProPrice />} features={PRO_PLAN_FEATURES} cta="Go Pro" isFeatured />
+          <Plan
+            name="Free"
+            price={<PlanPrice price={FREE_PRICE} />}
+            features={FREE_PLAN_FEATURES}
+            action={<PlanLink href={REGISTER_HREF}>Start free</PlanLink>}
+          />
+          <Plan
+            name="Pro"
+            price={<ProPrice />}
+            features={PRO_PLAN_FEATURES}
+            action={
+              // Most visitors are signed out, so the sign-up link shows until the session is known
+              <Suspense fallback={<PlanLink href={REGISTER_HREF} isFeatured>Go Pro</PlanLink>}>
+                <GoProLink />
+              </Suspense>
+            }
+            isFeatured
+          />
         </div>
       </BillingPeriodProvider>
     </HomeSection>
+  );
+}
+
+// Signed-in visitors upgrade from the Billing card (Stripe Checkout); everyone else signs up first
+async function GoProLink() {
+  const session = await getSession();
+  return (
+    <PlanLink href={session?.user ? BILLING_HREF : REGISTER_HREF} isFeatured>
+      Go Pro
+    </PlanLink>
+  );
+}
+
+interface PlanLinkProps {
+  href: string;
+  isFeatured?: boolean;
+  children: ReactNode;
+}
+
+function PlanLink({ href, isFeatured = false, children }: PlanLinkProps) {
+  return (
+    <Link
+      href={href}
+      className={cn(buttonVariants({ variant: isFeatured ? "default" : "outline", size: "lg" }), "mt-auto w-full")}
+    >
+      {children}
+    </Link>
   );
 }
 
@@ -31,11 +75,11 @@ interface PlanProps {
   name: string;
   price: ReactNode;
   features: readonly string[];
-  cta: string;
+  action: ReactNode;
   isFeatured?: boolean;
 }
 
-function Plan({ name, price, features, cta, isFeatured = false }: PlanProps) {
+function Plan({ name, price, features, action, isFeatured = false }: PlanProps) {
   return (
     <Reveal className={cn(isFeatured && "delay-90")}>
       <article
@@ -73,12 +117,7 @@ function Plan({ name, price, features, cta, isFeatured = false }: PlanProps) {
               </li>
             ))}
           </ul>
-          <Link
-            href={REGISTER_HREF}
-            className={cn(buttonVariants({ variant: isFeatured ? "default" : "outline", size: "lg" }), "mt-auto w-full")}
-          >
-            {cta}
-          </Link>
+          {action}
         </div>
       </article>
     </Reveal>

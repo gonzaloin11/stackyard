@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent, type RefObject } from "react";
 import { toast } from "sonner";
 import { createCollection } from "@/actions/collections";
+import { PlanUsageLine } from "@/components/billing/PlanUsageLine";
+import { showUpgradeToast } from "@/components/billing/upgrade-toast";
 import { CollectionFormFields, type CollectionFormValues } from "@/components/collections/CollectionFormFields";
 import { Button } from "@/components/ui/button";
 import {
@@ -74,7 +76,8 @@ export function NewCollectionDialog({ open, onOpenChange, finalFocus }: NewColle
 
       if (!result.success) {
         setFieldErrors(result.fieldErrors ?? {});
-        toast.error(result.error ?? CREATE_FAILED);
+        if (result.upgradeRequired) showUpgradeToast(result.error ?? CREATE_FAILED, (href) => router.push(href));
+        else toast.error(result.error ?? CREATE_FAILED);
         return;
       }
 
@@ -91,6 +94,7 @@ export function NewCollectionDialog({ open, onOpenChange, finalFocus }: NewColle
         <DialogHeader>
           <DialogTitle>New collection</DialogTitle>
           <DialogDescription>Group related items under one name.</DialogDescription>
+          <PlanUsageLine limit="collections" />
         </DialogHeader>
 
         <form onSubmit={handleSubmit} noValidate className="space-y-5">
