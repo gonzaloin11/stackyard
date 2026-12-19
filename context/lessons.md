@@ -144,6 +144,15 @@ _2026-12-15_
 - **Fix:** the server couldn't be restarted from the session, so the change was checked on a production build instead: `DATABASE_URL="<development pooled url>" npm run build`, then `DATABASE_URL="<same>" AUTH_TRUST_HOST=true npx next start -p 3001`. Passing `DATABASE_URL` inline keeps `.env.production` from pointing either command at production.
 - **Rule:** restart `npm run dev` after any migration or `prisma generate`, as after a dependency update. If it can't be restarted, verify on a build served on another port with the development `DATABASE_URL` passed inline.
 
+### A stopped background dev server keeps running on Windows
+
+_2026-12-18_
+
+- **Symptom:** after a background `FEATURE_GATING_ENABLED=true npm run dev` was stopped, a new `npm run dev` exited with `You can access the existing server at http://localhost:3000, or run taskkill /PID 11104 /F to stop it`, and a browser check meant for gating off still showed the `PRO` tags and upgrade note of gating on.
+- **Cause:** stopping the background shell ended Git Bash, but not the `next dev` node process tree under it (PID 2468 and its `start-server.js` child 11104), which kept serving port 3000 with the old inline environment.
+- **Fix:** checked the process with `Get-CimInstance Win32_Process -Filter "ProcessId=11104"` (its start time matched the stopped server), ran `taskkill /PID 2468 /T /F`, then started the server again with the intended variable.
+- **Rule:** to stop a dev server started in the background on Windows, kill its node tree (`taskkill /PID <next dev pid> /T /F`) and confirm port 3000 answers nothing. If `npm run dev` says a server is already running, check its start time before using it: it may carry an old inline environment.
+
 ## Next.js (Cache Components)
 
 ### Route handler's `try/catch` swallows the prerender bail-out
