@@ -245,7 +245,33 @@ describe("cancelActiveSubscriptions", () => {
 
     await expect(cancelActiveSubscriptions("cus_1")).rejects.toBe(error);
   });
+
+  it("skips a subscription another request canceled first", async () => {
+    mocks.subscriptionsList.mockResolvedValue({
+      data: [subscription({ id: "sub_gone", status: "active" }), subscription({ id: "sub_live", status: "active" })],
+    });
+    mocks.subscriptionsCancel.mockImplementation(async (id: string) => {
+      if (id === "sub_gone") throw stripeError("StripeInvalidRequestError", "resource_missing");
+      return {};
+    });
+
+    await expect(cancelActiveSubscriptions("cus_1")).resolves.toBeUndefined();
+    expect(mocks.subscriptionsCancel).toHaveBeenCalledWith("sub_live");
+  });
+
+  it("rethrows other invalid request errors", async () => {
+    const error = stripeError("StripeInvalidRequestError", "parameter_invalid_empty");
+    mocks.subscriptionsList.mockResolvedValue({ data: [subscription({ id: "sub_active", status: "active" })] });
+    mocks.subscriptionsCancel.mockRejectedValue(error);
+
+    await expect(cancelActiveSubscriptions("cus_1")).rejects.toBe(error);
+  });
 });
+
+// The shape Stripe's SDK errors have: a type naming the error class and Stripe's error code
+function stripeError(type: string, code: string): Error {
+  return Object.assign(new Error(`${type}: ${code}`), { type, code });
+}
 
 describe("liveSubscriptionState", () => {
   it.each(["active", "trialing", "past_due", "unpaid", "paused"] as const)("is live with a %s subscription", async (status) => {
