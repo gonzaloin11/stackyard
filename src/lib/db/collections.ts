@@ -1,6 +1,11 @@
 import { cache } from "react";
 import type { Prisma } from "@/generated/prisma/client";
-import { COLLECTIONS_PER_PAGE, DASHBOARD_COLLECTIONS_LIMIT, FAVORITES_LIMIT } from "@/lib/constants/pagination";
+import {
+  COLLECTION_TYPE_SAMPLE,
+  COLLECTIONS_PER_PAGE,
+  DASHBOARD_COLLECTIONS_LIMIT,
+  FAVORITES_LIMIT,
+} from "@/lib/constants/pagination";
 import { isSystemTypeSlug, SYSTEM_TYPE_SLUGS, type SystemTypeSlug } from "@/lib/constants/item-types";
 import { assertCanCreateCollection } from "@/lib/db/usage-limits";
 import { paginate, type Page } from "@/lib/pagination";
@@ -37,9 +42,12 @@ const collectionSummarySelect = {
   isFavorite: true,
   // Counts every join row, custom types included
   _count: { select: { items: true } },
-  // Only system types rank: custom types have no icon or color yet
+  // Only system types rank: custom types have no icon or color yet. A sample of the newest links,
+  // by when they were added, so editing an item doesn't change a collection's colors.
   items: {
     where: { item: { itemType: { isSystem: true } } },
+    orderBy: { addedAt: "desc" },
+    take: COLLECTION_TYPE_SAMPLE,
     select: { item: { select: { itemType: { select: { name: true } } } } },
   },
 } satisfies Prisma.CollectionSelect;
@@ -111,14 +119,16 @@ export async function getFavoriteCollectionList(userId: string): Promise<Favorit
   return collections.map(({ _count, ...collection }) => ({ ...collection, itemCount: _count.items }));
 }
 
-export async function getCollectionStats(userId: string): Promise<CollectionStats> {
+// Cached per request: the app shell (a Free user's plan usage) and the dashboard, profile and
+// settings pages all ask for it.
+export const getCollectionStats = cache(async function getCollectionStats(userId: string): Promise<CollectionStats> {
   const [collections, favoriteCollections] = await Promise.all([
     prisma.collection.count({ where: { userId } }),
     prisma.collection.count({ where: { userId, isFavorite: true } }),
   ]);
 
   return { collections, favoriteCollections };
-}
+});
 
 // Throws Prisma's P2002 when the user already has a collection with this name, and PlanLimitError
 // when a Free user is at the collection limit. Serializable, so two parallel creates can't both

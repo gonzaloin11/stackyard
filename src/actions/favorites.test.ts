@@ -5,13 +5,21 @@ const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
   setItemFavorite: vi.fn(),
   setCollectionFavorite: vi.fn(),
+  // Allows every call unless a test refuses one
+  checkRateLimit: vi.fn().mockResolvedValue({ success: true, remaining: 1, reset: 0 }),
 }));
 
 vi.mock("@/auth", () => ({ auth: mocks.auth }));
 vi.mock("@/lib/db/items", () => ({ setItemFavorite: mocks.setItemFavorite }));
 vi.mock("@/lib/db/collections", () => ({ setCollectionFavorite: mocks.setCollectionFavorite }));
+// The real rateLimitMessage; only the check is mocked
+vi.mock("@/lib/rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/rate-limit")>()),
+  checkRateLimit: mocks.checkRateLimit,
+}));
 
 import { toggleCollectionFavorite, toggleItemFavorite } from "@/actions/favorites";
+import { rateLimitMessage } from "@/lib/rate-limit";
 
 const SESSION = { user: { id: "user_1" } };
 const ROW_ID = "clx0000000000000000000001";
@@ -93,5 +101,32 @@ describe.each(cases)("$name action", ({ toggle, query, notFound, saveError }) =>
 
     expect(result).toEqual({ success: false, data: null, error: saveError, notFound: false });
     expect(console.error).toHaveBeenCalled();
+  });
+});
+
+describe.each(cases)("$name action with the toggles rate limit", ({ toggle, query }) => {
+  const REFUSED = { success: false, remaining: 0, reset: Date.now() + 10 * 60_000 };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.auth.mockResolvedValue(SESSION);
+  });
+
+  it("refuses the save without touching the database", async () => {
+    mocks.checkRateLimit.mockResolvedValueOnce(REFUSED);
+
+    const result = await toggle(ROW_ID, true);
+
+    expect(result).toEqual({ success: false, data: null, error: rateLimitMessage(REFUSED.reset), notFound: false });
+    expect(mocks.checkRateLimit).toHaveBeenCalledWith("toggles", "user_1");
+    expect(query).not.toHaveBeenCalled();
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it("checks the limit only after the input is valid", async () => {
+    await toggle(ROW_ID, "yes");
+
+    expect(mocks.checkRateLimit).not.toHaveBeenCalled();
   });
 });

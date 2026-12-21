@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { Prisma } from "@/generated/prisma/client";
 import { errorResponse, rateLimitedResponse } from "@/lib/api-response";
 import { sendVerificationLink } from "@/lib/email-verification";
 import { isEmailVerificationEnabled } from "@/lib/flags";
 import { hashPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
+import { isUniqueViolation } from "@/lib/prisma-errors";
 import { checkRateLimit, clientIpFrom } from "@/lib/rate-limit";
 import { registerSchema } from "@/lib/validations/auth";
 
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     );
   } catch (error) {
     // Two requests for the same email can both pass the check above
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+    if (isUniqueViolation(error)) {
       return errorResponse("An account with this email already exists", 409);
     }
     console.error("Registration failed", error);

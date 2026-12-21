@@ -110,6 +110,8 @@ describe("checkRateLimit", () => {
       editorPreferences: { attempts: 60, window: "15 m" },
       billing: { attempts: 10, window: "15 m" },
       ai: { attempts: 20, window: "1 h" },
+      writes: { attempts: 120, window: "15 m" },
+      toggles: { attempts: 300, window: "15 m" },
     });
   });
 

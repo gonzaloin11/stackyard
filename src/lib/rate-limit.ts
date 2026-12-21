@@ -24,6 +24,12 @@ export const RATE_LIMITS = {
   billing: { attempts: 10, window: "15 m" },
   // AI requests, by user: each one calls OpenAI, which is billed per token
   ai: { attempts: 20, window: "1 h" },
+  // Item and collection creates, edits and deletes, by user: Pro has no item limit, so this bounds
+  // a script's writes (each create can also create 20 tags)
+  writes: { attempts: 120, window: "15 m" },
+  // Favorites and pins, by user: single clicks people make in bursts, kept apart from writes so a
+  // burst of stars doesn't use up the room for saving edits
+  toggles: { attempts: 300, window: "15 m" },
 } as const satisfies Record<string, RateLimitRule>;
 
 export type RateLimitName = keyof typeof RATE_LIMITS;

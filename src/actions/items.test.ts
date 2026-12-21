@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Prisma } from "@/generated/prisma/client";
 
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
@@ -10,6 +11,8 @@ const mocks = vi.hoisted(() => ({
   verifyUploadedFile: vi.fn(),
   deleteFileQuietly: vi.fn(),
   assertProAccess: vi.fn(),
+  // Allows every call unless a test refuses one
+  checkRateLimit: vi.fn().mockResolvedValue({ success: true, remaining: 1, reset: 0 }),
 }));
 
 vi.mock("@/auth", () => ({ auth: mocks.auth }));
@@ -24,6 +27,11 @@ vi.mock("@/lib/db/items", () => ({
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 vi.mock("@/lib/r2", () => ({ deleteFileQuietly: mocks.deleteFileQuietly }));
 vi.mock("@/lib/db/usage-limits", () => ({ assertProAccess: mocks.assertProAccess }));
+// The real rateLimitMessage; only the check is mocked
+vi.mock("@/lib/rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/rate-limit")>()),
+  checkRateLimit: mocks.checkRateLimit,
+}));
 vi.mock("@/lib/uploads", async (importOriginal) => ({
   // The real key check: it is pure, and discardUpload depends on it
   isUserFileKey: (await importOriginal<typeof import("@/lib/uploads")>()).isUserFileKey,
@@ -32,6 +40,7 @@ vi.mock("@/lib/uploads", async (importOriginal) => ({
 
 import { createItem, deleteItem, discardUpload, updateItem } from "@/actions/items";
 import { CollectionNotFoundError } from "@/lib/db/collections";
+import { rateLimitMessage } from "@/lib/rate-limit";
 import { PlanLimitError } from "@/lib/usage-limits";
 
 const SESSION = { user: { id: "user_1" } };
@@ -645,5 +654,120 @@ describe("item actions with plan limits", () => {
 
     expect(result.success).toBe(true);
     expect(mocks.assertProAccess).not.toHaveBeenCalled();
+  });
+});
+
+describe("item actions with the writes rate limit", () => {
+  const REFUSED = { success: false, remaining: 0, reset: Date.now() + 10 * 60_000 };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.auth.mockResolvedValue(SESSION);
+  });
+
+  it("refuses a create without touching the database or R2", async () => {
+    mocks.checkRateLimit.mockResolvedValueOnce(REFUSED);
+
+    const result = await createItem({ ...VALID, type: "file", fileKey: NEW_KEY, fileName: "Report.pdf" });
+
+    expect(result).toEqual({ success: false, data: null, error: rateLimitMessage(REFUSED.reset), fieldErrors: null });
+    expect(mocks.checkRateLimit).toHaveBeenCalledWith("writes", "user_1");
+    expect(mocks.isFileKeyInUse).not.toHaveBeenCalled();
+    expect(mocks.verifyUploadedFile).not.toHaveBeenCalled();
+    expect(mocks.createItem).not.toHaveBeenCalled();
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it("refuses an edit without touching the database or R2", async () => {
+    mocks.checkRateLimit.mockResolvedValueOnce(REFUSED);
+
+    const result = await updateItem("item_1", { ...VALID, fileKey: NEW_KEY, fileName: "Report.pdf" });
+
+    expect(result).toEqual({ success: false, data: null, error: rateLimitMessage(REFUSED.reset), fieldErrors: null });
+    expect(mocks.checkRateLimit).toHaveBeenCalledWith("writes", "user_1");
+    expect(mocks.assertProAccess).not.toHaveBeenCalled();
+    expect(mocks.getItemFile).not.toHaveBeenCalled();
+    expect(mocks.updateItem).not.toHaveBeenCalled();
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it("refuses a delete without touching the database or R2", async () => {
+    mocks.checkRateLimit.mockResolvedValueOnce(REFUSED);
+
+    const result = await deleteItem("item_1");
+
+    expect(result).toEqual({ success: false, data: null, error: rateLimitMessage(REFUSED.reset), notFound: false });
+    expect(mocks.checkRateLimit).toHaveBeenCalledWith("writes", "user_1");
+    expect(mocks.deleteItem).not.toHaveBeenCalled();
+    expect(mocks.deleteFileQuietly).not.toHaveBeenCalled();
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it("checks the limit only after the input is valid", async () => {
+    await createItem({ title: "" });
+
+    expect(mocks.checkRateLimit).not.toHaveBeenCalled();
+  });
+});
+
+describe("item actions when the file key is already taken", () => {
+  const UPLOAD_AGAIN = "Upload the file again.";
+
+  // The P2002 Prisma 7.10.1 with @prisma/adapter-pg raises: the index name, no field list
+  function uniqueViolation(table: string, index: string) {
+    return new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+      code: "P2002",
+      clientVersion: "7.10.1",
+      meta: { driverAdapterError: { name: "DriverAdapterError", cause: { constraint: { index }, table } } },
+    });
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.auth.mockResolvedValue(SESSION);
+    mocks.getItemFile.mockResolvedValue({ type: "file", fileKey: OLD_KEY });
+    mocks.verifyUploadedFile.mockResolvedValue({ ok: true, file: VERIFIED });
+    mocks.isFileKeyInUse.mockResolvedValue(false);
+  });
+
+  it("asks for a new upload when a parallel create took the key first", async () => {
+    mocks.createItem.mockRejectedValue(uniqueViolation("items", "items_fileKey_key"));
+
+    const result = await createItem({ type: "file", title: "Report", tags: [], fileKey: NEW_KEY, fileName: "Report.pdf" });
+
+    expect(result).toEqual({ success: false, data: null, error: UPLOAD_AGAIN, fieldErrors: { file: UPLOAD_AGAIN } });
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it("asks for a new upload when a parallel edit took the key first, keeping the old file", async () => {
+    mocks.updateItem.mockRejectedValue(uniqueViolation("items", "items_fileKey_key"));
+
+    const result = await updateItem("item_1", { ...VALID, fileKey: NEW_KEY, fileName: "Report.pdf" });
+
+    expect(result).toEqual({ success: false, data: null, error: UPLOAD_AGAIN, fieldErrors: { file: UPLOAD_AGAIN } });
+    expect(mocks.deleteFileQuietly).not.toHaveBeenCalled();
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it("keeps the generic create error for a unique violation on another field", async () => {
+    const error = uniqueViolation("tags", "tags_userId_name_key");
+    mocks.createItem.mockRejectedValue(error);
+
+    const result = await createItem({ ...VALID, type: "snippet" });
+
+    expect(result).toEqual({ success: false, data: null, error: "Couldn't create the item. Try again.", fieldErrors: null });
+    expect(console.error).toHaveBeenCalledWith("Creating the item failed", error);
+  });
+
+  it("keeps the generic edit error for a unique violation on another field", async () => {
+    const error = uniqueViolation("tags", "tags_userId_name_key");
+    mocks.updateItem.mockRejectedValue(error);
+
+    const result = await updateItem("item_1", VALID);
+
+    expect(result).toEqual({ success: false, data: null, error: "Couldn't save the item. Try again.", fieldErrors: null });
+    expect(console.error).toHaveBeenCalledWith("Updating the item failed", error);
   });
 });

@@ -133,7 +133,7 @@ model Item {
   title       String
   content     String?   @db.Text // TEXT types (markdown / code)
   url         String? // URL types
-  fileKey     String? // FILE types: R2 object key (bucket is private)
+  fileKey     String? @unique // FILE types: R2 object key (bucket is private)
   fileName    String? // original filename
   fileSize    Int? // bytes
   mimeType    String?

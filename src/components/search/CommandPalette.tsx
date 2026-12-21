@@ -6,7 +6,6 @@ import { Suspense, use, useRef, type RefObject } from "react";
 import { useCollectionOptions } from "@/components/collections/CollectionOptionsProvider";
 import { useItemDrawer } from "@/components/items/ItemDrawerProvider";
 import { CollectionResult, ItemResult } from "@/components/search/SearchResult";
-import type { SearchItemsPromise } from "@/components/search/SearchProvider";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandList } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { itemSearchFields, rankResults } from "@/lib/search-rank";
@@ -16,14 +15,18 @@ import type { SearchItem } from "@/types/items";
 interface CommandPaletteProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  items: SearchItemsPromise;
+  // The last list loaded, or null before the first load answers
+  items: SearchItem[] | null;
+  // Why the items couldn't be loaded, while there is no list to show
+  loadError: string | null;
   // Where Esc or an outside click sends focus back to
   returnFocusRef: RefObject<HTMLElement | null>;
 }
 
-// The ⌘K palette: fuzzy search over the items and collections AppShell streamed on load, with no
-// request per keystroke. The dialog unmounts when closed, so every open starts with an empty query.
-export function CommandPalette({ open, onOpenChange, items, returnFocusRef }: CommandPaletteProps) {
+// The ⌘K palette: fuzzy search over the items SearchProvider loads on open and the collections
+// AppShell streamed on load, with no request per keystroke. The dialog unmounts when closed, so
+// every open starts with an empty query.
+export function CommandPalette({ open, onOpenChange, items, loadError, returnFocusRef }: CommandPaletteProps) {
   const router = useRouter();
   const { openItem, confirmDiscardEdits } = useItemDrawer();
   // Picking a result moves focus to the drawer or the next page, so closing must not pull it back;
@@ -75,11 +78,16 @@ export function CommandPalette({ open, onOpenChange, items, returnFocusRef }: Co
           <CommandInput placeholder="Search items and collections..." />
           <CommandList className="max-h-[min(26rem,60dvh)]">
             <Suspense fallback={<SearchLoading />}>
-              <SearchResults
-                itemsPromise={items}
-                onSelectItem={handleSelectItem}
-                onSelectCollection={handleSelectCollection}
-              />
+              {items === null && loadError === null ? (
+                <SearchLoading />
+              ) : (
+                <SearchResults
+                  items={items ?? []}
+                  loadError={loadError}
+                  onSelectItem={handleSelectItem}
+                  onSelectCollection={handleSelectCollection}
+                />
+              )}
             </Suspense>
           </CommandList>
         </Command>
@@ -97,18 +105,18 @@ function SearchLoading() {
 }
 
 interface SearchResultsProps {
-  itemsPromise: SearchItemsPromise;
+  items: SearchItem[];
+  loadError: string | null;
   onSelectItem: (item: SearchItem) => void;
   onSelectCollection: (collection: CollectionOption) => void;
 }
 
-function SearchResults({ itemsPromise, onSelectItem, onSelectCollection }: SearchResultsProps) {
-  const items = use(itemsPromise);
+function SearchResults({ items, loadError, onSelectItem, onSelectCollection }: SearchResultsProps) {
   const collections = use(useCollectionOptions());
   const search = useCommandState((state) => state.search);
-  const failed = items === null || collections === null;
+  const failed = loadError !== null || collections === null;
 
-  const rankedItems = rankResults(items ?? [], search, itemSearchFields);
+  const rankedItems = rankResults(items, search, itemSearchFields);
   const rankedCollections = rankResults(collections ?? [], search, (collection) => ({ title: collection.name }));
   // The group holding the best match comes first, so its top result is the one Enter picks
   const collectionsFirst = (rankedCollections[0]?.score ?? 0) > (rankedItems[0]?.score ?? 0);
@@ -144,7 +152,7 @@ function SearchResults({ itemsPromise, onSelectItem, onSelectCollection }: Searc
       )}
       {failed && (
         <p role="alert" className="px-3 py-4 text-center text-sm text-muted-foreground">
-          Couldn&apos;t load all of your stash. Reload the page to try again.
+          {loadError ?? "Couldn't load all of your stash. Reload the page to try again."}
         </p>
       )}
     </>

@@ -104,6 +104,25 @@ _2026-12-10_
 - **Fix:** opened 8 connections first (8 parallel `prisma.$transaction(async (tx) => { await tx.user.count(); await sleep(300) })`), then fired the calls. Old code: `8 token row(s), 8 send(s)`; new code: `1 token row(s), 1 send(s), 7 aborted`.
 - **Rule:** before trusting a concurrency check, run it against the old code and see it fail. Against Neon, open the pool's connections before firing the parallel calls.
 - **Update (2026-12-15):** the warm-up itself can fail on a suspended compute: 8 parallel `prisma.$transaction` calls threw `P2028` `Transaction API error: Unable to start a transaction in the given time.` (default `maxWait` 2 s). Wake the compute with one plain query (`await prisma.user.count()`) first, and pass `{ maxWait: 15000 }` to the warm-up transactions only, never to the calls under test.
+- **Update (2026-12-21):** a guard can also hide the bug the script targets. Two parallel `createItem` calls with one `fileKey` left 1 row before the unique index existed, because its `Serializable` transaction aborted one (`TransactionWriteConflict`). The race was real for `updateItem` (default isolation): two parallel replacements left 2 rows sharing the key, then 1 row and a P2002 after the index. Pick the code path that has no guard yet for the baseline.
+
+### `prisma migrate dev` refuses to run from Claude's shell
+
+_2026-12-21_
+
+- **Symptom:** `npx prisma migrate dev --name item_file_key_unique` printed the unique-constraint warning, then `Error: Prisma Migrate has detected that the environment is non-interactive, which is not supported.`
+- **Cause:** `migrate dev` needs a TTY to confirm warnings (and resets), and the Bash tool's shell has none.
+- **Fix:** the user ran the same command in their own terminal and answered `y` to the warning; `migrate status` and a read of `_prisma_migrations` confirmed it.
+- **Rule:** a migration is one command the user runs. Ask for it once the schema edit and the duplicate check are done, and say which prompt to accept and which to refuse (any reset).
+
+### Development migration checksums differ by line endings
+
+_2026-12-21_
+
+- **Symptom:** before a new migration, the SHA-256 of `add_editor_preferences` and `add_stripe_cancel_at` didn't match their `checksum` in `_prisma_migrations` on the development branch, while `init` matched; `migrate dev` would have reported them as modified and offered a reset.
+- **Cause:** Git checks migrations out with CRLF (`core.autocrlf=true`). `init` was applied from a CRLF copy and the other two from the LF files `migrate dev` wrote, so the stored checksums mix both endings.
+- **Fix:** compared `sha256sum` of each file and of `tr -d '\r' <` the file against the stored checksums, then converted only the two LF-applied files to LF in the working tree (`sed -i 's/\r$//'`); Git saw no content change and `migrate dev` ran without a reset. The new `item_file_key_unique` was applied from an LF file too.
+- **Rule:** before `migrate dev`, compare each migration's hash (as is and without CR) with `_prisma_migrations.checksum` and match the working tree to what was applied. Never accept a reset over a line-ending mismatch.
 
 ## Local environment
 
@@ -449,6 +468,15 @@ _2026-12-16_
 - **Cause:** Chrome returns Tailwind 4's `oklch()` tokens from `getComputedStyle` as `lab()`. The script parsed the numbers as `rgb` channels and its ring regex only matched `oklch(` and `rgb(`, so the lightness was misread and the ring was never found.
 - **Fix:** matched `lab\([^)]*\)` in `boxShadow` and converted the lightness to luminance (`Y = ((L + 16) / 116) ** 3` for `L > 8`, else `L / 903.3`; neutral grays only). The ring then measured 3.79:1 against the popup.
 - **Rule:** before computing contrast from `getComputedStyle`, print one raw color value and parse the format the browser actually returns. For tinted colors, convert the full `lab()` value, not only its lightness.
+
+### Fake timers don't fire `AbortSignal.timeout`
+
+_2026-12-21_
+
+- **Symptom:** a test for `fetchSearchItems`' 10 s timeout used `vi.useFakeTimers()` and `vi.advanceTimersByTimeAsync(10_000)`, and failed: the fetch never aborted.
+- **Cause:** Node's `AbortSignal.timeout` runs on internal timers that Vitest's fake timers don't replace.
+- **Fix:** `vi.spyOn(AbortSignal, "timeout").mockReturnValue(controller.signal)`, then `controller.abort()` in the test and an assertion that it was called with `10_000`.
+- **Rule:** to test an `AbortSignal.timeout`, stub it with a controller's signal; fake timers only cover `setTimeout` and friends.
 
 ## Dependencies
 

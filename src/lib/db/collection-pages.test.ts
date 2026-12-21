@@ -16,12 +16,23 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 
-import { COLLECTIONS_PER_PAGE, DASHBOARD_COLLECTIONS_LIMIT } from "@/lib/constants/pagination";
+import { COLLECTION_TYPE_SAMPLE, COLLECTIONS_PER_PAGE, DASHBOARD_COLLECTIONS_LIMIT } from "@/lib/constants/pagination";
 import { getCollection, getCollections, getRecentCollections } from "@/lib/db/collections";
 
 function joinRows(...typeNames: string[]) {
   return typeNames.map((name) => ({ item: { itemType: { name } } }));
 }
+
+// The card's colors rank the newest links to system-type items, while the count stays exact
+const TYPE_SAMPLE_SELECT = {
+  _count: { select: { items: true } },
+  items: {
+    where: { item: { itemType: { isSystem: true } } },
+    orderBy: { addedAt: "desc" },
+    take: COLLECTION_TYPE_SAMPLE,
+    select: { item: { select: { itemType: { select: { name: true } } } } },
+  },
+};
 
 const REACT_ROW = {
   id: "col_1",
@@ -63,6 +74,16 @@ describe("getCollections", () => {
       take: COLLECTIONS_PER_PAGE,
     });
     expect(result).toMatchObject({ page: 2, totalPages: 2, total: COLLECTIONS_PER_PAGE + 1 });
+  });
+
+  it("ranks types on the newest links only, capped at the type sample", async () => {
+    mocks.collectionFindMany.mockResolvedValue([]);
+
+    await getCollections("user_1");
+
+    expect(COLLECTION_TYPE_SAMPLE).toBe(200);
+    expect(mocks.collectionFindMany.mock.calls[0]?.[0].select).toMatchObject(TYPE_SAMPLE_SELECT);
+    expect(mocks.collectionFindMany.mock.calls[0]?.[0].select.items.take).toBe(200);
   });
 
   it("returns summaries with the item count and types ranked by use", async () => {
@@ -110,6 +131,15 @@ describe("getRecentCollections", () => {
       expect.objectContaining({ where: { userId: "user_recent" }, take: DASHBOARD_COLLECTIONS_LIMIT }),
     );
     expect(collections[0]?.itemCount).toBe(4);
+  });
+
+  it("ranks types on the newest links only, capped at the type sample", async () => {
+    mocks.collectionFindMany.mockResolvedValue([]);
+
+    await getRecentCollections("user_sample");
+
+    expect(mocks.collectionFindMany.mock.calls[0]?.[0].select).toMatchObject(TYPE_SAMPLE_SELECT);
+    expect(mocks.collectionFindMany.mock.calls[0]?.[0].select.items.take).toBe(200);
   });
 });
 

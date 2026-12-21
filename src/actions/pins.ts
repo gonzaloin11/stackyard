@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { SIGNED_OUT_MESSAGE } from "@/lib/auth-errors";
 import { setItemPinned } from "@/lib/db/items";
+import { checkRateLimit, rateLimitMessage } from "@/lib/rate-limit";
 import { getSignedInUserId } from "@/lib/session";
 import { itemIdSchema } from "@/lib/validations/items";
 
@@ -32,6 +33,9 @@ export async function toggleItemPin(itemId: unknown, isPinned: unknown): Promise
 
   const value = pinValueSchema.safeParse(isPinned);
   if (!value.success) return failure("Invalid pin value.");
+
+  const limit = await checkRateLimit("toggles", userId);
+  if (!limit.success) return failure(rateLimitMessage(limit.reset));
 
   try {
     // Scoped by userId: another user's item answers the same as a missing one

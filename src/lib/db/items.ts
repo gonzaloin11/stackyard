@@ -375,14 +375,16 @@ async function setItemFlag(
   return count > 0;
 }
 
-export async function getItemStats(userId: string): Promise<ItemStats> {
+// Cached per request: the app shell (a Free user's plan usage) and the dashboard, profile and
+// settings pages all ask for it.
+export const getItemStats = cache(async function getItemStats(userId: string): Promise<ItemStats> {
   const [items, favoriteItems] = await Promise.all([
     prisma.item.count({ where: { userId } }),
     prisma.item.count({ where: { userId, isFavorite: true } }),
   ]);
 
   return { items, favoriteItems };
-}
+});
 
 // Item count per system type, 0 for types the user has no items of. Custom types are left out.
 // Cached per request: the sidebar and the profile page both ask for it on /profile.

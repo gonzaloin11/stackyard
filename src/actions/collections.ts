@@ -1,6 +1,5 @@
 "use server";
 
-import { Prisma } from "@/generated/prisma/client";
 import { SIGNED_OUT_MESSAGE } from "@/lib/auth-errors";
 import {
   createCollection as addCollection,
@@ -8,6 +7,8 @@ import {
   updateCollection as editCollection,
   type CollectionLink,
 } from "@/lib/db/collections";
+import { isUniqueViolation } from "@/lib/prisma-errors";
+import { checkRateLimit, rateLimitMessage } from "@/lib/rate-limit";
 import { getSignedInUserId } from "@/lib/session";
 import { PlanLimitError } from "@/lib/usage-limits";
 import { collectionIdSchema, createCollectionSchema, updateCollectionSchema } from "@/lib/validations/collections";
@@ -26,8 +27,9 @@ export interface CreateCollectionState {
 const DUPLICATE_NAME = "You already have a collection with this name.";
 const NOT_FOUND = "This collection no longer exists.";
 
+// The unique userId + name index is the collection's only one
 function isDuplicateName(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
+  return isUniqueViolation(error);
 }
 
 function failure(error: string, fieldErrors: FieldErrors | null = null): CreateCollectionState {
@@ -42,6 +44,9 @@ export async function createCollection(data: unknown): Promise<CreateCollectionS
   if (!parsed.success) {
     return failure(parsed.error.issues[0]?.message ?? "Check the highlighted fields", firstFieldErrors(parsed.error));
   }
+
+  const limit = await checkRateLimit("writes", userId);
+  if (!limit.success) return failure(rateLimitMessage(limit.reset));
 
   try {
     const collection = await addCollection(userId, parsed.data);
@@ -81,6 +86,9 @@ export async function updateCollection(collectionId: unknown, data: unknown): Pr
     return updateFailure(parsed.error.issues[0]?.message ?? "Check the highlighted fields", firstFieldErrors(parsed.error));
   }
 
+  const limit = await checkRateLimit("writes", userId);
+  if (!limit.success) return updateFailure(rateLimitMessage(limit.reset));
+
   try {
     // Scoped by userId: another user's collection answers the same as a missing one
     const collection = await editCollection(userId, id.data, parsed.data);
@@ -112,6 +120,9 @@ export async function deleteCollection(collectionId: unknown): Promise<DeleteCol
 
   const id = collectionIdSchema.safeParse(collectionId);
   if (!id.success) return deleteFailure(NOT_FOUND, true);
+
+  const limit = await checkRateLimit("writes", userId);
+  if (!limit.success) return deleteFailure(rateLimitMessage(limit.reset));
 
   try {
     const deleted = await removeCollection(userId, id.data);

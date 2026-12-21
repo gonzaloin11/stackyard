@@ -12,7 +12,6 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { loadCollectionOptions } from "@/lib/collection-options";
 import { loadEditorPreferences } from "@/lib/editor-preferences";
 import { loadPlanUsage } from "@/lib/plan-usage";
-import { loadSearchItems } from "@/lib/search-items";
 
 // Written by SidebarProvider on every toggle (src/components/ui/sidebar.tsx)
 const SIDEBAR_COOKIE = "sidebar_state";
@@ -31,7 +30,8 @@ export async function AppShell({ children }: AppShellProps) {
   return (
     <TooltipProvider>
       <SidebarProvider defaultOpen={defaultOpen} className="h-dvh min-h-0 flex-col">
-        {/* Not awaited: only the forms' picker, the palette and the code editors wait for them, inside their own <Suspense> */}
+        {/* Not awaited: only the forms' picker, the palette and the code editors wait for them, inside their own <Suspense>.
+            The palette loads its items itself, when it opens (SearchProvider). */}
         <CollectionOptionsProvider options={loadCollectionOptions()}>
           <EditorPreferencesProvider preferences={loadEditorPreferences()}>
             {/* The plan hints of the create dialogs and of the drawer's edit form (Suggest tags); the
@@ -39,7 +39,7 @@ export async function AppShell({ children }: AppShellProps) {
             <PlanProvider usage={loadPlanUsage()}>
               {/* Around the top bar too: the command palette opens items in the drawer */}
               <ItemDrawerProvider>
-                <SearchProvider items={loadSearchItems()}>
+                <SearchProvider>
                   <TopBar />
                   <div className="flex min-h-0 flex-1">
                     <AppSidebar />

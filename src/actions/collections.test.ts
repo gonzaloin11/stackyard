@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Prisma } from "@/generated/prisma/client";
 import { SIGNED_OUT_MESSAGE } from "@/lib/auth-errors";
+import { rateLimitMessage } from "@/lib/rate-limit";
 import { PlanLimitError } from "@/lib/usage-limits";
 
 const mocks = vi.hoisted(() => ({
@@ -8,6 +9,8 @@ const mocks = vi.hoisted(() => ({
   createCollection: vi.fn(),
   updateCollection: vi.fn(),
   deleteCollection: vi.fn(),
+  // Allows every call unless a test refuses one
+  checkRateLimit: vi.fn().mockResolvedValue({ success: true, remaining: 1, reset: 0 }),
 }));
 
 vi.mock("@/auth", () => ({ auth: mocks.auth }));
@@ -15,6 +18,11 @@ vi.mock("@/lib/db/collections", () => ({
   createCollection: mocks.createCollection,
   updateCollection: mocks.updateCollection,
   deleteCollection: mocks.deleteCollection,
+}));
+// The real rateLimitMessage; only the check is mocked
+vi.mock("@/lib/rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/rate-limit")>()),
+  checkRateLimit: mocks.checkRateLimit,
 }));
 
 import { createCollection, deleteCollection, updateCollection } from "@/actions/collections";
@@ -250,5 +258,58 @@ describe("deleteCollection action", () => {
       notFound: false,
     });
     expect(console.error).toHaveBeenCalled();
+  });
+});
+
+describe("collection actions with the writes rate limit", () => {
+  const REFUSED = { success: false, remaining: 0, reset: Date.now() + 10 * 60_000 };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.auth.mockResolvedValue(SESSION);
+  });
+
+  it("refuses a create without touching the database", async () => {
+    mocks.checkRateLimit.mockResolvedValueOnce(REFUSED);
+
+    const result = await createCollection({ name: "React Patterns" });
+
+    expect(result).toEqual({ success: false, data: null, error: rateLimitMessage(REFUSED.reset), fieldErrors: null });
+    expect(mocks.checkRateLimit).toHaveBeenCalledWith("writes", "user_1");
+    expect(mocks.createCollection).not.toHaveBeenCalled();
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it("refuses an edit without touching the database", async () => {
+    mocks.checkRateLimit.mockResolvedValueOnce(REFUSED);
+
+    const result = await updateCollection(COLLECTION_ID, { name: "React Patterns" });
+
+    expect(result).toEqual({
+      success: false,
+      data: null,
+      error: rateLimitMessage(REFUSED.reset),
+      fieldErrors: null,
+      notFound: false,
+    });
+    expect(mocks.checkRateLimit).toHaveBeenCalledWith("writes", "user_1");
+    expect(mocks.updateCollection).not.toHaveBeenCalled();
+  });
+
+  it("refuses a delete without touching the database", async () => {
+    mocks.checkRateLimit.mockResolvedValueOnce(REFUSED);
+
+    const result = await deleteCollection(COLLECTION_ID);
+
+    expect(result).toEqual({ success: false, data: null, error: rateLimitMessage(REFUSED.reset), notFound: false });
+    expect(mocks.checkRateLimit).toHaveBeenCalledWith("writes", "user_1");
+    expect(mocks.deleteCollection).not.toHaveBeenCalled();
+  });
+
+  it("checks the limit only after the input is valid", async () => {
+    await createCollection({ name: "" });
+
+    expect(mocks.checkRateLimit).not.toHaveBeenCalled();
   });
 });

@@ -1,14 +1,37 @@
-# Current Feature
+# Current Feature: Scan Fixes
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- **Command palette loads its items only when it opens.**
+  - New `GET /api/search-items` (session checked outside `try`, 401 signed out, `private, no-store`) and `fetchSearchItems` (10 s timeout, never throws, abortable).
+  - `SearchProvider` fetches on each open, shows the last list while refreshing, and aborts on close.
+  - `AppShell` no longer calls `loadSearchItems`; `src/lib/search-items.ts` and its test are deleted.
+- **`getItemStats` and `getCollectionStats` are wrapped in React `cache()`**, so the duplicate count queries per request go away for Free users on `/dashboard`, `/profile` and `/settings`.
+- **Collection card colors use a sample:** `collectionSummarySelect.items` reads at most `COLLECTION_TYPE_SAMPLE` (200) links, newest `addedAt` first. `itemCount` stays exact.
+- **`Item.fileKey` is unique.**
+  - Migration `item_file_key_unique` on the development branch only, after a read-only duplicate check.
+  - A P2002 on `fileKey` in `createItem` or `updateItem` answers "Upload the file again." under the file field.
+  - New shared `isUniqueViolation` in `src/lib/prisma-errors.ts`, also used for collection names and register.
+- **New rate-limit rules `writes` (120 / 15 min) and `toggles` (300 / 15 min), by user id.**
+  - `writes` covers item and collection create, edit and delete; `toggles` covers favorites and pins.
+  - Each check runs after validation, answers `rateLimitMessage`, and does no database work when refused.
+- **Tests and checks:** tests are written first and fail first. `npm test`, `tsc`, lint and `npm run build` are clean, and the browser checks per section pass.
 
 ## Notes
+
+- **Spec:** `context/features/scan-fixes-spec.md`, from `docs/audit-results/CODEBASE_SCAN.md` (code-scanner, 2026-12-21). The refactors (reuse items and the `items.ts` split) are the next feature: `context/features/scan-refactors-spec.md`.
+- **Decided:**
+  - `scripts/delete-non-demo-users.ts` stays as is.
+  - The demo account is Pro on purpose, for testing, so it isn't a finding.
+  - The Low findings are left out.
+  - The palette is loaded on open (not a stored preview column), and card colors come from a sample (not a stored main type).
+- **Migration:** only section 4 has one. Before the deploy that ships it, the user checks production for duplicate `fileKey` values and runs `npx prisma migrate deploy` with the production `DIRECT_URL`. Restart `npm run dev` after `migrate dev`.
+- **P2002 shape:** confirm what Prisma 7.10.1 with the pg adapter produces for a unique index with a scratchpad script before matching on the field.
+- **Race check:** use a scratchpad script per the lessons (warm the pool, run it on `main` first and see 2 rows, then expect 1 on the branch).
 
 <!-- Additional context, constraints, or details from spec -->
 

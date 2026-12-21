@@ -4,6 +4,7 @@ import { z } from "zod";
 import { SIGNED_OUT_MESSAGE } from "@/lib/auth-errors";
 import { setCollectionFavorite } from "@/lib/db/collections";
 import { setItemFavorite } from "@/lib/db/items";
+import { checkRateLimit, rateLimitMessage } from "@/lib/rate-limit";
 import { getSignedInUserId } from "@/lib/session";
 import { collectionIdSchema } from "@/lib/validations/collections";
 import { itemIdSchema } from "@/lib/validations/items";
@@ -40,6 +41,9 @@ async function setFavorite(target: FavoriteTarget, rawId: unknown, rawValue: unk
 
   const value = favoriteValueSchema.safeParse(rawValue);
   if (!value.success) return failure("Invalid favorite value.");
+
+  const limit = await checkRateLimit("toggles", userId);
+  if (!limit.success) return failure(rateLimitMessage(limit.reset));
 
   try {
     // Scoped by userId: another user's row answers the same as a missing one

@@ -26,6 +26,7 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/app/api/auth/verify-email/route.test.ts` | `src/app/api/auth/verify-email/route.ts` |
 | `src/app/api/items/[id]/route.test.ts` | `src/app/api/items/[id]/route.ts` |
 | `src/app/api/items/[id]/file/route.test.ts` | `src/app/api/items/[id]/file/route.ts` |
+| `src/app/api/search-items/route.test.ts` | `src/app/api/search-items/route.ts` |
 | `src/app/api/upload/route.test.ts` | `src/app/api/upload/route.ts` |
 | `src/app/api/webhooks/stripe/route.test.ts` | `src/app/api/webhooks/stripe/route.ts` |
 
@@ -53,7 +54,8 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/lib/collection-options.test.ts` | `src/lib/collection-options.ts` |
 | `src/lib/editor-preferences.test.ts` | `src/lib/editor-preferences.ts` |
 | `src/lib/editor-themes.test.ts` | `src/lib/editor-themes.ts` |
-| `src/lib/search-items.test.ts` | `src/lib/search-items.ts` |
+| `src/lib/fetch-search-items.test.ts` | `src/lib/fetch-search-items.ts` |
+| `src/lib/prisma-errors.test.ts` | `src/lib/prisma-errors.ts` |
 | `src/lib/collection-sections.test.ts` | `src/lib/collection-sections.ts` |
 | `src/lib/credentials.test.ts` | `src/lib/credentials.ts` |
 | `src/lib/email.test.ts` | `src/lib/email.ts` |

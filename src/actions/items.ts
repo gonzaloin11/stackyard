@@ -11,7 +11,9 @@ import {
 } from "@/lib/db/items";
 import { assertProAccess } from "@/lib/db/usage-limits";
 import { isFileItemType, type FileItemType } from "@/lib/files";
+import { isUniqueViolation } from "@/lib/prisma-errors";
 import { deleteFileQuietly } from "@/lib/r2";
+import { checkRateLimit, rateLimitMessage } from "@/lib/rate-limit";
 import { getSignedInUserId } from "@/lib/session";
 import { isUserFileKey, verifyUploadedFile } from "@/lib/uploads";
 import { PlanLimitError } from "@/lib/usage-limits";
@@ -51,10 +53,15 @@ type UploadCheck ={ file: ItemFile; failure: null } | { file: null; failure: Upd
 
 const UPLOAD_AGAIN = "Upload the file again.";
 
-// The verified upload, or a failure with the reason under the file field. A key another item
-// already holds is refused: deleting either item would delete the other's file.
+// A key another item already holds is refused: deleting either item would delete the other's file
+function uploadAgainFailure(): UpdateItemState {
+  return failure(UPLOAD_AGAIN, { file: UPLOAD_AGAIN });
+}
+
+// The verified upload, or a failure with the reason under the file field. isFileKeyInUse gives the
+// early answer; the unique index on fileKey catches a parallel save that passed it too.
 async function checkUpload(userId: string, type: FileItemType, key: string, name: string): Promise<UploadCheck> {
-  if (await isFileKeyInUse(userId, key)) return { file: null, failure: failure(UPLOAD_AGAIN, { file: UPLOAD_AGAIN }) };
+  if (await isFileKeyInUse(userId, key)) return { file: null, failure: uploadAgainFailure() };
   const verified = await verifyUploadedFile(userId, type, key, name);
   if (verified.ok) return { file: verified.file, failure: null };
   return { file: null, failure: failure(verified.error, { file: verified.error }) };
@@ -71,6 +78,9 @@ export async function updateItem(itemId: string, data: unknown): Promise<UpdateI
   if (!parsed.success) {
     return failure(parsed.error.issues[0]?.message ?? "Check the highlighted fields", firstFieldErrors(parsed.error));
   }
+
+  const limit = await checkRateLimit("writes", userId);
+  if (!limit.success) return failure(rateLimitMessage(limit.reset));
 
   const { fileKey, fileName } = parsed.data;
   let file: ItemFile | undefined;
@@ -101,6 +111,8 @@ export async function updateItem(itemId: string, data: unknown): Promise<UpdateI
     // The transaction rolled back, so neither the fields nor the links were saved
     if (error instanceof CollectionNotFoundError) return collectionFailure();
     if (error instanceof PlanLimitError) return upgradeFailure(error);
+    // A parallel save stored the same key first; the old file is kept
+    if (isUniqueViolation(error, "fileKey")) return uploadAgainFailure();
     console.error("Updating the item failed", error);
     return failure("Couldn't save the item. Try again.");
   }
@@ -117,6 +129,9 @@ export async function createItem(data: unknown): Promise<CreateItemState> {
   if (!parsed.success) {
     return failure(parsed.error.issues[0]?.message ?? "Check the highlighted fields", firstFieldErrors(parsed.error));
   }
+
+  const limit = await checkRateLimit("writes", userId);
+  if (!limit.success) return failure(rateLimitMessage(limit.reset));
 
   const { type, fileKey, fileName } = parsed.data;
   let file: ItemFile | undefined;
@@ -135,6 +150,7 @@ export async function createItem(data: unknown): Promise<CreateItemState> {
     if (error instanceof CollectionNotFoundError) return collectionFailure();
     // Over the item limit, or a file type on Free: the transaction created nothing
     if (error instanceof PlanLimitError) return upgradeFailure(error);
+    if (isUniqueViolation(error, "fileKey")) return uploadAgainFailure();
     console.error("Creating the item failed", error);
     return failure("Couldn't create the item. Try again.");
   }
@@ -158,6 +174,9 @@ export async function deleteItem(itemId: string): Promise<DeleteItemState> {
 
   const id = itemIdSchema.safeParse(itemId);
   if (!id.success) return deleteFailure(NOT_FOUND, true);
+
+  const limit = await checkRateLimit("writes", userId);
+  if (!limit.success) return deleteFailure(rateLimitMessage(limit.reset));
 
   try {
     // Scoped by userId: another user's item answers the same as a missing one
