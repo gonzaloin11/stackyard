@@ -95,3 +95,50 @@ export function clampEditorHeight(contentHeight: number, minHeight = CODE_EDITOR
 export function editorLineHeight(fontSize: number): number {
   return Math.round(fontSize * 1.5);
 }
+
+export interface CodeLanguageOption {
+  // What the item stores; "" is plain text
+  value: string;
+  label: string;
+}
+
+// The languages the item forms offer, plain text first, then by label. Each value maps to a
+// Monaco language through monacoLanguage, so picking one highlights the editor at once.
+export const CODE_LANGUAGES: readonly CodeLanguageOption[] = [
+  { value: "", label: "Plain text" },
+  { value: "bash", label: "Bash" },
+  { value: "c", label: "C" },
+  { value: "csharp", label: "C#" },
+  { value: "cpp", label: "C++" },
+  { value: "css", label: "CSS" },
+  { value: "dart", label: "Dart" },
+  { value: "dockerfile", label: "Dockerfile" },
+  { value: "go", label: "Go" },
+  { value: "graphql", label: "GraphQL" },
+  { value: "html", label: "HTML" },
+  { value: "ini", label: "INI / TOML" },
+  { value: "java", label: "Java" },
+  { value: "javascript", label: "JavaScript" },
+  { value: "json", label: "JSON" },
+  { value: "kotlin", label: "Kotlin" },
+  { value: "lua", label: "Lua" },
+  { value: "markdown", label: "Markdown" },
+  { value: "php", label: "PHP" },
+  { value: "powershell", label: "PowerShell" },
+  { value: "python", label: "Python" },
+  { value: "ruby", label: "Ruby" },
+  { value: "rust", label: "Rust" },
+  { value: "scss", label: "SCSS" },
+  { value: "sql", label: "SQL" },
+  { value: "swift", label: "Swift" },
+  { value: "typescript", label: "TypeScript" },
+  { value: "xml", label: "XML" },
+  { value: "yaml", label: "YAML" },
+];
+
+// The options for an item whose stored language may predate the list ("ts", "rb"): that value is
+// added as its own option, so opening and saving the item keeps it
+export function codeLanguageOptions(current: string): readonly CodeLanguageOption[] {
+  if (CODE_LANGUAGES.some((option) => option.value === current)) return CODE_LANGUAGES;
+  return [...CODE_LANGUAGES, { value: current, label: current }];
+}
