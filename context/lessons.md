@@ -36,6 +36,7 @@ _2026-12-08_
 - **Cause:** the build is `next build` only. Nothing runs `prisma migrate deploy` against production.
 - **Fix:** applied it once from the local machine against the production **direct** URL: `DIRECT_URL="<prod direct url>" npx prisma migrate status`, then `... npx prisma migrate deploy`.
 - **Rule:** every new migration in `prisma/migrations` needs `npx prisma migrate deploy` against production before or alongside the deploy that uses it. Run `migrate status` first to confirm the target host. If this moves into the build script (`prisma migrate deploy && next build`), keep `DIRECT_URL` scoped to Production so preview builds cannot migrate.
+- **Update (2026-12-21):** `20261218181653_add_stripe_cancel_at` was believed applied but never reached production. GitHub sign-in then failed with `/api/auth/error?error=Configuration`; the Vercel log said `AdapterError` caused by `The column users.stripeSubscriptionStatus does not exist in the current database.` A first retry ran `npx prisma migrate status` in PowerShell with no `DIRECT_URL` set and reported `at "ep-bold-king-bbfsski5..."`, the development host, with "Database schema is up to date!". Fixed by running `migrate status` and `migrate deploy` with `DIRECT_URL` set to the production direct URL (`ep-billowing-mountain-bb6thod9`); a Neon schema diff of development against production then came back empty. After every production deploy that adds a migration, confirm it with a read of `_prisma_migrations` on production, and read the host on the `Datasource` line before trusting any `migrate` output.
 
 ### Production `/dashboard` returns "This page couldn't load" after a green deploy
 
@@ -55,6 +56,15 @@ _2026-12-08_
 - **Cause:** the global Git config had `user.email = gonzaloin11@github.com`, an address that does not exist, so Vercel could not match the commit author to the GitHub account that owns the project.
 - **Fix:** set the repo's email to the GitHub noreply address, `git config --local user.email "128091628+gonzaloin11@users.noreply.github.com"`, then pushed a new commit to trigger a new deploy.
 - **Rule:** commits to this repo must use an email on the GitHub account (the noreply address above). Check with `git log -1 --format='%ae'` before pushing. Pushing alone does not redeploy a blocked commit; a new commit must follow the fix.
+
+### Production Upgrade answers "Couldn't start checkout. Try again."
+
+_2026-12-21_
+
+- **Symptom:** Upgrade monthly on production showed "Couldn't start checkout. Try again." Stripe's request log had a `200` for `POST /v1/customers` and no `POST /v1/checkout/sessions`; the Vercel log said `Starting checkout failed Error: NEXT_PUBLIC_APP_URL is not set`.
+- **Cause:** `NEXT_PUBLIC_APP_URL` had never been added to Vercel, and `getAppUrl()` (`src/lib/app-url.ts`) throws without it in production. `.env.production` didn't list it either, so copying that file across missed it. The email-verification and password-reset links read the same variable.
+- **Fix:** added `NEXT_PUBLIC_APP_URL=https://devstash-gamma-ashy.vercel.app` to Vercel Production and redeployed without the build cache, since Next.js inlines `NEXT_PUBLIC_` values at build time. Checkout then opened.
+- **Rule:** before a production test of a feature, compare the variables it reads (`.env.example`) with the names in Vercel Production; a variable present locally or in `.env.production` is not proof it is in Vercel. After adding a `NEXT_PUBLIC_` variable, redeploy.
 
 ## Database (Neon + Prisma)
 
@@ -287,6 +297,15 @@ _2026-12-19_
 - **Cause:** the route handled both events in parallel. Both found no DevStash user for the customer, both called `cancelActiveSubscriptions`, and both listed the same subscription as live. The first cancel won; Stripe answered the second with `resource_missing`, which the route turned into a 500.
 - **Fix:** `cancelActiveSubscriptions` (`src/lib/billing.ts`) treats an error with `type: "StripeInvalidRequestError"` and `code: "resource_missing"` from `subscriptions.cancel` as already canceled; any other error still throws. A second trigger logged no error.
 - **Rule:** Stripe sends related events at the same time, so any webhook side effect must be safe to run twice in parallel. Test webhooks with `stripe trigger`, which fires several events at once, not only with single-event unit tests.
+
+### The Stripe account has no Test mode for production testing
+
+_2026-12-21_
+
+- **Symptom:** following a course video that switches to "Test mode" for production testing, the account switcher offered only the existing sandbox; "Salir del entorno de prueba" did nothing, and "Crear entorno de prueba" and "Administra entornos de prueba" were disabled.
+- **Cause:** Stripe doesn't support Argentina as a business country, so the account is sandbox-only: no live side, no classic Test mode and no second sandbox. Sharing the local sandbox with production would break billing, because the webhook cancels subscriptions of customers its database doesn't know.
+- **Fix:** created a second Stripe account in the same organization; it opened in its own sandbox, renamed **Prod** (`acct_1Up7L01oj6HSvkYH`). Product, prices, webhook endpoint and portal were created there, and its keys went to Vercel Production. Full map in `docs/stripe/prod.md`.
+- **Rule:** one Stripe environment per database. Never put the local sandbox key in Vercel or the Prod key in `.env`; check the switcher header reads **Prod** before changing anything for production.
 
 ## Tooling (Stripe CLI)
 
