@@ -1,9 +1,11 @@
+import { UpgradeLink } from "@/components/billing/UpgradeLink";
 import { Logo } from "@/components/home/Logo";
 import { NewMenu } from "@/components/layout/NewMenu";
 import { SearchTrigger } from "@/components/search/SearchTrigger";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 
-// Below sm: the sidebar toggle and name on the left, the search and New buttons on the right.
+// Below sm: the sidebar toggle and name on the left, the search, Upgrade (Free users) and New
+// buttons on the right.
 // From sm the search box sits in the middle; from lg the name column lines up with the sidebar.
 export function TopBar() {
   return (
@@ -17,6 +19,7 @@ export function TopBar() {
         <SearchTrigger />
       </div>
 
+      <UpgradeLink />
       <NewMenu />
     </header>
   );

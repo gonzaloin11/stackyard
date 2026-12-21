@@ -89,6 +89,29 @@ describe("startCheckout", () => {
     expect(mocks.checkoutCreate.mock.calls[0]?.[0]?.line_items).toEqual([{ price: "price_monthly", quantity: 1 }]);
   });
 
+  it("returns a checkout started on /upgrade there when it is canceled", async () => {
+    await startCheckout("monthly", "upgrade");
+
+    const params = mocks.checkoutCreate.mock.calls[0]?.[0];
+    expect(params?.success_url).toBe("https://devstash.test/settings?checkout=success#billing");
+    expect(params?.cancel_url).toBe("https://devstash.test/upgrade?checkout=canceled");
+  });
+
+  it("returns a checkout started on Settings there when it is canceled", async () => {
+    await startCheckout("monthly", "settings");
+
+    expect(mocks.checkoutCreate.mock.calls[0]?.[0]?.cancel_url).toBe(
+      "https://devstash.test/settings?checkout=canceled#billing",
+    );
+  });
+
+  it("refuses a checkout source that isn't one of the app's pages", async () => {
+    const result = await startCheckout("monthly", "https://evil.test");
+
+    expect(result).toEqual({ success: false, data: null, error: "Couldn't start checkout. Try again." });
+    expect(mocks.checkRateLimit).not.toHaveBeenCalled();
+  });
+
   it("refuses a signed-out request", async () => {
     mocks.auth.mockResolvedValue(null);
 

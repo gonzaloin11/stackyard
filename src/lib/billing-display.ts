@@ -27,6 +27,9 @@ export function billingCardState(user: BillingFields): BillingCardState {
 
 export type CheckoutNotice = "success" | "canceled";
 
+// Shown on the page a canceled checkout returns to (Settings or /upgrade)
+export const CHECKOUT_CANCELED_MESSAGE = "Checkout canceled. You weren't charged.";
+
 // The ?checkout= value Stripe Checkout returns with; anything else shows no notice
 export function checkoutNotice(value: string | string[] | undefined): CheckoutNotice | null {
   return value === "success" || value === "canceled" ? value : null;

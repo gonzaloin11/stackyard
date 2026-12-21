@@ -3,7 +3,7 @@ import { FormAlert } from "@/components/auth/FormAlert";
 import { BillingActions, type BillingAction } from "@/components/settings/BillingActions";
 import { ScrollToHash } from "@/components/shared/ScrollToHash";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { billingCardState, checkoutNotice, type BillingCardState } from "@/lib/billing-display";
+import { billingCardState, CHECKOUT_CANCELED_MESSAGE, checkoutNotice, type BillingCardState } from "@/lib/billing-display";
 import { PRO_PRICES, YEARLY_DISCOUNT_PERCENT, type BillingPeriod } from "@/lib/constants/home";
 import { FREE_LIMITS } from "@/lib/constants/limits";
 import { mediumDateFormat } from "@/lib/date-format";
@@ -32,7 +32,7 @@ const MANAGE_ACTIONS: BillingAction[] = [
 
 const CHECKOUT_NOTICES = {
   success: "Payment received. Pro turns on within a few seconds; reload if it hasn't.",
-  canceled: "Checkout canceled. You weren't charged.",
+  canceled: CHECKOUT_CANCELED_MESSAGE,
 } as const;
 
 const PERIOD_LABELS: Record<BillingPeriod, string> = { monthly: "Pro, monthly", yearly: "Pro, yearly" };

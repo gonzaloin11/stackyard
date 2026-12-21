@@ -1,18 +1,26 @@
-# Current Feature
+# Current Feature: Upgrade page
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- Free users (no Pro access) see a subtle ghost **Upgrade** button in the app top bar, before New; Pro users, and everyone while `FEATURE_GATING_ENABLED` is `"false"`, don't
+- New `/upgrade` page in the `(app)` group: Free and Pro plan cards like the homepage pricing section, a Monthly / Yearly toggle ($8 / month or $72 / year), and an **Upgrade to Pro** button that starts Stripe Checkout for the chosen period
+- `/upgrade` is protected (proxy matcher, `RequireSession` with `callbackUrl`); a user who already has Pro (`isPro`) is redirected to `/settings#billing`
+- Checkout started from `/upgrade` returns to `/upgrade?checkout=canceled` on cancel ("Checkout canceled. You weren't charged."); from Settings it still returns to Settings; success lands on `/settings?checkout=success#billing` either way
+- `/items/files` and `/items/images`: a Free user with nothing saved is redirected to `/upgrade`; the old "Files are a Pro feature" box is removed. A downgraded user with saved files or images still sees the list, with a one-line note linking to `/upgrade`
+- The plan-limit toast's Upgrade button, the "Files and images are a Pro feature" note in New item and the homepage's Go Pro (signed in) link to `/upgrade`; the Settings Billing card keeps its own buttons and Manage billing
+- Unit tests for the checkout source (validation and `cancel_url`)
 
 ## Notes
 
-<!-- Additional context, constraints, or details from spec -->
+- Decided at load: redirect only when the user has no files or images (downgrade policy keeps saved content readable); all other upgrade links go to `/upgrade`; cancel returns to where checkout started.
+- `startCheckout(period, source)`: `source` is `"upgrade"` or `"settings"` (default `"settings"`), validated with Zod; never trusted as a URL.
+- The homepage plan card is reused (extracted from `Pricing.tsx`), with the same features lists from `src/lib/constants/home.ts`.
 
- ## History
+## History
   <!-- Keep this updated. Earliest to latest -->
 
  - **2026-11-23 — Initial Next.js + Tailwind setup** (Completed): Next.js 16 App Router, React 19, TypeScript strict, Tailwind CSS 4 via Turbopack. Removed default `public/` SVGs, trimmed boilerplate in `globals.css`, `layout.tsx` and `page.tsx`. Added `CLAUDE.md` and `context/` docs. Commit `e216c5a`, pushed to `origin/master`.

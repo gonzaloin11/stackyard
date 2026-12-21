@@ -33,7 +33,7 @@ export async function assertCanCreateCollection(tx: Tx, userId: string): Promise
   if (collections >= FREE_LIMITS.collections) throw new PlanLimitError("collections");
 }
 
-// For pages that show Pro-only features (the upgrade prompt on /items/files and /items/images)
+// For pages that show Pro-only features (/items/files and /items/images send Free users to /upgrade)
 export async function hasUserProAccess(userId: string): Promise<boolean> {
   return userHasProAccess(prisma, userId);
 }
