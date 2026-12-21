@@ -11,7 +11,12 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique: mocks.userFindUnique } } }));
 
 import { FREE_LIMITS } from "@/lib/constants/limits";
-import { assertCanCreateCollection, assertCanCreateItem, assertProAccess } from "@/lib/db/usage-limits";
+import {
+  assertCanCreateCollection,
+  assertCanCreateItem,
+  assertProAccess,
+  hasUserProAccess,
+} from "@/lib/db/usage-limits";
 import { PlanLimitError } from "@/lib/usage-limits";
 
 const tx = {
@@ -184,6 +189,34 @@ describe("usage-limits checks", () => {
       asUser(null);
 
       expect(await limitOf(assertProAccess(USER_ID))).toBe("files");
+    });
+  });
+
+  describe("hasUserProAccess", () => {
+    it("is true for a Pro user", async () => {
+      asUser(true);
+
+      expect(await hasUserProAccess(USER_ID)).toBe(true);
+      expect(mocks.userFindUnique).toHaveBeenCalledWith({ where: { id: USER_ID }, select: { isPro: true } });
+    });
+
+    it("is false for a Free user", async () => {
+      asUser(false);
+
+      expect(await hasUserProAccess(USER_ID)).toBe(false);
+    });
+
+    it("is true for a Free user while gating is off", async () => {
+      vi.stubEnv("FEATURE_GATING_ENABLED", "false");
+      asUser(false);
+
+      expect(await hasUserProAccess(USER_ID)).toBe(true);
+    });
+
+    it("is false for a missing user row", async () => {
+      asUser(null);
+
+      expect(await hasUserProAccess(USER_ID)).toBe(false);
     });
   });
 });
