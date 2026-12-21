@@ -182,6 +182,15 @@ _2026-12-18_
 - **Fix:** checked the process with `Get-CimInstance Win32_Process -Filter "ProcessId=11104"` (its start time matched the stopped server), ran `taskkill /PID 2468 /T /F`, then started the server again with the intended variable.
 - **Rule:** to stop a dev server started in the background on Windows, kill its node tree (`taskkill /PID <next dev pid> /T /F`) and confirm port 3000 answers nothing. If `npm run dev` says a server is already running, check its start time before using it: it may carry an old inline environment.
 
+### `npm run build` under a running dev server starts a Fast Refresh loop
+
+_2026-12-21_
+
+- **Symptom:** after a local `npm run build` while `next dev` kept running on port 3000, the browser console logged `[Fast Refresh] rebuilding` and `done` about every 250 ms, and the top bar's New menu closed as soon as it opened. No file in the project changed, and `.next/dev/logs/next-development.log` showed no compile.
+- **Cause:** not confirmed. The build rewrites `.next` while the dev server is watching it; the dev server's HMR then kept telling the page to rebuild.
+- **Fix:** stopped the dev server's node tree (`taskkill /PID <next dev pid> /T /F`) and started `npm run dev` again; a reload then logged one `[Fast Refresh] rebuilding` and no loop.
+- **Rule:** stop `npm run dev` before a local `npm run build` and start it again after. If the browser shows a Fast Refresh loop with no file changing, restart the dev server before debugging the code.
+
 ## Next.js (Cache Components)
 
 ### Route handler's `try/catch` swallows the prerender bail-out
@@ -468,6 +477,15 @@ _2026-12-16_
 - **Cause:** Chrome returns Tailwind 4's `oklch()` tokens from `getComputedStyle` as `lab()`. The script parsed the numbers as `rgb` channels and its ring regex only matched `oklch(` and `rgb(`, so the lightness was misread and the ring was never found.
 - **Fix:** matched `lab\([^)]*\)` in `boxShadow` and converted the lightness to luminance (`Y = ((L + 16) / 116) ** 3` for `L > 8`, else `L / 903.3`; neutral grays only). The ring then measured 3.79:1 against the popup.
 - **Rule:** before computing contrast from `getComputedStyle`, print one raw color value and parse the format the browser actually returns. For tinted colors, convert the full `lab()` value, not only its lightness.
+
+### Playwright clicks and keys stop reaching the page
+
+_2026-12-21_
+
+- **Symptom:** in the Playwright MCP browser, `locator.click()` on the top bar's New button left `aria-expanded="false"`, and `page.keyboard.press` and `page.mouse.click` did nothing either. Capture listeners for `pointerdown`, `click` and `keydown` on `document` recorded no event at all, while `page.evaluate` and `page.goto` worked and the console showed no error. Closing the browser with `browser_close` helped for one sign-in only.
+- **Cause:** not confirmed. Playwright's trusted input (CDP `Input.dispatch*`) stopped arriving in that headed window; the app was fine, since a DOM click opened the menu.
+- **Fix:** drove the page from inside it: `locator.evaluate((el) => el.click())` for buttons, menu items and radio labels, and the native value setter plus an `input` event for text fields (as in the Claude in Chrome lesson); every check then ran.
+- **Rule:** when a Playwright click "does nothing", record `pointerdown` / `click` on `document` first. If no event arrives, the harness lost input: switch to DOM clicks and the native setter, and don't debug the app.
 
 ### Fake timers don't fire `AbortSignal.timeout`
 
