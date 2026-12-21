@@ -1,8 +1,10 @@
 "use client";
 
 import Editor, { loader, type BeforeMount, type OnMount } from "@monaco-editor/react";
-import { Suspense, useState, type ReactNode } from "react";
+import { Suspense, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { CopyIconButton } from "@/components/items/CopyIconButton";
+import { ExplainCodeButton } from "@/components/items/ExplainCodeButton";
+import { MarkdownContent } from "@/components/items/MarkdownContent";
 import { useEditorPreferences } from "@/components/settings/EditorPreferencesProvider";
 import {
   CODE_EDITOR_EDIT_MIN_HEIGHT,
@@ -13,6 +15,7 @@ import {
 } from "@/lib/code-editor";
 import { EDITOR_THEMES } from "@/lib/constants/editor-preferences";
 import { EDITOR_THEME_DATA, monacoThemeId } from "@/lib/editor-themes";
+import { useCodeExplanation, type CodeView } from "@/hooks/use-code-explanation";
 import { cn } from "@/lib/utils";
 
 // Monaco loads from jsDelivr at runtime instead of being bundled. Keep this in step with the
@@ -43,7 +46,14 @@ interface CodeEditorProps {
   labelId?: string;
   describedById?: string;
   isInvalid?: boolean;
+  // A saved item's id: adds the AI Explain button and Code / Explain tabs (the item drawer only)
+  explainItemId?: string;
 }
+
+const VIEWS: { id: CodeView; label: string }[] = [
+  { id: "code", label: "Code" },
+  { id: "explain", label: "Explain" },
+];
 
 // Monaco in a macOS-style window: traffic-light dots, the language and a copy button in the header.
 // Grows with its content up to 400px, then scrolls.
@@ -57,8 +67,26 @@ export function CodeEditor({
   labelId,
   describedById,
   isInvalid = false,
+  explainItemId,
 }: CodeEditorProps) {
   const languageLabel = language?.trim() || "plain text";
+  const { explanation, view, setView, isPending, explain } = useCodeExplanation(explainItemId);
+  const tabRefs = useRef<Record<CodeView, HTMLButtonElement | null>>({ code: null, explain: null });
+  const baseId = useId();
+  // Tabs only once there is an explanation to switch to
+  const hasTabs = explanation !== null;
+  const showExplanation = hasTabs && view === "explain";
+  const panelId = (which: CodeView) => `${baseId}-${which}-panel`;
+  const tabId = (which: CodeView) => `${baseId}-${which}-tab`;
+
+  // Arrow keys move between the two tabs, as in the WAI-ARIA tabs pattern
+  function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const next: CodeView = view === "code" ? "explain" : "code";
+    setView(next);
+    tabRefs.current[next]?.focus();
+  }
 
   function handleChange(next: string | undefined) {
     if (!onChange) return;
@@ -100,21 +128,86 @@ export function CodeEditor({
           <span className="size-2.5 rounded-full bg-[#febc2e]" />
           <span className="size-2.5 rounded-full bg-[#28c840]" />
         </span>
+        {hasTabs && (
+          <div role="tablist" aria-label={`${ariaLabel} view`} className="flex gap-1">
+            {VIEWS.map(({ id: which, label }) => (
+              <button
+                key={which}
+                ref={(element) => {
+                  tabRefs.current[which] = element;
+                }}
+                type="button"
+                role="tab"
+                id={tabId(which)}
+                aria-selected={view === which}
+                aria-controls={panelId(which)}
+                tabIndex={view === which ? 0 : -1}
+                onClick={() => setView(which)}
+                onKeyDown={handleTabKeyDown}
+                className={cn(
+                  "rounded-md px-2 py-0.5 text-xs font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
+                  view === which && "bg-white/10 text-foreground",
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
         <span className="ml-auto font-mono text-xs text-muted-foreground">{languageLabel}</span>
-        <CopyIconButton text={value} idleLabel="Copy code" disabled={value === ""} />
+        {explainItemId && (
+          <ExplainCodeButton
+            isPending={isPending}
+            hasExplanation={hasTabs}
+            disabled={value.trim() === ""}
+            onExplain={explain}
+          />
+        )}
+        <CopyIconButton
+          text={showExplanation ? explanation : value}
+          idleLabel={showExplanation ? "Copy explanation" : "Copy code"}
+          disabled={value === ""}
+        />
       </div>
 
-      {/* Until the user's editor settings arrive, the plain fallback at its usual size */}
-      <Suspense fallback={<div className={readOnly ? "max-h-[400px] overflow-auto" : "h-[120px]"}>{fallback}</div>}>
-        <MonacoEditor
-          value={value}
-          language={language}
-          readOnly={readOnly}
-          ariaLabel={ariaLabel}
-          fallback={fallback}
-          onChange={handleChange}
-        />
-      </Suspense>
+      <div
+        id={hasTabs ? panelId("code") : undefined}
+        role={hasTabs ? "tabpanel" : undefined}
+        aria-labelledby={hasTabs ? tabId("code") : undefined}
+        hidden={showExplanation}
+      >
+        {/* Until the user's editor settings arrive, the plain fallback at its usual size */}
+        <Suspense fallback={<div className={readOnly ? "max-h-[400px] overflow-auto" : "h-[120px]"}>{fallback}</div>}>
+          <MonacoEditor
+            value={value}
+            language={language}
+            readOnly={readOnly}
+            ariaLabel={ariaLabel}
+            fallback={fallback}
+            onChange={handleChange}
+          />
+        </Suspense>
+      </div>
+
+      {hasTabs && (
+        <div
+          id={panelId("explain")}
+          role="tabpanel"
+          aria-labelledby={tabId("explain")}
+          hidden={!showExplanation}
+          // Scrollable, so keyboard users can reach it
+          tabIndex={0}
+          className="max-h-[400px] overflow-auto [scrollbar-color:#ffffff33_transparent] [scrollbar-width:thin] px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset"
+        >
+          <MarkdownContent>{explanation}</MarkdownContent>
+        </div>
+      )}
+
+      {explainItemId && (
+        <span role="status" className="sr-only">
+          {isPending ? "Explaining the code" : hasTabs ? "Explanation ready" : ""}
+        </span>
+      )}
     </div>
   );
 }

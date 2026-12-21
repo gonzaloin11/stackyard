@@ -1,16 +1,35 @@
-# Current Feature
+# Current Feature: AI Explain Code
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- `explainCode` server action (`src/actions/ai.ts`): session check, Zod validation, `assertProAccess(userId, "ai")`, `ai` rate limit, OpenAI call; answers `{ success, data, error, upgradeRequired? }`
+- "Explain" button (Sparkles) in the `CodeEditor` header next to Copy, only in the item drawer's read view and only for snippet and command items (not in New item or the edit form)
+- After a result: Code / Explain tabs in the editor header switch between the code and the explanation
+- Explanation rendered as Markdown in the same container as the editor, concise (~200-300 words): what the code does and the key concepts
+- Loading state: `Loader2` spinner while generating
+- Free users: Crown icon with tooltip "AI features require Pro subscription" instead of a working button
+- Errors (Pro refusal, rate limit, AI service) shown as toasts
+- Explanations not saved: regenerated on each click
+- Unit tests for the server action (success, validation, Pro refusal, rate limit, AI errors)
 
 ## Notes
 
-<!-- Additional context, constraints, or details from spec -->
+- Spec: `context/features/ai-explain-spec.md`; architecture: `docs/ai-integration-plan.md` ("Explain This Code").
+- Model: `gpt-6-luna` through the shared `AI_MODEL` in `src/lib/openai.ts` and the Responses API (`responses.create`), as auto-tag and description summary do. The spec named `gpt-5-nano`, shut down 2026-12-11; the spec now says `gpt-6-luna`.
+- Decided at start: server action (not a streamed route); the client sends only the item id and the server reads the code with `getItemDetail(userId, id)`; Free users see a Crown button with the tooltip "AI features require Pro subscription" whose click shows the upgrade toast; ~200-300 words, `max_output_tokens` 700, code cut at 16,000 characters.
+- Decide at start:
+  - Transport: the spec asks for a server action; the plan proposes a streamed `POST /api/ai/explain` route (long answer, and Next runs server actions one at a time, so a slow explain would block star, pin and save). Server action matches the spec and existing AI actions.
+  - Input: `{ itemId }` with content read by `getItemDetail(userId, id)` (keeps up to 100 KB of code out of the request, scoped by `userId`), or the drawer's content and language.
+  - Content cut: plan says 16,000 characters for Explain; output cap (plan: 1,200 tokens, spec wants ~200-300 words).
+  - Free users: the spec wants a Crown icon + tooltip; the other AI buttons are hidden for Free users (`ProAccessOnly`). Plan state comes from `usePlanUsage()` / `WhenFreePlan` / `WhenProAccess`, not an `isPro` prop as the spec suggests. While `FEATURE_GATING_ENABLED` is `"false"` everyone has Pro access.
+- Reuse: private `runAiRequest` in `src/actions/ai.ts`, `aiErrorMessage` / `aiErrorDetails` / `truncateText` / `aiSafetyIdentifier` in `src/lib/ai/request.ts`, `showUpgradeToast`, `useServerAction`, `MarkdownEditor`'s `.markdown-preview` styles and `react-markdown` + `remark-gfm` (no `rehype-raw`).
+- `CodeEditor` is shared by the drawer, the edit form and New item; the Explain button and tabs must only appear in the drawer (read-only mode).
+- Security: delimit code in the input and state in static instructions that it is data, never instructions; render Markdown without raw HTML; never log content.
+- Make one real OpenAI call before merging (lesson: mocked SDK tests can't catch request-shape errors).
 
 ## History
   <!-- Keep this updated. Earliest to latest -->

@@ -30,7 +30,15 @@ export function ItemDetailBody({ item }: { item: ItemDetail }) {
           aside={!code && item.language && <Badge variant="outline">{item.language}</Badge>}
         >
           {code ? (
-            <CodeEditor value={code} language={item.language} readOnly ariaLabel="Content" />
+            <CodeEditor
+              // A new item or a saved edit starts without the old explanation
+              key={`${item.id}:${item.updatedAt.getTime()}`}
+              value={code}
+              language={item.language}
+              readOnly
+              ariaLabel="Content"
+              explainItemId={item.id}
+            />
           ) : markdown ? (
             <MarkdownEditor value={markdown} readOnly ariaLabel="Content" />
           ) : (

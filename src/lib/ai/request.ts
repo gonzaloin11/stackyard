@@ -10,6 +10,18 @@ export class AiResponseError extends Error {
   }
 }
 
+// The item can't be used for the feature (gone, the wrong type, nothing to send). An expected answer
+// with a message for the user, not a failure to log.
+export class AiInputError extends Error {
+  constructor(
+    message: string,
+    readonly notFound = false,
+  ) {
+    super(message);
+    this.name = "AiInputError";
+  }
+}
+
 // Cut by code points, so an emoji at the limit isn't split in half
 export function truncateText(text: string, limit: number): { text: string; isTruncated: boolean } {
   const characters = Array.from(text);

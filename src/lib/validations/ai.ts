@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { SYSTEM_TYPE_SLUGS } from "@/lib/constants/item-types";
 import { FILE_NAME_MAX_LENGTH } from "@/lib/files";
-import { ITEM_LIMITS } from "@/lib/validations/items";
+import { ITEM_LIMITS, itemIdSchema } from "@/lib/validations/items";
 
 // What the item forms send to ask for tag suggestions: their current, possibly unsaved values,
 // so it works in New item too. The tags are the ones already on the item, so they aren't repeated.
@@ -43,3 +43,16 @@ export const descriptionInputSchema = z
   );
 
 export type DescriptionInput = z.infer<typeof descriptionInputSchema>;
+
+// Shown for a malformed id and for an item that is gone or isn't the user's
+export const EXPLAIN_ITEM_GONE = "This item no longer exists.";
+
+// What the item drawer sends to explain a saved snippet or command: only its id. The server reads
+// the code, scoped by the user, so it never explains text the item doesn't hold.
+export const explainCodeInputSchema = z.object({
+  itemId: z
+    .string({ error: EXPLAIN_ITEM_GONE })
+    .refine((id) => itemIdSchema.safeParse(id).success, { error: EXPLAIN_ITEM_GONE }),
+});
+
+export type ExplainCodeRequest = z.infer<typeof explainCodeInputSchema>;

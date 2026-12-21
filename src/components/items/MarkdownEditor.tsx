@@ -1,9 +1,8 @@
 "use client";
 
 import { useId, useRef, useState, type KeyboardEvent } from "react";
-import Markdown, { type Components } from "react-markdown";
-import remarkGfm from "remark-gfm";
 import { CopyIconButton } from "@/components/items/CopyIconButton";
+import { MarkdownContent } from "@/components/items/MarkdownContent";
 import { cn } from "@/lib/utils";
 
 type Tab = "write" | "preview";
@@ -11,22 +10,6 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "write", label: "Write" },
   { id: "preview", label: "Preview" },
 ];
-
-const REMARK_PLUGINS = [remarkGfm];
-
-// Links from user Markdown open in a new tab. react-markdown's default urlTransform already
-// empties javascript: and other unsafe URLs, which then show as plain text, and raw HTML
-// renders as text (no rehype-raw).
-const COMPONENTS: Components = {
-  a: ({ href, title, children }) =>
-    href ? (
-      <a href={href} title={title} target="_blank" rel="noopener noreferrer">
-        {children}
-      </a>
-    ) : (
-      <span>{children}</span>
-    ),
-};
 
 interface MarkdownEditorProps {
   value: string;
@@ -82,11 +65,7 @@ export function MarkdownEditor({
     >
       {/* Parse only while visible, not on every keystroke in Write */}
       {!showPreview ? null : value.trim() ? (
-        <div className="markdown-preview">
-          <Markdown remarkPlugins={REMARK_PLUGINS} components={COMPONENTS}>
-            {value}
-          </Markdown>
-        </div>
+        <MarkdownContent>{value}</MarkdownContent>
       ) : (
         <p className="text-sm text-muted-foreground">Nothing to preview.</p>
       )}

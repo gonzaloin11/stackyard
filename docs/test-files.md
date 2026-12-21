@@ -85,6 +85,7 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/lib/openai.test.ts` | `src/lib/openai.ts` |
 | `src/lib/ai/request.test.ts` | `src/lib/ai/request.ts` |
 | `src/lib/ai/summary.test.ts` | `src/lib/ai/summary.ts` |
+| `src/lib/ai/explain.test.ts` | `src/lib/ai/explain.ts` |
 | `src/lib/ai/tags.test.ts` | `src/lib/ai/tags.ts` |
 | `src/lib/token-store.test.ts` | `src/lib/token-store.ts` |
 | `src/lib/tokens.test.ts` | `src/lib/tokens.ts` |
