@@ -109,6 +109,7 @@ describe("checkRateLimit", () => {
       upload: { attempts: 30, window: "15 m" },
       editorPreferences: { attempts: 60, window: "15 m" },
       billing: { attempts: 10, window: "15 m" },
+      ai: { attempts: 20, window: "1 h" },
     });
   });
 

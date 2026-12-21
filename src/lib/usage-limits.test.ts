@@ -65,6 +65,10 @@ describe("PlanLimitError", () => {
     );
   });
 
+  it("says AI features are part of Pro", () => {
+    expect(new PlanLimitError("ai").message).toBe("AI features are part of Pro. Upgrade to Pro to use them.");
+  });
+
   it("uses the limits the spec names", () => {
     expect(FREE_LIMITS).toEqual({ items: 50, collections: 3 });
   });

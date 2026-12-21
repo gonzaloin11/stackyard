@@ -1,16 +1,31 @@
-# Current Feature
+# Current Feature: AI Auto-Tagging
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- OpenAI foundation: `openai` package (pinned exact, at least two weeks old), `src/lib/openai.ts` with `AI_MODEL = "gpt-6-luna"` and a lazily created client; every AI call passes `model: AI_MODEL`
+- `generateAutoTags` server action: session check, Zod validation, Pro gating (server-side), rate limit (new AI rule, 20 requests/hour per user), answers `{ success, data, error }`
+- Calls the Responses API (`client.responses.create`, `reasoning: { effort: "none" }`, `text.format` `json_object`, `max_output_tokens`), reads `response.output_text`, handles both `{"tags": [...]}` and `[...]`, normalizes tags to lowercase
+- Content truncated to 2000 characters before the call
+- "Suggest Tags" button (Sparkles icon, ghost) near the tags input in New item and the item drawer's edit form, hidden for users without Pro access
+- 3-5 freeform suggestions shown as badges with accept (check) and reject (X); accepted tags join the item's tag list
+- Errors (Pro gating, rate limit, AI service) shown as toasts
+- Unit tests for the server action (success, validation, Pro gating, rate limit, AI errors, both response shapes)
 
 ## Notes
 
-<!-- Additional context, constraints, or details from spec -->
+- Spec: `context/features/ai-auto-tag-spec.md`. Architecture: `docs/ai-integration-plan.md`.
+- Model: the course lesson names `gpt-5-nano`, shut down by OpenAI on 2026-12-11. The plan (section 1) picks `gpt-6-luna`, the listed replacement: $0.10 input / $0.50 output per 1M tokens, no deprecation date. Never send `reasoning.effort: "minimal"` (a GPT-5 value, a 400 on `gpt-6-luna`); use `"none"`.
+- `OPENAI_API_KEY` is in `.env`; add it to Vercel Production before the deploy that ships this.
+- `isPro` is on the session server-side but not passed to the item forms; `PlanProvider` / `usePlanUsage()` already gives client components the plan for UI gating.
+- Spec vs plan differences to settle at start: truncation (spec 2000 characters, plan 12,000); output format (spec `json_object` parsed by hand, plan `responses.parse` + `zodTextFormat`); the plan also adds a monthly AI quota (`AiUsage` migration), a `PlanLimit "ai"` message, `store: false` and an HMAC `safety_identifier`, which the spec doesn't ask for.
+- Decided at start (2026-12-21): content truncated to 2000 characters; `json_object` parsed by hand (both shapes); the monthly quota is deferred to a later AI feature (rate limit only); included from the plan: `PlanLimit "ai"` with `assertProAccess(userId, limit = "files")`, `store: false` and an HMAC-SHA256 `safety_identifier` keyed with `AUTH_SECRET`. The demo account is not refused.
+- Build notes (2026-12-21): `openai@7.71.0` pinned (newest release before 2026-12-07). Server: `src/lib/openai.ts`, `src/lib/ai/request.ts` (HMAC safety id, error mapping, metadata-only logging), `src/lib/ai/tags.ts`, `src/lib/validations/ai.ts`, `src/actions/ai.ts` (`generateAutoTags`), `RATE_LIMITS.ai` 20 / 1 h. UI: `TagsField` (input, Pro-only Suggest tags via new `ProAccessOnly`, AI suggestion badges), `ItemFormField` `labelAction`. `PlanProvider` moved above `ItemDrawerProvider` in `AppShell`, since the drawer renders outside it and the edit form couldn't read the plan. First real call answered 400: `json_object` needs "json" in `input` (lesson added). Verified in Playwright: Free demo account sees no button; with gating off inline, New item and the drawer edit form got real suggestions (2.5 s), existing tags excluded, accept appends, dismiss removes, focus moves to the next chip or the input, status announces the count; edit cancelled, no demo data changed.
+- Review fixes (2026-12-21): `autoTagInputSchema` caps each existing tag at `ITEM_LIMITS.tag` ("Tag is too long"), since tags go into the prompt uncut (security review, medium); the accept and dismiss buttons are 24 px (WCAG 2.5.8) in a 32 px badge, and dismiss is red (`text-red-500`) at the user's request. Not fixed by decision: focus drops to the page while Suggest is pending; a late result after a type switch or close is still applied; a repeated count isn't re-announced; the AI rate limit fails open without Upstash; content can close its own delimiter tag. The demo user was set to Pro on the development branch for manual review.
+- When shipped, update `context/project-overview.md` (Tech Stack, architecture diagram) from `gpt-5-nano` to `gpt-6-luna`.
 
 ## History
   <!-- Keep this updated. Earliest to latest -->

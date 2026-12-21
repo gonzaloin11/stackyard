@@ -2,7 +2,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { FREE_LIMITS } from "@/lib/constants/limits";
 import { isFileItemType } from "@/lib/files";
 import { prisma } from "@/lib/prisma";
-import { hasProAccess, PlanLimitError } from "@/lib/usage-limits";
+import { hasProAccess, PlanLimitError, type PlanLimit } from "@/lib/usage-limits";
 
 type Tx = Prisma.TransactionClient;
 
@@ -38,7 +38,8 @@ export async function hasUserProAccess(userId: string): Promise<boolean> {
   return userHasProAccess(prisma, userId);
 }
 
-// For Pro-only actions and routes outside a transaction (uploads now; AI and ZIP export later)
-export async function assertProAccess(userId: string): Promise<void> {
-  if (!(await hasUserProAccess(userId))) throw new PlanLimitError("files");
+// For Pro-only actions and routes outside a transaction (uploads and AI now; ZIP export later).
+// The limit picks the upgrade message; uploads keep the default.
+export async function assertProAccess(userId: string, limit: PlanLimit = "files"): Promise<void> {
+  if (!(await hasUserProAccess(userId))) throw new PlanLimitError(limit);
 }

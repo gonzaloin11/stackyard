@@ -327,6 +327,17 @@ _2026-12-19_
 - **Fix:** listed the 6 event types the route handles: `stripe listen --events checkout.session.completed,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,customer.subscription.paused,customer.subscription.resumed --forward-to localhost:3000/api/webhooks/stripe`.
 - **Rule:** start `stripe listen` with `--events` set to `SYNCED_EVENTS` in `src/app/api/webhooks/stripe/route.ts`, and keep the two lists the same. Its `whsec_` secret stays the same between runs, so `.env` needs it once.
 
+## AI (OpenAI)
+
+### `json_object` answers 400 when only the instructions say JSON
+
+_2026-12-21_
+
+- **Symptom:** "Suggest tags" showed an error toast; the dev server logged `Suggesting tags failed { name: 'BadRequestError', status: 400, ... }`. A scratch call printed the reason: `Response input messages must contain the word 'json' in some form to use 'text.format' of type 'json_object'.` The unit tests, which mock the SDK, all passed.
+- **Cause:** with `text.format: { type: "json_object" }`, the Responses API checks `input` for the word "json". `instructions` named JSON; `input` held only the delimited item.
+- **Fix:** `buildTagInput` (`src/lib/ai/tags.ts`) ends with the static line "Answer with the JSON object described in your instructions.", with a unit test. The next real call answered 4 tags in 2.5 s.
+- **Rule:** with `json_object`, put the word JSON in `input`, not only in `instructions`. Mocked SDK tests can't catch request-shape errors: make one real call per new AI request before merging, and read `status`, `code`, `param` and `message` of a `BadRequestError` in a scratch script (the app logs metadata only).
+
 ## Testing (Vitest)
 
 ### Vitest cannot import `next-auth`: `Cannot find module '.../next/server'`

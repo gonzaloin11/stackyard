@@ -4,6 +4,7 @@ import { CODE_EDITOR_KEYBOARD_HINT, CodeEditor } from "@/components/items/CodeEd
 import { ItemFormField } from "@/components/items/ItemFormField";
 import { LanguageSelect } from "@/components/items/LanguageSelect";
 import { MarkdownEditor } from "@/components/items/MarkdownEditor";
+import { TagsField } from "@/components/items/TagsField";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { ItemEditFields, ItemFormValues } from "@/lib/item-fields";
@@ -26,8 +27,8 @@ interface ItemFieldInputsProps {
 }
 
 // The item forms' fields: title, description, then the URL, language and content this type shows,
-// then collections and tags. Shared by New item and the drawer's edit mode, which own the values
-// and the submit.
+// then collections and tags (with AI suggestions for Pro). Shared by New item and the drawer's edit
+// mode, which own the values and the submit.
 export function ItemFieldInputs({
   idPrefix,
   fields,
@@ -140,16 +141,15 @@ export function ItemFieldInputs({
         error={fieldErrors.collectionIds}
       />
 
-      <ItemFormField id={id("tags")} label="Tags" hint="Separate tags with commas" error={fieldErrors.tags}>
-        <Input
-          id={id("tags")}
-          value={values.tags}
-          onChange={(event) => onFieldChange("tags", event.target.value)}
-          placeholder="react, hooks"
-          aria-invalid={Boolean(fieldErrors.tags)}
-          aria-describedby={errorId("tags") ?? `${id("tags")}-hint`}
-        />
-      </ItemFormField>
+      <TagsField
+        id={id("tags")}
+        value={values.tags}
+        onChange={(tags) => onFieldChange("tags", tags)}
+        error={fieldErrors.tags}
+        title={values.title}
+        // Only what this type shows: text typed under another type is left behind
+        content={fields.content ? values.content : ""}
+      />
     </>
   );
 }

@@ -34,19 +34,20 @@ export async function AppShell({ children }: AppShellProps) {
         {/* Not awaited: only the forms' picker, the palette and the code editors wait for them, inside their own <Suspense> */}
         <CollectionOptionsProvider options={loadCollectionOptions()}>
           <EditorPreferencesProvider preferences={loadEditorPreferences()}>
-            {/* Around the top bar too: the command palette opens items in the drawer */}
-            <ItemDrawerProvider>
-              <SearchProvider items={loadSearchItems()}>
-                {/* The create dialogs' plan hints; the create transactions are the real check */}
-                <PlanProvider usage={loadPlanUsage()}>
+            {/* The plan hints of the create dialogs and of the drawer's edit form (Suggest tags); the
+                server is the real check */}
+            <PlanProvider usage={loadPlanUsage()}>
+              {/* Around the top bar too: the command palette opens items in the drawer */}
+              <ItemDrawerProvider>
+                <SearchProvider items={loadSearchItems()}>
                   <TopBar />
                   <div className="flex min-h-0 flex-1">
                     <AppSidebar />
                     <main className="min-w-0 flex-1 overflow-y-auto p-6">{children}</main>
                   </div>
-                </PlanProvider>
-              </SearchProvider>
-            </ItemDrawerProvider>
+                </SearchProvider>
+              </ItemDrawerProvider>
+            </PlanProvider>
           </EditorPreferencesProvider>
         </CollectionOptionsProvider>
       </SidebarProvider>

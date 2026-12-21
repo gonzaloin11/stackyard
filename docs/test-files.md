@@ -8,6 +8,7 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 
 | Test file | Covers |
 | --- | --- |
+| `src/actions/ai.test.ts` | `src/actions/ai.ts` |
 | `src/actions/auth.test.ts` | `src/actions/auth.ts` |
 | `src/actions/billing.test.ts` | `src/actions/billing.ts` |
 | `src/actions/collections.test.ts` | `src/actions/collections.ts` |
@@ -75,6 +76,9 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/lib/session.test.ts` | `src/lib/session.ts` |
 | `src/lib/session-user.test.ts` | `src/lib/session-user.ts` |
 | `src/lib/stripe.test.ts` | `src/lib/stripe.ts` |
+| `src/lib/openai.test.ts` | `src/lib/openai.ts` |
+| `src/lib/ai/request.test.ts` | `src/lib/ai/request.ts` |
+| `src/lib/ai/tags.test.ts` | `src/lib/ai/tags.ts` |
 | `src/lib/token-store.test.ts` | `src/lib/token-store.ts` |
 | `src/lib/tokens.test.ts` | `src/lib/tokens.ts` |
 | `src/lib/upload-file.test.ts` | `src/lib/upload-file.ts` |
@@ -82,6 +86,7 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/lib/usage-limits.test.ts` | `src/lib/usage-limits.ts` |
 | `src/lib/constants/item-types.test.ts` | `src/lib/constants/item-types.ts` |
 | `src/lib/validations/auth.test.ts` | `src/lib/validations/auth.ts` |
+| `src/lib/validations/ai.test.ts` | `src/lib/validations/ai.ts` |
 | `src/lib/validations/billing.test.ts` | `src/lib/validations/billing.ts` |
 | `src/lib/validations/collections.test.ts` | `src/lib/validations/collections.ts` |
 | `src/lib/validations/editor-preferences.test.ts` | `src/lib/validations/editor-preferences.ts` |

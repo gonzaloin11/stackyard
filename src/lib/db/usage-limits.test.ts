@@ -190,6 +190,18 @@ describe("usage-limits checks", () => {
 
       expect(await limitOf(assertProAccess(USER_ID))).toBe("files");
     });
+
+    it("refuses a Free user with the limit the caller names", async () => {
+      asUser(false);
+
+      expect(await limitOf(assertProAccess(USER_ID, "ai"))).toBe("ai");
+    });
+
+    it("passes a Pro user for any limit", async () => {
+      asUser(true);
+
+      await expect(assertProAccess(USER_ID, "ai")).resolves.toBeUndefined();
+    });
   });
 
   describe("hasUserProAccess", () => {

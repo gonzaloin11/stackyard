@@ -565,7 +565,7 @@ flowchart TB
 
     subgraph Services["External Services"]
         Auth["Auth.js v5"]
-        AI["OpenAI<br/>gpt-5-nano"]
+        AI["OpenAI<br/>gpt-6-luna"]
         R2["Cloudflare R2<br/>(private bucket)"]
         Stripe["Stripe"]
         Email["Resend<br/>(verify / reset emails)"]
@@ -601,7 +601,7 @@ flowchart TB
 | **File Storage**   | Cloudflare R2                    | S3-compatible, no egress fees. Private bucket + presigned URLs               |
 | **Authentication** | Auth.js v5 (NextAuth)            | Credentials + GitHub. JWT sessions (see [Open Decisions](#-open-decisions))  |
 | **Email**          | Resend                           | Verification and password-reset emails (needed for credentials sign-in)      |
-| **AI**             | OpenAI `gpt-5-nano`              | Cheapest tier for tagging and summaries. Check current pricing before launch |
+| **AI**             | OpenAI `gpt-6-luna`              | Replaced `gpt-5-nano` (shut down 2026-12-11). One shared `AI_MODEL` in `src/lib/openai.ts` |
 | **Styling**        | Tailwind CSS v4 + shadcn/ui      | CSS-first config (`@theme` in `globals.css`), no `tailwind.config.ts`        |
 | **Icons**          | Lucide React                     | Already used by shadcn/ui                                                    |
 | **Validation**     | Zod                              | Shared schemas for forms, server actions and API input                       |

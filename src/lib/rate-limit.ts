@@ -22,6 +22,8 @@ export const RATE_LIMITS = {
   editorPreferences: { attempts: 60, window: "15 m" },
   // Stripe Checkout and Customer Portal sessions, by user: each click creates a session in Stripe
   billing: { attempts: 10, window: "15 m" },
+  // AI requests, by user: each one calls OpenAI, which is billed per token
+  ai: { attempts: 20, window: "1 h" },
 } as const satisfies Record<string, RateLimitRule>;
 
 export type RateLimitName = keyof typeof RATE_LIMITS;
