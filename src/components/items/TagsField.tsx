@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { generateAutoTags } from "@/actions/ai";
 import { ProAccessOnly } from "@/components/billing/ProAccessOnly";
 import { ItemFormField } from "@/components/items/ItemFormField";
+import { AI_ACTION_CLASS } from "@/components/items/ai-action";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -85,7 +86,7 @@ export function TagsField({ id, value, onChange, error, title, content }: TagsFi
         type="button"
         variant="ghost"
         size="xs"
-        className="-my-1"
+        className={AI_ACTION_CLASS}
         onClick={suggest}
         disabled={isPending || !canSuggest}
         aria-busy={isPending}

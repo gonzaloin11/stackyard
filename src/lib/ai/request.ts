@@ -10,6 +10,13 @@ export class AiResponseError extends Error {
   }
 }
 
+// Cut by code points, so an emoji at the limit isn't split in half
+export function truncateText(text: string, limit: number): { text: string; isTruncated: boolean } {
+  const characters = Array.from(text);
+  if (characters.length <= limit) return { text, isTruncated: false };
+  return { text: characters.slice(0, limit).join(""), isTruncated: true };
+}
+
 // Sent with each request for OpenAI's abuse monitoring. Keyed with AUTH_SECRET, so it can't be
 // reversed by hashing guessed user ids; without the secret nothing is sent.
 export function aiSafetyIdentifier(userId: string): string | undefined {

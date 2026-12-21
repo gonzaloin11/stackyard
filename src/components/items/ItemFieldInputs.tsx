@@ -1,21 +1,26 @@
 import type { ReactNode } from "react";
 import { CollectionsField } from "@/components/collections/CollectionsField";
 import { CODE_EDITOR_KEYBOARD_HINT, CodeEditor } from "@/components/items/CodeEditor";
+import { DescriptionField } from "@/components/items/DescriptionField";
 import { ItemFormField } from "@/components/items/ItemFormField";
 import { LanguageSelect } from "@/components/items/LanguageSelect";
 import { MarkdownEditor } from "@/components/items/MarkdownEditor";
 import { TagsField } from "@/components/items/TagsField";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import type { SystemTypeSlug } from "@/lib/constants/item-types";
 import type { ItemEditFields, ItemFormValues } from "@/lib/item-fields";
 import type { FieldErrors } from "@/lib/validations/field-errors";
 import { ITEM_LIMITS } from "@/lib/validations/items";
 
 interface ItemFieldInputsProps {
+  // The item's type, for the AI description; null for a custom type
+  type: SystemTypeSlug | null;
   // Prefix of every field id ("new-item" -> "new-item-title"); labels, errors and hints hang off it
   idPrefix: string;
   fields: ItemEditFields;
   values: ItemFormValues;
+  // The uploaded or current file's name (file and image items), for the AI description
+  fileName?: string | null;
   fieldErrors: FieldErrors;
   onFieldChange: (field: keyof ItemFormValues, value: string) => void;
   collectionIds: string[];
@@ -27,12 +32,14 @@ interface ItemFieldInputsProps {
 }
 
 // The item forms' fields: title, description, then the URL, language and content this type shows,
-// then collections and tags (with AI suggestions for Pro). Shared by New item and the drawer's edit
-// mode, which own the values and the submit.
+// then collections and tags; description and tags get AI suggestions for Pro. Shared by New item and
+// the drawer's edit mode, which own the values and the submit.
 export function ItemFieldInputs({
+  type,
   idPrefix,
   fields,
   values,
+  fileName,
   fieldErrors,
   onFieldChange,
   collectionIds,
@@ -59,17 +66,21 @@ export function ItemFieldInputs({
         />
       </ItemFormField>
 
-      <ItemFormField id={id("description")} label="Description" error={fieldErrors.description}>
-        <Textarea
-          id={id("description")}
-          value={values.description}
-          onChange={(event) => onFieldChange("description", event.target.value)}
-          maxLength={ITEM_LIMITS.description}
-          rows={2}
-          aria-invalid={Boolean(fieldErrors.description)}
-          aria-describedby={errorId("description")}
-        />
-      </ItemFormField>
+      <DescriptionField
+        id={id("description")}
+        value={values.description}
+        onChange={(description) => onFieldChange("description", description)}
+        error={fieldErrors.description}
+        // Only what this type shows: text typed under another type is left behind
+        source={{
+          type,
+          title: values.title,
+          content: fields.content ? values.content : "",
+          url: fields.url ? values.url : "",
+          fileName: fields.file ? (fileName ?? "") : "",
+          language: fields.language ? values.language : "",
+        }}
+      />
 
       {children}
 

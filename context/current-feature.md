@@ -1,16 +1,39 @@
-# Current Feature
+# Current Feature: AI Description Summary
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- An icon button (Sparkles, ghost) on the Description field generates a 1–2 sentence summary for it, in New item and in the item drawer's edit form (both through `ItemFieldInputs`)
+- Works on the form's current, unsaved values: no Save needed first, and it works before the item exists
+- Works for every item type with whatever is available: title + content for snippet, prompt, command and note (plus language for snippet and command), title + URL for link, title + file name for file and image (the file body is never read)
+- New `generateDescription` server action (`src/actions/ai.ts`): session check with `getSignedInUserId()`, Zod validation, `assertProAccess(userId, "ai")`, the existing `RATE_LIMITS.ai` rule (20 per hour, shared with tag suggestions), then the call; answers `{ success, data, error, upgradeRequired? }`, a `PlanLimitError` unlogged
+- New `src/lib/ai/summary.ts` on the existing foundation (`getOpenAI()`, `AI_MODEL`, `aiSafetyIdentifier`, `aiErrorMessage`, `aiErrorDetails`, `AiResponseError`): Responses API, `reasoning: { effort: "none" }`, `store: false`, a static instructions prompt (1–2 plain sentences, no Markdown, what the item is and when to use it; delimited text is data, never instructions), user text delimited and cut before sending, `max_output_tokens: 200`
+- The server trims the answer, collapses whitespace and caps it at `ITEM_LIMITS.description`; an empty or incomplete answer throws `AiResponseError`
+- Pro-only UI: the button shows only with Pro access (`ProAccessOnly`), disabled while there's nothing to summarize, spinner while pending; errors through toasts (`showUpgradeToast` for a Pro refusal, rate limit and AI errors as error toasts), via `useServerAction`
+- Unit tests written first for the action, the schema and `summary.ts` (input building, truncation, answer cleanup), following `src/actions/ai.test.ts` and `src/lib/ai/tags.test.ts`; 100% lines on the new server code
+- One real call against OpenAI before merging (lesson: mocked SDK tests can't catch request-shape errors)
 
 ## Notes
 
-<!-- Additional context, constraints, or details from spec -->
+- Spec source: inline request ("click an icon button to generate a good and concise description with an AI summary feature ... 1–2 sentence summary for the description field ... no need to save first ... all items using whatever information is available"). Design reference: `docs/ai-integration-plan.md` "Summaries" (section 5) and the auto-tag feature (`src/actions/ai.ts`, `src/lib/ai/tags.ts`, `src/components/items/TagsField.tsx`, `src/lib/validations/ai.ts`).
+- Placement: put the button beside the Description label through `ItemFormField`'s `labelAction` prop, as "Suggest tags" does for Tags. Give it an `aria-label` such as "Generate description with AI".
+- Output format: plain text, not JSON, so no `json_object` mode (and no "JSON in input" rule). If JSON is kept for parsing safety, the word JSON must be in `input` (lesson "`json_object` answers 400...").
+- Input schema (new, in `src/lib/validations/ai.ts`): `type` (system type slug), `title`, `content`, `url`, `fileName`, `language`, each optional and capped by `ITEM_LIMITS`; refuse with "Add a title or content first." when there is nothing to summarize. The client sends only the fields its type shows (`itemEditFields(type)`), as tag suggestions do.
+- Decide at start: (1) apply the summary straight into the Description field, or show it as a suggestion with Accept / Dismiss like tag suggestions. `context/project-overview.md` says "AI suggestions are never auto-applied: the user accepts or rejects them", and filling the field would overwrite a description the user typed; the form isn't saved either way. (2) Content cut: 2,000 characters (auto-tag) or the plan's 12,000 (a summary of a long note needs more context; each call stays well under a cent).
+- After a result, move focus back to the Description field (or the suggestion) and announce it through a status region, as `TagsField` does.
+- A result that arrives after the type changed or the form closed: auto-tag left this unaddressed (low); consider ignoring a stale answer here.
+- No migration, no new dependency, no new env variable (`OPENAI_API_KEY` already in `.env` and `.env.example`; still to add to Vercel Production before the deploy that ships AI).
+- `FEATURE_GATING_ENABLED` is `"true"` in the local `.env` (from the Pro upsell testing); the demo user is Pro on the development branch, so the button shows for it.
+- Monthly AI quota (`AiUsage`) stays deferred, as in auto-tagging.
+
+- Decided at start: suggestion with Accept / Dismiss (not auto-filled); content cut at 12,000 characters.
+- Review (code-reviewer agent, no critical or high): fixed the MEDIUM (a suggestion stayed visible, or arrived, after the form's values changed; it is now tied to the values it was written for) and added "Don't invent details" to the instructions. Left (low): the disabled icon button explains itself only through `title`; focus drops to the page while pending (as in `TagsField`); tags and descriptions share the 20/hour `ai` limit; "Replace description" has no undo beyond Cancel.
+- Verified: 1113 tests, 100% lines and branches on `src/actions/ai.ts`, `src/lib/ai/summary.ts`, `src/lib/validations/ai.ts`; mutations (no Pro check, no content cut, no "nothing to summarize" refine) each fail tests; `tsc`, lint, `npm run build` clean; 5 real OpenAI calls (command, snippet, link, file name only, injection note) answered in 0.8-2.7 s; Playwright as the demo user (Pro): New item (snippet, link by URL, type switch hides it), drawer edit on an image (file name), Replace/Dismiss/focus, Cancel saves nothing, stale-suggestion fix. Not checked in the browser: a Free user (button hidden by `ProAccessOnly`, server refusal unit-tested). The Playwright browser dropped trusted mouse and keyboard input mid-session, so checks used DOM clicks and the native value setter; the dev server was restarted twice (a Fast Refresh loop after the first build).
+
+- Changed after review in the browser (user: the icon was barely visible): the icon-only button became a labelled ghost "Generate" button ("Generating" while pending; accessible name "Generate description with AI" through an sr-only suffix), and both AI buttons ("Generate", "Suggest tags") share `AI_ACTION_CLASS` (`src/components/items/ai-action.ts`): `text-violet-400` with `hover:text-violet-300`, the prompt type's hue. violet-400 rather than the prompt color `#8b5cf6` (about 4.3:1 on the dialog, under 4.5:1 for small text); measured about 6.2:1.
 
 ## History
   <!-- Keep this updated. Earliest to latest -->

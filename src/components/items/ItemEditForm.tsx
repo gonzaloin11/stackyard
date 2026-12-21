@@ -114,9 +114,11 @@ export function ItemEditForm({ item, onCancel, onSaved, onDirtyChange }: ItemEdi
     <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
       <div className="flex-1 space-y-5 overflow-y-auto p-6">
         <ItemFieldInputs
+          type={item.type}
           idPrefix="item"
           fields={fields}
           values={values}
+          fileName={replacement?.name ?? item.fileName}
           fieldErrors={fieldErrors}
           onFieldChange={setField}
           collectionIds={collectionIds}

@@ -167,9 +167,11 @@ export function NewItemDialog({ open, onOpenChange, finalFocus }: NewItemDialogP
             )}
 
             <ItemFieldInputs
+              type={type}
               idPrefix="new-item"
               fields={fields}
               values={values}
+              fileName={upload?.name}
               fieldErrors={fieldErrors}
               onFieldChange={setField}
               collectionIds={collectionIds}
