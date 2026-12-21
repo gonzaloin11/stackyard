@@ -33,7 +33,12 @@ export async function assertCanCreateCollection(tx: Tx, userId: string): Promise
   if (collections >= FREE_LIMITS.collections) throw new PlanLimitError("collections");
 }
 
+// For pages that show Pro-only features (the upgrade prompt on /items/files and /items/images)
+export async function hasUserProAccess(userId: string): Promise<boolean> {
+  return userHasProAccess(prisma, userId);
+}
+
 // For Pro-only actions and routes outside a transaction (uploads now; AI and ZIP export later)
 export async function assertProAccess(userId: string): Promise<void> {
-  if (!(await userHasProAccess(prisma, userId))) throw new PlanLimitError("files");
+  if (!(await hasUserProAccess(userId))) throw new PlanLimitError("files");
 }
