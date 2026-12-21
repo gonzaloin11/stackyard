@@ -1,5 +1,6 @@
 "use server";
 
+import { actionFailure, firstIssueMessage, type ActionState } from "@/lib/action-state";
 import { SIGNED_OUT_MESSAGE } from "@/lib/auth-errors";
 import {
   createCollection as addCollection,
@@ -14,15 +15,15 @@ import { PlanLimitError } from "@/lib/usage-limits";
 import { collectionIdSchema, createCollectionSchema, updateCollectionSchema } from "@/lib/validations/collections";
 import { firstFieldErrors, type FieldErrors } from "@/lib/validations/field-errors";
 
-export interface CreateCollectionState {
-  success: boolean;
-  data: CollectionLink | null;
-  error: string | null;
-  // One message per invalid field, for showing under each input
-  fieldErrors: FieldErrors | null;
-  // The Free plan's collection limit refused the create: the dialog offers an upgrade
-  upgradeRequired?: boolean;
-}
+export type CreateCollectionState = ActionState<
+  CollectionLink,
+  {
+    // One message per invalid field, for showing under each input
+    fieldErrors: FieldErrors | null;
+    // The Free plan's collection limit refused the create: the dialog offers an upgrade
+    upgradeRequired?: boolean;
+  }
+>;
 
 const DUPLICATE_NAME = "You already have a collection with this name.";
 const NOT_FOUND = "This collection no longer exists.";
@@ -33,7 +34,7 @@ function isDuplicateName(error: unknown): boolean {
 }
 
 function failure(error: string, fieldErrors: FieldErrors | null = null): CreateCollectionState {
-  return { success: false, data: null, error, fieldErrors };
+  return actionFailure(error, { fieldErrors });
 }
 
 export async function createCollection(data: unknown): Promise<CreateCollectionState> {
@@ -42,7 +43,7 @@ export async function createCollection(data: unknown): Promise<CreateCollectionS
 
   const parsed = createCollectionSchema.safeParse(data);
   if (!parsed.success) {
-    return failure(parsed.error.issues[0]?.message ?? "Check the highlighted fields", firstFieldErrors(parsed.error));
+    return failure(firstIssueMessage(parsed.error, "Check the highlighted fields"), firstFieldErrors(parsed.error));
   }
 
   const limit = await checkRateLimit("writes", userId);
@@ -55,23 +56,25 @@ export async function createCollection(data: unknown): Promise<CreateCollectionS
     // The unique userId + name constraint: no check-then-insert, so two racing creates can't both pass
     if (isDuplicateName(error)) return failure(DUPLICATE_NAME, { name: DUPLICATE_NAME });
     // An expected answer for a Free user, not a failure worth logging
-    if (error instanceof PlanLimitError) return { ...failure(error.message), upgradeRequired: true };
+    if (error instanceof PlanLimitError) {
+      return actionFailure(error.message, { fieldErrors: null, upgradeRequired: true });
+    }
     console.error("Creating the collection failed", error);
     return failure("Couldn't create the collection. Try again.");
   }
 }
 
-export interface UpdateCollectionState extends CreateCollectionState {
+export type UpdateCollectionState = CreateCollectionState & {
   // The collection is already gone (deleted elsewhere, or never the user's)
   notFound: boolean;
-}
+};
 
 function updateFailure(
   error: string,
   fieldErrors: FieldErrors | null = null,
   notFound = false,
 ): UpdateCollectionState {
-  return { success: false, data: null, error, fieldErrors, notFound };
+  return actionFailure(error, { fieldErrors, notFound });
 }
 
 export async function updateCollection(collectionId: unknown, data: unknown): Promise<UpdateCollectionState> {
@@ -83,7 +86,7 @@ export async function updateCollection(collectionId: unknown, data: unknown): Pr
 
   const parsed = updateCollectionSchema.safeParse(data);
   if (!parsed.success) {
-    return updateFailure(parsed.error.issues[0]?.message ?? "Check the highlighted fields", firstFieldErrors(parsed.error));
+    return updateFailure(firstIssueMessage(parsed.error, "Check the highlighted fields"), firstFieldErrors(parsed.error));
   }
 
   const limit = await checkRateLimit("writes", userId);
@@ -101,16 +104,16 @@ export async function updateCollection(collectionId: unknown, data: unknown): Pr
   }
 }
 
-export interface DeleteCollectionState {
-  success: boolean;
-  data: { id: string } | null;
-  error: string | null;
-  // The collection is already gone: the page and cards treat it as deleted
-  notFound: boolean;
-}
+export type DeleteCollectionState = ActionState<
+  { id: string },
+  {
+    // The collection is already gone: the page and cards treat it as deleted
+    notFound: boolean;
+  }
+>;
 
 function deleteFailure(error: string, notFound = false): DeleteCollectionState {
-  return { success: false, data: null, error, notFound };
+  return actionFailure(error, { notFound });
 }
 
 // Deletes the collection only: its items stay, minus their link to it

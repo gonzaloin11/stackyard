@@ -2,11 +2,10 @@
 
 import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent, type RefObject } from "react";
+import { useState, type FormEvent, type RefObject } from "react";
 import { toast } from "sonner";
 import { createCollection } from "@/actions/collections";
 import { PlanUsageLine } from "@/components/billing/PlanUsageLine";
-import { showUpgradeToast } from "@/components/billing/upgrade-toast";
 import { CollectionFormFields, type CollectionFormValues } from "@/components/collections/CollectionFormFields";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,6 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useServerAction } from "@/hooks/use-server-action";
 import type { FieldErrors } from "@/lib/validations/field-errors";
 
 const CREATE_FAILED = "Couldn't create the collection. Try again.";
@@ -36,7 +36,7 @@ export function NewCollectionDialog({ open, onOpenChange, finalFocus }: NewColle
   const router = useRouter();
   const [values, setValues] = useState(EMPTY_VALUES);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [isPending, startTransition] = useTransition();
+  const [isPending, runAction] = useServerAction();
 
   // Every dialog starts blank. Adjusted during render when the menu opens it, so it never paints stale.
   const [wasOpen, setWasOpen] = useState(open);
@@ -64,27 +64,15 @@ export function NewCollectionDialog({ open, onOpenChange, finalFocus }: NewColle
     event.preventDefault();
     const payload = { name: values.name, description: values.description };
 
-    startTransition(async () => {
-      let result;
-      try {
-        result = await createCollection(payload);
-      } catch {
-        // The action itself never throws; this is the network or server failing
-        toast.error(CREATE_FAILED);
-        return;
-      }
-
-      if (!result.success) {
-        setFieldErrors(result.fieldErrors ?? {});
-        if (result.upgradeRequired) showUpgradeToast(result.error ?? CREATE_FAILED, (href) => router.push(href));
-        else toast.error(result.error ?? CREATE_FAILED);
-        return;
-      }
-
-      onOpenChange(false);
-      toast.success("Collection created");
-      // The stats, recent collections and sidebar are server-rendered: refetch them with the new one
-      router.refresh();
+    runAction(() => createCollection(payload), {
+      failedMessage: CREATE_FAILED,
+      onFieldErrors: setFieldErrors,
+      onSuccess: () => {
+        onOpenChange(false);
+        toast.success("Collection created");
+        // The stats, recent collections and sidebar are server-rendered: refetch them with the new one
+        router.refresh();
+      },
     });
   }
 

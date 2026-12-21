@@ -1,5 +1,6 @@
 "use server";
 
+import { actionFailure, firstIssueMessage, type ActionState } from "@/lib/action-state";
 import { SIGNED_OUT_MESSAGE } from "@/lib/auth-errors";
 import { CollectionNotFoundError } from "@/lib/db/collections";
 import {
@@ -21,25 +22,25 @@ import { firstFieldErrors, type FieldErrors } from "@/lib/validations/field-erro
 import { createItemSchema, fileKeySchema, itemIdSchema, updateItemSchema } from "@/lib/validations/items";
 import type { ItemDetail, ItemFile } from "@/types/items";
 
-export interface UpdateItemState {
-  success: boolean;
-  data: ItemDetail | null;
-  error: string | null;
-  // One message per invalid field, for showing under each input
-  fieldErrors: FieldErrors | null;
-  // A Free plan limit refused the save: the form offers an upgrade
-  upgradeRequired?: boolean;
-}
+export type UpdateItemState = ActionState<
+  ItemDetail,
+  {
+    // One message per invalid field, for showing under each input
+    fieldErrors: FieldErrors | null;
+    // A Free plan limit refused the save: the form offers an upgrade
+    upgradeRequired?: boolean;
+  }
+>;
 
 const NOT_FOUND = "This item no longer exists.";
 
 function failure(error: string, fieldErrors: FieldErrors | null = null): UpdateItemState {
-  return { success: false, data: null, error, fieldErrors };
+  return actionFailure(error, { fieldErrors });
 }
 
 // An expected answer for a Free user, not a failure worth logging
 function upgradeFailure(error: PlanLimitError): UpdateItemState {
-  return { ...failure(error.message), upgradeRequired: true };
+  return actionFailure(error.message, { fieldErrors: null, upgradeRequired: true });
 }
 
 // A picked collection was deleted (or was never the user's) after the form loaded the list
@@ -49,7 +50,7 @@ function collectionFailure(): UpdateItemState {
   return failure(COLLECTION_GONE, { collectionIds: COLLECTION_GONE });
 }
 
-type UploadCheck ={ file: ItemFile; failure: null } | { file: null; failure: UpdateItemState };
+type UploadCheck = { file: ItemFile; failure: null } | { file: null; failure: UpdateItemState };
 
 const UPLOAD_AGAIN = "Upload the file again.";
 
@@ -76,7 +77,7 @@ export async function updateItem(itemId: string, data: unknown): Promise<UpdateI
 
   const parsed = updateItemSchema.safeParse(data);
   if (!parsed.success) {
-    return failure(parsed.error.issues[0]?.message ?? "Check the highlighted fields", firstFieldErrors(parsed.error));
+    return failure(firstIssueMessage(parsed.error, "Check the highlighted fields"), firstFieldErrors(parsed.error));
   }
 
   const limit = await checkRateLimit("writes", userId);
@@ -127,7 +128,7 @@ export async function createItem(data: unknown): Promise<CreateItemState> {
 
   const parsed = createItemSchema.safeParse(data);
   if (!parsed.success) {
-    return failure(parsed.error.issues[0]?.message ?? "Check the highlighted fields", firstFieldErrors(parsed.error));
+    return failure(firstIssueMessage(parsed.error, "Check the highlighted fields"), firstFieldErrors(parsed.error));
   }
 
   const limit = await checkRateLimit("writes", userId);
@@ -156,16 +157,16 @@ export async function createItem(data: unknown): Promise<CreateItemState> {
   }
 }
 
-export interface DeleteItemState {
-  success: boolean;
-  data: { id: string } | null;
-  error: string | null;
-  // The item is already gone (deleted elsewhere, or never the user's): the drawer treats it as deleted
-  notFound: boolean;
-}
+export type DeleteItemState = ActionState<
+  { id: string },
+  {
+    // The item is already gone (deleted elsewhere, or never the user's): the drawer treats it as deleted
+    notFound: boolean;
+  }
+>;
 
 function deleteFailure(error: string, notFound = false): DeleteItemState {
-  return { success: false, data: null, error, notFound };
+  return actionFailure(error, { notFound });
 }
 
 export async function deleteItem(itemId: string): Promise<DeleteItemState> {

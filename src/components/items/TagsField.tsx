@@ -1,16 +1,15 @@
 "use client";
 
 import { Check, Loader2, Sparkles, X } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { generateAutoTags } from "@/actions/ai";
 import { ProAccessOnly } from "@/components/billing/ProAccessOnly";
-import { showUpgradeToast } from "@/components/billing/upgrade-toast";
 import { ItemFormField } from "@/components/items/ItemFormField";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useServerAction } from "@/hooks/use-server-action";
 import { parseTagInput } from "@/lib/item-fields";
 
 const SUGGEST_FAILED = "Couldn't suggest tags. Try again.";
@@ -35,10 +34,9 @@ function appendTag(value: string, tag: string): string {
 // The item forms' tags input, with a Pro-only "Suggest tags" button that asks the AI for 3-5 tags.
 // Each suggestion is accepted into the input or dismissed; nothing is saved until the form is.
 export function TagsField({ id, value, onChange, error, title, content }: TagsFieldProps) {
-  const router = useRouter();
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [announcement, setAnnouncement] = useState("");
-  const [isPending, startTransition] = useTransition();
+  const [isPending, runAction] = useServerAction();
   const listRef = useRef<HTMLUListElement>(null);
 
   const tags = parseTagInput(value);
@@ -49,30 +47,18 @@ export function TagsField({ id, value, onChange, error, title, content }: TagsFi
   const errorId = error ? `${id}-error` : undefined;
 
   function suggest() {
-    startTransition(async () => {
-      let result;
-      try {
-        result = await generateAutoTags({ title, content, tags });
-      } catch {
-        // The action itself never throws; this is the network or server failing
-        toast.error(SUGGEST_FAILED);
-        return;
-      }
-
-      if (!result.success) {
-        if (result.upgradeRequired) showUpgradeToast(result.error ?? SUGGEST_FAILED, (href) => router.push(href));
-        else toast.error(result.error ?? SUGGEST_FAILED);
-        return;
-      }
-
-      const next = result.data ?? [];
-      setSuggestions(next);
-      if (next.length === 0) {
-        toast.info("No new tag suggestions for this item.");
-        setAnnouncement("No new tag suggestions");
-      } else {
-        setAnnouncement(`${next.length} tag ${next.length === 1 ? "suggestion" : "suggestions"}`);
-      }
+    runAction(() => generateAutoTags({ title, content, tags }), {
+      failedMessage: SUGGEST_FAILED,
+      onSuccess: (result) => {
+        const next = result.data ?? [];
+        setSuggestions(next);
+        if (next.length === 0) {
+          toast.info("No new tag suggestions for this item.");
+          setAnnouncement("No new tag suggestions");
+        } else {
+          setAnnouncement(`${next.length} tag ${next.length === 1 ? "suggestion" : "suggestions"}`);
+        }
+      },
     });
   }
 

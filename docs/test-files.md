@@ -41,6 +41,8 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | Test file | Covers |
 | --- | --- |
 | `src/lib/account.test.ts` | `src/lib/account.ts` |
+| `src/lib/action-outcome.test.ts` | `src/lib/action-outcome.ts` |
+| `src/lib/action-state.test.ts` | `src/lib/action-state.ts` |
 | `src/lib/api-response.test.ts` | `src/lib/api-response.ts` |
 | `src/lib/app-url.test.ts` | `src/lib/app-url.ts` |
 | `src/lib/auth-adapter.test.ts` | `src/lib/auth-adapter.ts` |
@@ -64,6 +66,7 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/lib/favorites-sort.test.ts` | `src/lib/favorites-sort.ts` |
 | `src/lib/file-icons.test.ts` | `src/lib/file-icons.ts` |
 | `src/lib/files.test.ts` | `src/lib/files.ts` |
+| `src/lib/flag-action.test.ts` | `src/lib/flag-action.ts` |
 | `src/lib/flags.test.ts` | `src/lib/flags.ts` |
 | `src/lib/initials.test.ts` | `src/lib/initials.ts` |
 | `src/lib/item-fields.test.ts` | `src/lib/item-fields.ts` |
@@ -76,6 +79,7 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/lib/rate-limit.test.ts` | `src/lib/rate-limit.ts` |
 | `src/lib/safe-url.test.ts` | `src/lib/safe-url.ts` |
 | `src/lib/session.test.ts` | `src/lib/session.ts` |
+| `src/lib/session-loader.test.ts` | `src/lib/session-loader.ts` |
 | `src/lib/session-user.test.ts` | `src/lib/session-user.ts` |
 | `src/lib/stripe.test.ts` | `src/lib/stripe.ts` |
 | `src/lib/openai.test.ts` | `src/lib/openai.ts` |

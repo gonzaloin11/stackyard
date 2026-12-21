@@ -1,5 +1,6 @@
 "use server";
 
+import { actionFailure, firstIssueMessage, type ActionState } from "@/lib/action-state";
 import { aiErrorDetails, aiErrorMessage } from "@/lib/ai/request";
 import { suggestTags } from "@/lib/ai/tags";
 import { SIGNED_OUT_MESSAGE } from "@/lib/auth-errors";
@@ -9,17 +10,17 @@ import { getSignedInUserId } from "@/lib/session";
 import { PlanLimitError } from "@/lib/usage-limits";
 import { autoTagInputSchema } from "@/lib/validations/ai";
 
-export interface GenerateAutoTagsState {
-  success: boolean;
-  // New tag suggestions, lowercase; empty when the model had nothing the item doesn't already have
-  data: string[] | null;
-  error: string | null;
-  // A Free user asked: the form offers an upgrade
-  upgradeRequired?: boolean;
-}
+// data: new tag suggestions, lowercase; empty when the model had nothing the item doesn't already have
+export type GenerateAutoTagsState = ActionState<
+  string[],
+  {
+    // A Free user asked: the form offers an upgrade
+    upgradeRequired?: boolean;
+  }
+>;
 
 function failure(error: string): GenerateAutoTagsState {
-  return { success: false, data: null, error };
+  return actionFailure(error);
 }
 
 // Tag suggestions for the item forms' current values. Nothing is saved: the user accepts each tag
@@ -29,7 +30,7 @@ export async function generateAutoTags(data: unknown): Promise<GenerateAutoTagsS
   if (!userId) return failure(SIGNED_OUT_MESSAGE);
 
   const parsed = autoTagInputSchema.safeParse(data);
-  if (!parsed.success) return failure(parsed.error.issues[0]?.message ?? "Couldn't read this item.");
+  if (!parsed.success) return failure(firstIssueMessage(parsed.error, "Couldn't read this item."));
 
   try {
     await assertProAccess(userId, "ai");
@@ -41,7 +42,7 @@ export async function generateAutoTags(data: unknown): Promise<GenerateAutoTagsS
     return { success: true, data: tags, error: null };
   } catch (error) {
     // An expected answer for a Free user, not a failure worth logging
-    if (error instanceof PlanLimitError) return { ...failure(error.message), upgradeRequired: true };
+    if (error instanceof PlanLimitError) return actionFailure(error.message, { upgradeRequired: true });
     // Metadata only: the item's content never reaches the logs
     console.error("Suggesting tags failed", aiErrorDetails(error));
     return failure(aiErrorMessage(error));

@@ -1,5 +1,4 @@
-import { redirect } from "next/navigation";
-import { getSession } from "@/lib/session";
+import { requireSessionUserId } from "@/lib/session";
 
 interface RequireSessionProps {
   // Where to come back to after signing in
@@ -10,7 +9,6 @@ interface RequireSessionProps {
 // also checks the user still exists, so a session that outlived its account lands on sign-in.
 // Reads the session cookie, so it renders at request time inside <Suspense>.
 export async function RequireSession({ callbackUrl }: RequireSessionProps) {
-  const session = await getSession();
-  if (!session?.user?.id) redirect(`/sign-in?${new URLSearchParams({ callbackUrl })}`);
+  await requireSessionUserId(callbackUrl);
   return null;
 }

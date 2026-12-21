@@ -2,7 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { updateCollection } from "@/actions/collections";
 import { CollectionFormFields, type CollectionFormValues } from "@/components/collections/CollectionFormFields";
@@ -15,6 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useServerAction } from "@/hooks/use-server-action";
 import type { FieldErrors } from "@/lib/validations/field-errors";
 import type { CollectionHeader } from "@/types/collections";
 
@@ -39,7 +40,7 @@ export function EditCollectionDialog({ collection, open, onOpenChange, redirectT
   const router = useRouter();
   const [values, setValues] = useState(() => valuesOf(collection));
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [isPending, startTransition] = useTransition();
+  const [isPending, runAction] = useServerAction();
 
   // Every open starts from the saved values, and saved values that arrive later (the refresh after
   // a save, when the dialog was reopened before it landed) replace untouched fields. Adjusted
@@ -75,32 +76,22 @@ export function EditCollectionDialog({ collection, open, onOpenChange, redirectT
     event.preventDefault();
     const payload = { name: values.name, description: values.description };
 
-    startTransition(async () => {
-      let result;
-      try {
-        result = await updateCollection(collection.id, payload);
-      } catch {
-        // The action itself never throws; this is the network or server failing
-        toast.error(SAVE_FAILED);
-        return;
-      }
-
-      if (!result.success && !result.notFound) {
-        setFieldErrors(result.fieldErrors ?? {});
-        toast.error(result.error ?? SAVE_FAILED);
-        return;
-      }
-
-      // Already deleted elsewhere (another tab): close it all the same and show what's left
-      onOpenChange(false);
-      if (result.success) {
+    runAction(() => updateCollection(collection.id, payload), {
+      failedMessage: SAVE_FAILED,
+      onFieldErrors: setFieldErrors,
+      onSuccess: () => {
+        onOpenChange(false);
         toast.success("Collection updated");
-      } else {
+        // The page header, cards and sidebar are server-rendered: refetch them with the new values
+        router.refresh();
+      },
+      // Already deleted elsewhere (another tab): close it all the same and show what's left
+      onNotFound: (result) => {
+        onOpenChange(false);
         toast.info(result.error ?? "This collection no longer exists.");
         if (redirectTo) router.replace(redirectTo);
-      }
-      // The page header, cards and sidebar are server-rendered: refetch them with the new values
-      router.refresh();
+        router.refresh();
+      },
     });
   }
 

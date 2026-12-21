@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { firstIssueMessage } from "@/lib/action-state";
 import { errorResponse, rateLimitedResponse } from "@/lib/api-response";
 import { SIGNED_OUT_MESSAGE } from "@/lib/auth-errors";
 import { assertProAccess } from "@/lib/db/usage-limits";
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
   }
 
   const parsed = uploadRequestSchema.safeParse(body);
-  if (!parsed.success) return errorResponse(parsed.error.issues[0]?.message ?? "Invalid upload", 400);
+  if (!parsed.success) return errorResponse(firstIssueMessage(parsed.error, "Invalid upload"), 400);
 
   const { type, fileName, fileSize } = parsed.data;
   const check = checkFile(type, { name: fileName, size: fileSize });

@@ -2,7 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { deleteItem } from "@/actions/items";
 import {
@@ -17,6 +17,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { useServerAction } from "@/hooks/use-server-action";
 import type { ItemDetail } from "@/types/items";
 
 const DELETE_FAILED = "Couldn't delete the item. Try again.";
@@ -32,7 +33,7 @@ interface DeleteItemDialogProps {
 export function DeleteItemDialog({ item, onDeleted, children }: DeleteItemDialogProps) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
-  const [isPending, startTransition] = useTransition();
+  const [isPending, runAction] = useServerAction();
 
   // Esc, Cancel or a click outside can't close the dialog while the delete is running
   function handleOpenChange(open: boolean) {
@@ -44,28 +45,24 @@ export function DeleteItemDialog({ item, onDeleted, children }: DeleteItemDialog
     if (!item || isPending) return;
     const { id } = item;
 
-    startTransition(async () => {
-      let result;
-      try {
-        result = await deleteItem(id);
-      } catch {
-        // The action itself never throws; this is the network or server failing
-        toast.error(DELETE_FAILED);
-        return;
-      }
-
-      if (!result.success && !result.notFound) {
-        toast.error(result.error ?? DELETE_FAILED);
-        return;
-      }
-
-      // Already deleted elsewhere (another tab): close it all the same, so no dead item stays on screen
+    function close() {
       setIsOpen(false);
-      if (result.success) toast.success("Item deleted");
-      else toast.info(result.error ?? "This item no longer exists.");
       onDeleted(id);
       // The lists, stats and sidebar counts are server-rendered: refetch them without the item
       router.refresh();
+    }
+
+    runAction(() => deleteItem(id), {
+      failedMessage: DELETE_FAILED,
+      onSuccess: () => {
+        toast.success("Item deleted");
+        close();
+      },
+      // Already deleted elsewhere (another tab): close it all the same, so no dead item stays on screen
+      onNotFound: (result) => {
+        toast.info(result.error ?? "This item no longer exists.");
+        close();
+      },
     });
   }
 

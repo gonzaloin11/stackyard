@@ -3,12 +3,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
   io: vi.fn(),
+  // Throws like Next's redirect, so nothing after it runs
+  redirect: vi.fn((url: string) => {
+    throw new Error(`NEXT_REDIRECT ${url}`);
+  }),
 }));
 
 vi.mock("@/auth", () => ({ auth: mocks.auth }));
 vi.mock("next/cache", () => ({ io: mocks.io }));
+vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 
-import { getSession, getSignedInUserId } from "@/lib/session";
+import { getSession, getSignedInUserId, requireSessionUserId, signInPath } from "@/lib/session";
 
 describe("getSession", () => {
   beforeEach(() => {
@@ -70,5 +75,40 @@ describe("getSignedInUserId", () => {
 
     mocks.auth.mockResolvedValueOnce({ user: {}, expires: "2027-01-01T00:00:00.000Z" });
     await expect(getSignedInUserId()).resolves.toBeNull();
+  });
+});
+
+describe("signInPath", () => {
+  it("encodes the page to come back to", () => {
+    expect(signInPath("/profile")).toBe("/sign-in?callbackUrl=%2Fprofile");
+    expect(signInPath("/items/snippets")).toBe("/sign-in?callbackUrl=%2Fitems%2Fsnippets");
+  });
+});
+
+describe("requireSessionUserId", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.io.mockResolvedValue(undefined);
+  });
+
+  it("returns the signed-in user's id", async () => {
+    mocks.auth.mockResolvedValue({ user: { id: "user_1" }, expires: "2027-01-01T00:00:00.000Z" });
+
+    await expect(requireSessionUserId("/profile")).resolves.toBe("user_1");
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+
+  it("redirects a signed-out request to sign-in with the page to come back to", async () => {
+    mocks.auth.mockResolvedValue(null);
+
+    await expect(requireSessionUserId("/settings")).rejects.toThrow("NEXT_REDIRECT");
+    expect(mocks.redirect).toHaveBeenCalledWith("/sign-in?callbackUrl=%2Fsettings");
+  });
+
+  it("redirects a session without a user id", async () => {
+    mocks.auth.mockResolvedValue({ user: {}, expires: "2027-01-01T00:00:00.000Z" });
+
+    await expect(requireSessionUserId("/upgrade")).rejects.toThrow("NEXT_REDIRECT");
+    expect(mocks.redirect).toHaveBeenCalledWith("/sign-in?callbackUrl=%2Fupgrade");
   });
 });

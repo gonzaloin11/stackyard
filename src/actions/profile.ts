@@ -7,22 +7,15 @@ import {
   type ChangePasswordResult,
   type DeleteAccountResult,
 } from "@/lib/account";
+import { actionFailure, firstIssueMessage, type ActionState } from "@/lib/action-state";
 import { SIGNED_OUT_MESSAGE } from "@/lib/auth-errors";
 import { checkRateLimit, rateLimitMessage } from "@/lib/rate-limit";
 import { getSignedInUserId } from "@/lib/session";
 import { changePasswordSchema, deleteAccountSchema } from "@/lib/validations/auth";
 
-export interface ChangePasswordState {
-  success: boolean;
-  data: null;
-  error: string | null;
-}
+export type ChangePasswordState = ActionState<null>;
 
-export interface DeleteAccountState {
-  success: boolean;
-  data: null;
-  error: string | null;
-}
+export type DeleteAccountState = ActionState<null>;
 
 const SIGN_IN_PAGE = "/sign-in";
 const SIGN_IN_AFTER_DELETE = "/sign-in?deleted=1";
@@ -44,7 +37,7 @@ const DELETE_ACCOUNT_ERRORS: Record<Exclude<DeleteAccountResult, "deleted" | "no
 
 export async function changePassword(formData: FormData): Promise<ChangePasswordState> {
   const userId = await getSignedInUserId();
-  if (!userId) return { success: false, data: null, error: SIGNED_OUT_MESSAGE };
+  if (!userId) return actionFailure(SIGNED_OUT_MESSAGE);
 
   const parsed = changePasswordSchema.safeParse({
     currentPassword: formData.get("currentPassword"),
@@ -52,29 +45,29 @@ export async function changePassword(formData: FormData): Promise<ChangePassword
     confirmPassword: formData.get("confirmPassword"),
   });
   if (!parsed.success) {
-    return { success: false, data: null, error: parsed.error.issues[0]?.message ?? "Invalid password" };
+    return actionFailure(firstIssueMessage(parsed.error, "Invalid password"));
   }
 
   const limit = await checkRateLimit("changePassword", userId);
-  if (!limit.success) return { success: false, data: null, error: rateLimitMessage(limit.reset) };
+  if (!limit.success) return actionFailure(rateLimitMessage(limit.reset));
 
   let result: ChangePasswordResult;
   try {
     result = await changeUserPassword(userId, parsed.data.currentPassword, parsed.data.password);
   } catch (error) {
     console.error("Changing the password failed", error);
-    return { success: false, data: null, error: "Couldn't change your password. Try again." };
+    return actionFailure("Couldn't change your password. Try again.");
   }
 
   // The session outlived the account (deleted elsewhere): end it. signOut redirects by throwing.
   if (result === "not-found") await signOut({ redirectTo: SIGN_IN_PAGE });
-  else if (result !== "changed") return { success: false, data: null, error: CHANGE_PASSWORD_ERRORS[result] };
+  else if (result !== "changed") return actionFailure(CHANGE_PASSWORD_ERRORS[result]);
   return { success: true, data: null, error: null };
 }
 
 export async function deleteAccount(formData: FormData): Promise<DeleteAccountState> {
   const userId = await getSignedInUserId();
-  if (!userId) return { success: false, data: null, error: SIGNED_OUT_MESSAGE };
+  if (!userId) return actionFailure(SIGNED_OUT_MESSAGE);
 
   // FormData.get returns null for a missing field; the schema treats absent as undefined
   const parsed = deleteAccountSchema.safeParse({
@@ -82,20 +75,20 @@ export async function deleteAccount(formData: FormData): Promise<DeleteAccountSt
     email: formData.get("email") ?? undefined,
   });
   if (!parsed.success) {
-    return { success: false, data: null, error: parsed.error.issues[0]?.message ?? "Confirm to delete" };
+    return actionFailure(firstIssueMessage(parsed.error, "Confirm to delete"));
   }
 
   const limit = await checkRateLimit("deleteAccount", userId);
-  if (!limit.success) return { success: false, data: null, error: rateLimitMessage(limit.reset) };
+  if (!limit.success) return actionFailure(rateLimitMessage(limit.reset));
 
   try {
     const result = await deleteUserAccount(userId, parsed.data);
     if (result !== "deleted" && result !== "not-found") {
-      return { success: false, data: null, error: DELETE_ACCOUNT_ERRORS[result] };
+      return actionFailure(DELETE_ACCOUNT_ERRORS[result]);
     }
   } catch (error) {
     console.error("Deleting the account failed", error);
-    return { success: false, data: null, error: "Couldn't delete your account. Try again." };
+    return actionFailure("Couldn't delete your account. Try again.");
   }
 
   // Outside the try: signOut redirects by throwing. "not-found" also lands here, ending the stale session.

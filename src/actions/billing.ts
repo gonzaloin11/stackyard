@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { actionFailure, firstIssueMessage, type ActionState } from "@/lib/action-state";
 import { getAppUrl } from "@/lib/app-url";
 import { SIGNED_OUT_MESSAGE } from "@/lib/auth-errors";
 import { ensureStripeCustomer, liveSubscriptionState } from "@/lib/billing";
@@ -12,14 +13,10 @@ import { getStripe } from "@/lib/stripe";
 import { billingPeriodSchema, checkoutSourceSchema, type CheckoutSource } from "@/lib/validations/billing";
 
 // What the Billing card's buttons get back; a success never arrives, since it redirects to Stripe
-export interface BillingActionState {
-  success: boolean;
-  data: null;
-  error: string | null;
-}
+export type BillingActionState = ActionState<null>;
 
 function failure(error: string): BillingActionState {
-  return { success: false, data: null, error };
+  return actionFailure(error);
 }
 
 const ALREADY_PRO = "You already have Pro. Use Manage billing to change your plan.";
@@ -41,7 +38,7 @@ export async function startCheckout(period: unknown, source?: unknown): Promise<
   if (!userId) return failure(SIGNED_OUT_MESSAGE);
 
   const parsed = billingPeriodSchema.safeParse(period);
-  if (!parsed.success) return failure(parsed.error.issues[0]?.message ?? "Choose monthly or yearly");
+  if (!parsed.success) return failure(firstIssueMessage(parsed.error, "Choose monthly or yearly"));
   const from = checkoutSourceSchema.safeParse(source);
   if (!from.success) return failure(CHECKOUT_FAILED);
 

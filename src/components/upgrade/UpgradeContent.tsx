@@ -8,10 +8,8 @@ import { CHECKOUT_CANCELED_MESSAGE, checkoutNotice } from "@/lib/billing-display
 import { BILLING_HREF } from "@/lib/constants/billing";
 import { FREE_PLAN_FEATURES, FREE_PRICE, PRO_PLAN_FEATURES } from "@/lib/constants/home";
 import { getBillingUser } from "@/lib/db/users";
-import { getSession } from "@/lib/session";
+import { requireSessionUserId, signInPath } from "@/lib/session";
 import { cn } from "@/lib/utils";
-
-const SIGN_IN_TO_UPGRADE = "/sign-in?callbackUrl=%2Fupgrade";
 
 interface UpgradeContentProps {
   // The page's searchParams, for the notice a canceled checkout returns with
@@ -21,14 +19,11 @@ interface UpgradeContentProps {
 // Free and Pro side by side with a Monthly / Yearly toggle; the Pro card's button starts Stripe
 // Checkout. Reads the session cookie, so it renders at request time inside the page's <Suspense>.
 export async function UpgradeContent({ searchParams }: UpgradeContentProps) {
-  const session = await getSession();
-  const userId = session?.user?.id;
-  // The proxy already redirects signed-out requests; this covers a session without an id
-  if (!userId) redirect(SIGN_IN_TO_UPGRADE);
+  const userId = await requireSessionUserId("/upgrade");
 
   const [user, params] = await Promise.all([getBillingUser(userId), searchParams]);
   // The session outlived the account (deleted elsewhere)
-  if (!user) redirect(SIGN_IN_TO_UPGRADE);
+  if (!user) redirect(signInPath("/upgrade"));
   // Subscribers change or cancel their plan from the Billing card (Stripe's portal)
   if (user.isPro) redirect(BILLING_HREF);
 

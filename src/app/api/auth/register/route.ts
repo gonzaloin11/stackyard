@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { firstIssueMessage } from "@/lib/action-state";
 import { errorResponse, rateLimitedResponse } from "@/lib/api-response";
 import { sendVerificationLink } from "@/lib/email-verification";
 import { isEmailVerificationEnabled } from "@/lib/flags";
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
 
   const parsed = registerSchema.safeParse(body);
   if (!parsed.success) {
-    return errorResponse(parsed.error.issues[0]?.message ?? "Invalid input", 400);
+    return errorResponse(firstIssueMessage(parsed.error, "Invalid input"), 400);
   }
 
   const limit = await checkRateLimit("register", clientIpFrom(request.headers));

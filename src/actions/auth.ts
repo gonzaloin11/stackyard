@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { AuthError, CredentialsSignin } from "next-auth";
 import { signIn, signOut } from "@/auth";
+import { actionFailure, firstIssueMessage, type ActionState } from "@/lib/action-state";
 import { EMAIL_NOT_VERIFIED, INVALID_CREDENTIALS, SIGN_IN_FAILED } from "@/lib/auth-errors";
 import { safeCallbackUrl } from "@/lib/auth-redirect";
 import { EMAIL_NOT_VERIFIED_CODE } from "@/lib/credentials";
@@ -13,31 +14,15 @@ import { resetPasswordWithToken, sendPasswordResetLink, type ResetPasswordResult
 import { checkRateLimit, getClientIp, rateLimitMessage } from "@/lib/rate-limit";
 import { emailSchema, resetPasswordSchema, signInSchema } from "@/lib/validations/auth";
 
-export interface SignInState {
-  success: boolean;
-  // Set when the password was right but the email isn't verified, so the form can offer a new link
-  data: { unverifiedEmail: string } | null;
-  error: string | null;
-}
+// data is set when the password was right but the email isn't verified, so the form can offer a new link
+export type SignInState = ActionState<{ unverifiedEmail: string }>;
 
-export interface ResendVerificationState {
-  success: boolean;
-  data: null;
-  error: string | null;
-}
+export type ResendVerificationState = ActionState<null>;
 
-export interface ForgotPasswordState {
-  success: boolean;
-  data: null;
-  error: string | null;
-}
+export type ForgotPasswordState = ActionState<null>;
 
-export interface ResetPasswordState {
-  success: boolean;
-  // Set when the link is expired, invalid or already used, so the form can point to a new one
-  data: { needsNewLink: true } | null;
-  error: string | null;
-}
+// data is set when the link is expired, invalid or already used, so the form can point to a new one
+export type ResetPasswordState = ActionState<{ needsNewLink: true }>;
 
 const SIGN_IN_PAGE = "/sign-in";
 const SIGN_IN_AFTER_RESET = "/sign-in?reset=1";
@@ -91,20 +76,20 @@ export async function resendVerificationEmail(
   formData: FormData,
 ): Promise<ResendVerificationState> {
   if (!isEmailVerificationEnabled()) {
-    return { success: false, data: null, error: "Email verification is turned off. Sign in instead." };
+    return actionFailure("Email verification is turned off. Sign in instead.");
   }
 
   const parsed = emailSchema.safeParse(formData.get("email"));
-  if (!parsed.success) return { success: false, data: null, error: "Enter a valid email address" };
+  if (!parsed.success) return actionFailure("Enter a valid email address");
 
   const limit = await checkRateLimit("resendVerification", await getClientIp(), parsed.data);
-  if (!limit.success) return { success: false, data: null, error: rateLimitMessage(limit.reset) };
+  if (!limit.success) return actionFailure(rateLimitMessage(limit.reset));
 
   try {
     await resendVerificationLink(parsed.data);
   } catch (error) {
     console.error("Resending the verification email failed", error);
-    return { success: false, data: null, error: "Couldn't send the email. Try again." };
+    return actionFailure("Couldn't send the email. Try again.");
   }
   return { success: true, data: null, error: null };
 }
@@ -116,11 +101,11 @@ export async function requestPasswordReset(
   formData: FormData,
 ): Promise<ForgotPasswordState> {
   const email = emailSchema.safeParse(formData.get("email"));
-  if (!email.success) return { success: false, data: null, error: "Enter a valid email address" };
+  if (!email.success) return actionFailure("Enter a valid email address");
 
   // By IP only, so a blocked answer says nothing about the email
   const limit = await checkRateLimit("forgotPassword", await getClientIp());
-  if (!limit.success) return { success: false, data: null, error: rateLimitMessage(limit.reset) };
+  if (!limit.success) return actionFailure(rateLimitMessage(limit.reset));
 
   after(async () => {
     try {
@@ -141,18 +126,18 @@ export async function resetPassword(
     confirmPassword: formData.get("confirmPassword"),
   });
   if (!parsed.success) {
-    return { success: false, data: null, error: parsed.error.issues[0]?.message ?? "Invalid password" };
+    return actionFailure(firstIssueMessage(parsed.error, "Invalid password"));
   }
 
   const limit = await checkRateLimit("resetPassword", await getClientIp());
-  if (!limit.success) return { success: false, data: null, error: rateLimitMessage(limit.reset) };
+  if (!limit.success) return actionFailure(rateLimitMessage(limit.reset));
 
   let result: ResetPasswordResult;
   try {
     result = await resetPasswordWithToken(formData.get("token"), parsed.data.password);
   } catch (error) {
     console.error("Resetting the password failed", error);
-    return { success: false, data: null, error: "Couldn't reset your password. Try again." };
+    return actionFailure("Couldn't reset your password. Try again.");
   }
 
   if (result.status === "expired") {

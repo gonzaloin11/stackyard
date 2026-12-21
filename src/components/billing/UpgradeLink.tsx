@@ -3,8 +3,7 @@
 import { Sparkles } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense } from "react";
-import { usePlanUsage } from "@/components/billing/PlanProvider";
+import { WhenFreePlan } from "@/components/billing/PlanGate";
 import { buttonVariants } from "@/components/ui/button";
 import { UPGRADE_HREF } from "@/lib/constants/billing";
 import { cn } from "@/lib/utils";
@@ -13,17 +12,11 @@ import { cn } from "@/lib/utils";
 // Icon-only below sm, where the bar is tight. Nothing shows until the plan is known, and nothing
 // for Pro users or while feature gating is off.
 export function UpgradeLink() {
-  return (
-    <Suspense fallback={null}>
-      <UpgradeLinkForPlan />
-    </Suspense>
-  );
+  return <WhenFreePlan>{() => <UpgradeLinkButton />}</WhenFreePlan>;
 }
 
-function UpgradeLinkForPlan() {
-  const usage = usePlanUsage();
+function UpgradeLinkButton() {
   const pathname = usePathname();
-  if (!usage || usage.hasProAccess) return null;
 
   return (
     <Link

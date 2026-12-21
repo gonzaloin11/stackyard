@@ -1,16 +1,31 @@
-# Current Feature
+# Current Feature: Scan Refactors
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- **Action state helpers:** new `src/lib/action-state.ts` with `ActionState<T, Extra>`, `actionFailure` and `firstIssueMessage`. Every server action file keeps its exported state type names as aliases; the local `failure()` copies and the 12 `issues[0]?.message ?? <fallback>` copies (actions plus `src/app/api/upload/route.ts` and `src/app/api/auth/register/route.ts`) use the helpers. Same fields, messages and flags; every action keeps its explicit `getSignedInUserId()` check. New `src/lib/action-state.test.ts`.
+- **Server action handler:** pure `classifyActionResult` in `src/lib/action-outcome.ts` (`"success" | "notFound" | "upgrade" | "error"`, `notFound` wins over `upgradeRequired`) and client hook `useServerAction` in `src/hooks/use-server-action.ts` returning `[isPending, run]`. The 7 copies (`NewItemDialog`, `NewCollectionDialog`, `EditCollectionDialog`, `ItemEditForm`, `DeleteItemDialog`, `DeleteCollectionDialog`, `TagsField`) move onto it. Drift fix: `ItemEditForm` shows the Upgrade toast on `upgradeRequired`. The delete dialogs pass `onNotFound`. New `src/lib/action-outcome.test.ts`.
+- **Session loader:** `loadForSession(label, { signedOut, failed }, load)` in `src/lib/session.ts`; `loadCollectionOptions`, `loadPlanUsage` and `loadEditorPreferences` become calls to it, keeping file, export, return type, doc comment and the logged "`<label> failed`" text. New cases in `src/lib/session.test.ts`.
+- **Pin action reuse:** `setFlag` in new `src/lib/flag-action.ts`, generic over `"isFavorite" | "isPinned"`, holds the session check, validation, the `toggles` rate limit and the save; `src/actions/favorites.ts` and `src/actions/pins.ts` define only their targets and keep exports, signatures, state types and messages. DB setters unchanged. New `src/lib/flag-action.test.ts`.
+- **Session gate:** `signInPath` and `requireSessionUserId` in `src/lib/session.ts`; `ProfileContent`, `SettingsContent`, `UpgradeContent` and `RequireSession` use them, the `SIGN_IN_TO_*` constants go, every redirect URL stays byte-identical. `getCurrentUserId()` keeps plain `/sign-in`.
+- **Plan gate components:** `WhenFreePlan` and `WhenProAccess` in `src/components/billing/PlanGate.tsx` (each with `<Suspense fallback={null}>`), `FreePlanUsage` exported from `src/types/billing.ts`; `ProAccessOnly`, `ProFeatureGate`, `UpgradeLink`, `PlanUsageLine` and `ProTypeTag` rebuilt on them with the same exports, props and behaviour table.
+- **Items DB split:** `src/lib/db/items/` with `select.ts`, `queries.ts` and `mutations.ts`; `src/lib/db/items.ts` becomes a re-export barrel of the public names (no `"use server"`). Code moves only; the duplicate `isFavorite` / `isPinned` lines in `toItemDetail` go.
+- After each section `npm test`, `npx tsc --noEmit` and `npm run lint` pass; at the end `npm run build` (development `DATABASE_URL` inline) passes and the spec's Playwright checks pass. New test files listed in `docs/test-files.md`.
 
 ## Notes
 
-<!-- Additional context, constraints, or details from spec -->
+- Spec: `context/features/scan-refactors-spec.md`, from the code-scanner audit `docs/audit-results/CODEBASE_SCAN.md` (2026-12-21). One feature, one branch, one session; build the seven sections in order, items DB split last.
+- Prerequisites from Scan Fixes are in: `src/lib/search-items.ts` is gone (so `loadSearchItems` is out of scope), and the `toggles` rate limit is in both flag actions, so it moves into `setFlag` once.
+- Only user-visible change: the item edit form's Upgrade toast for a Free user replacing a file.
+- `src/lib/session.test.ts` already exists; add the new cases there.
+- Changed in the build: `loadForSession` lives in `src/lib/session-loader.ts` (tests in `src/lib/session-loader.test.ts`), not `src/lib/session.ts`. The three loader tests mock `@/lib/session` with `getSession` alone, so an export from that module would be undefined there and they couldn't pass unchanged. `signInPath` and `requireSessionUserId` are in `src/lib/session.ts` as specced.
+- `src/lib/db/items.ts` is 439 lines now (spec says 437; line numbers may have shifted after Scan Fixes).
+- No component or hook unit tests (coding standards). New tests written first and failing first.
+- Out of scope: shared `ApiEnvelope<T>` (reuse item 11), the `useActionState` billing forms (item 12), a shared `ConfirmDeleteDialog` (item 7), the settings forms' missing `try`, a shared DB flag setter across models.
+- Browser checks with gating on use inline `FEATURE_GATING_ENABLED=true`; Free throwaway accounts get deleted through Settings afterwards.
 
 ## History
   <!-- Keep this updated. Earliest to latest -->

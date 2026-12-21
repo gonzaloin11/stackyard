@@ -8,9 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { getCollectionStats } from "@/lib/db/collections";
 import { getItemStats } from "@/lib/db/items";
 import { getBillingUser, getProfileUser } from "@/lib/db/users";
-import { getSession } from "@/lib/session";
-
-const SIGN_IN_TO_SETTINGS = "/sign-in?callbackUrl=%2Fsettings";
+import { requireSessionUserId, signInPath } from "@/lib/session";
 
 interface SettingsContentProps {
   // The page's searchParams, for the Billing card's Checkout notice
@@ -21,10 +19,7 @@ interface SettingsContentProps {
 // Holds the editor preferences (every account, the demo one included), billing (every account but
 // the demo one) and the account actions: change password (credentials accounts only) and delete account.
 export async function SettingsContent({ searchParams }: SettingsContentProps) {
-  const session = await getSession();
-  const userId = session?.user?.id;
-  // The proxy already redirects signed-out requests; this covers a session without an id
-  if (!userId) redirect(SIGN_IN_TO_SETTINGS);
+  const userId = await requireSessionUserId("/settings");
 
   const [user, billingUser, itemStats, collectionStats] = await Promise.all([
     getProfileUser(userId),
@@ -33,7 +28,7 @@ export async function SettingsContent({ searchParams }: SettingsContentProps) {
     getCollectionStats(userId),
   ]);
   // The session outlived the account (deleted elsewhere)
-  if (!user || !billingUser) redirect(SIGN_IN_TO_SETTINGS);
+  if (!user || !billingUser) redirect(signInPath("/settings"));
 
   const editorPreferences = (
     <Card>

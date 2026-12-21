@@ -2,7 +2,6 @@
 
 import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
 import { toast } from "sonner";
 import { deleteCollection } from "@/actions/collections";
 import {
@@ -15,6 +14,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { useServerAction } from "@/hooks/use-server-action";
 
 const DELETE_FAILED = "Couldn't delete the collection. Try again.";
 
@@ -37,7 +37,7 @@ export function DeleteCollectionDialog({
   redirectTo,
 }: DeleteCollectionDialogProps) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, runAction] = useServerAction();
 
   // Esc, Cancel or a click outside can't close the dialog while the delete is running
   function handleOpenChange(nextOpen: boolean) {
@@ -48,28 +48,24 @@ export function DeleteCollectionDialog({
   function handleDelete() {
     if (isPending) return;
 
-    startTransition(async () => {
-      let result;
-      try {
-        result = await deleteCollection(collection.id);
-      } catch {
-        // The action itself never throws; this is the network or server failing
-        toast.error(DELETE_FAILED);
-        return;
-      }
-
-      if (!result.success && !result.notFound) {
-        toast.error(result.error ?? DELETE_FAILED);
-        return;
-      }
-
-      // Already deleted elsewhere (another tab): close it all the same, so no dead collection stays on screen
+    function close() {
       onOpenChange(false);
-      if (result.success) toast.success("Collection deleted");
-      else toast.info(result.error ?? "This collection no longer exists.");
       if (redirectTo) router.replace(redirectTo);
       // The cards, stats and sidebar are server-rendered: refetch them without the collection
       router.refresh();
+    }
+
+    runAction(() => deleteCollection(collection.id), {
+      failedMessage: DELETE_FAILED,
+      onSuccess: () => {
+        toast.success("Collection deleted");
+        close();
+      },
+      // Already deleted elsewhere (another tab): close it all the same, so no dead collection stays on screen
+      onNotFound: (result) => {
+        toast.info(result.error ?? "This collection no longer exists.");
+        close();
+      },
     });
   }
 

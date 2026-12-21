@@ -1,7 +1,6 @@
 "use client";
 
-import { Suspense } from "react";
-import { usePlanUsage } from "@/components/billing/PlanProvider";
+import { WhenFreePlan } from "@/components/billing/PlanGate";
 import { FREE_LIMITS } from "@/lib/constants/limits";
 
 type PlanLimit = keyof typeof FREE_LIMITS;
@@ -14,19 +13,12 @@ interface PlanUsageLineProps {
 // shown (not only near the limit), so the limit is never a surprise.
 export function PlanUsageLine({ limit }: PlanUsageLineProps) {
   return (
-    <Suspense fallback={null}>
-      <UsageLine limit={limit} />
-    </Suspense>
-  );
-}
-
-function UsageLine({ limit }: PlanUsageLineProps) {
-  const usage = usePlanUsage();
-  if (!usage || usage.hasProAccess) return null;
-
-  return (
-    <p className="text-xs text-muted-foreground tabular-nums">
-      {usage[limit]} of {FREE_LIMITS[limit]} {limit} on the Free plan
-    </p>
+    <WhenFreePlan>
+      {(usage) => (
+        <p className="text-xs text-muted-foreground tabular-nums">
+          {usage[limit]} of {FREE_LIMITS[limit]} {limit} on the Free plan
+        </p>
+      )}
+    </WhenFreePlan>
   );
 }

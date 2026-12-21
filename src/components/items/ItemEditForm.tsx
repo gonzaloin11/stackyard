@@ -2,7 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { updateItem } from "@/actions/items";
 import { FilePreview } from "@/components/items/FilePreview";
@@ -12,6 +12,7 @@ import { ItemFieldInputs } from "@/components/items/ItemFieldInputs";
 import { ItemFormField } from "@/components/items/ItemFormField";
 import { Button } from "@/components/ui/button";
 import { SheetFooter } from "@/components/ui/sheet";
+import { useServerAction } from "@/hooks/use-server-action";
 import { isFileItemType, itemFileUrl } from "@/lib/files";
 import {
   hasFormChanges,
@@ -24,6 +25,8 @@ import {
 import type { UploadedFile } from "@/lib/upload-file";
 import type { FieldErrors } from "@/lib/validations/field-errors";
 import type { ItemDetail } from "@/types/items";
+
+const SAVE_FAILED = "Couldn't save the item. Try again.";
 
 interface ItemEditFormProps {
   item: ItemDetail;
@@ -49,7 +52,7 @@ export function ItemEditForm({ item, onCancel, onSaved, onDirtyChange }: ItemEdi
   // A new upload that replaces the item's file on Save; FileUpload discards it if the form closes
   const [replacement, setReplacement] = useState<UploadedFile | null>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [isPending, startTransition] = useTransition();
+  const [isPending, runAction] = useServerAction();
   // The latest values and collections for handleReplacementChange, which runs when an upload
   // finishes and would otherwise see the ones from when it started
   const valuesRef = useRef(initialValues);
@@ -91,26 +94,19 @@ export function ItemEditForm({ item, onCancel, onSaved, onDirtyChange }: ItemEdi
       ...(fields.file && replacement && { fileKey: replacement.key, fileName: replacement.name }),
     };
 
-    startTransition(async () => {
-      let result;
-      try {
-        result = await updateItem(item.id, payload);
-      } catch {
-        // The action itself never throws; this is the network or server failing
-        toast.error("Couldn't save the item. Try again.");
-        return;
-      }
-
-      if (!result.success || !result.data) {
-        setFieldErrors(result.fieldErrors ?? {});
-        toast.error(result.error ?? "Couldn't save the item. Try again.");
-        return;
-      }
-
-      toast.success("Item saved");
-      onSaved(result.data);
-      // The cards behind the drawer are server-rendered: refetch them so they show the edit
-      router.refresh();
+    runAction(() => updateItem(item.id, payload), {
+      failedMessage: SAVE_FAILED,
+      onFieldErrors: setFieldErrors,
+      onSuccess: ({ data }) => {
+        if (!data) {
+          toast.error(SAVE_FAILED);
+          return;
+        }
+        toast.success("Item saved");
+        onSaved(data);
+        // The cards behind the drawer are server-rendered: refetch them so they show the edit
+        router.refresh();
+      },
     });
   }
 

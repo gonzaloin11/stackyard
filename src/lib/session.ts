@@ -1,5 +1,6 @@
 import type { Session } from "next-auth";
 import { io } from "next/cache";
+import { redirect } from "next/navigation";
 import { cache } from "react";
 import { auth } from "@/auth";
 
@@ -12,6 +13,21 @@ export const getSession = cache(async (): Promise<Session | null> => {
   await io();
   return auth();
 });
+
+// The sign-in page, coming back to callbackPath afterwards
+export function signInPath(callbackPath: string): string {
+  return `/sign-in?${new URLSearchParams({ callbackUrl: callbackPath })}`;
+}
+
+// The signed-in user's id for a page's server component, or a redirect to sign-in that comes back
+// to callbackPath. The proxy already redirects signed-out requests; this covers a session without
+// an id, and getSession() treats a session that outlived its account as signed out.
+export async function requireSessionUserId(callbackPath: string): Promise<string> {
+  const session = await getSession();
+  const userId = session?.user?.id;
+  if (!userId) redirect(signInPath(callbackPath));
+  return userId;
+}
 
 // The signed-in user's id for server actions and route handlers, or null when signed out. They
 // call auth() directly, as above. Route handlers must call it outside any try/catch: during a

@@ -2,12 +2,11 @@
 
 import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent, type RefObject } from "react";
+import { useState, type FormEvent, type RefObject } from "react";
 import { toast } from "sonner";
 import { createItem } from "@/actions/items";
 import { PlanUsageLine } from "@/components/billing/PlanUsageLine";
 import { ProFeatureGate } from "@/components/billing/ProFeatureGate";
-import { showUpgradeToast } from "@/components/billing/upgrade-toast";
 import { FileUpload } from "@/components/items/FileUpload";
 import { ItemFieldInputs } from "@/components/items/ItemFieldInputs";
 import { ItemFormField } from "@/components/items/ItemFormField";
@@ -21,6 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useServerAction } from "@/hooks/use-server-action";
 import type { CreatableTypeSlug } from "@/lib/constants/item-types";
 import { fileBaseName, isFileItemType } from "@/lib/files";
 import {
@@ -57,7 +57,7 @@ export function NewItemDialog({ open, onOpenChange, finalFocus }: NewItemDialogP
   // Files and images: the finished upload, saved with the item on Create
   const [upload, setUpload] = useState<UploadedFile | null>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [isPending, startTransition] = useTransition();
+  const [isPending, runAction] = useServerAction();
   const fields = itemEditFields(type);
 
   // Every dialog starts blank. Adjusted during render when the menu opens it, so it never paints stale.
@@ -119,27 +119,15 @@ export function NewItemDialog({ open, onOpenChange, finalFocus }: NewItemDialogP
       ...(fields.file && upload && { fileKey: upload.key, fileName: upload.name }),
     };
 
-    startTransition(async () => {
-      let result;
-      try {
-        result = await createItem(payload);
-      } catch {
-        // The action itself never throws; this is the network or server failing
-        toast.error(CREATE_FAILED);
-        return;
-      }
-
-      if (!result.success) {
-        setFieldErrors(result.fieldErrors ?? {});
-        if (result.upgradeRequired) showUpgradeToast(result.error ?? CREATE_FAILED, (href) => router.push(href));
-        else toast.error(result.error ?? CREATE_FAILED);
-        return;
-      }
-
-      onOpenChange(false);
-      toast.success("Item created");
-      // The lists, stats and sidebar counts are server-rendered: refetch them with the new item
-      router.refresh();
+    runAction(() => createItem(payload), {
+      failedMessage: CREATE_FAILED,
+      onFieldErrors: setFieldErrors,
+      onSuccess: () => {
+        onOpenChange(false);
+        toast.success("Item created");
+        // The lists, stats and sidebar counts are server-rendered: refetch them with the new item
+        router.refresh();
+      },
     });
   }
 

@@ -1,0 +1,224 @@
+import { cache } from "react";
+import { DASHBOARD_RECENT_ITEMS_LIMIT, FAVORITES_LIMIT, ITEMS_PER_PAGE } from "@/lib/constants/pagination";
+import { isSystemTypeSlug, SYSTEM_TYPE_SLUGS, type SystemTypeSlug } from "@/lib/constants/item-types";
+import type { Prisma } from "@/generated/prisma/client";
+import {
+  itemDetailSelect,
+  itemSummarySelect,
+  NEWEST_EDIT_FIRST,
+  PINNED_FIRST,
+  systemType,
+  toItemDetail,
+  toItemSummary,
+} from "@/lib/db/items/select";
+import { itemCopyText, itemSearchPreview } from "@/lib/item-fields";
+import { paginate, type Page } from "@/lib/pagination";
+import { prisma } from "@/lib/prisma";
+import type {
+  CollectionItem,
+  FileItemSummary,
+  ItemCardSummary,
+  ItemDetail,
+  ItemStats,
+  ItemSummary,
+  SearchItem,
+} from "@/types/items";
+
+const PINNED_ITEMS_LIMIT = 10;
+// The command palette searches in the browser, so it loads at most this many items
+export const SEARCH_ITEMS_LIMIT = 500;
+
+export async function getPinnedItems(userId: string): Promise<ItemSummary[]> {
+  const items = await prisma.item.findMany({
+    where: { userId, isPinned: true },
+    orderBy: NEWEST_EDIT_FIRST,
+    take: PINNED_ITEMS_LIMIT,
+    select: itemSummarySelect,
+  });
+
+  return items.map(toItemSummary);
+}
+
+// The favorites page's items, newest edit first. There is no favoritedAt column, so updatedAt
+// stands in for when the item was favorited.
+export async function getFavoriteItems(userId: string): Promise<ItemSummary[]> {
+  const items = await prisma.item.findMany({
+    where: { userId, isFavorite: true },
+    orderBy: NEWEST_EDIT_FIRST,
+    take: FAVORITES_LIMIT,
+    select: itemSummarySelect,
+  });
+
+  return items.map(toItemSummary);
+}
+
+// "Recently used" only counts items that were opened or copied (lastUsedAt set).
+export async function getRecentItems(
+  userId: string,
+  limit = DASHBOARD_RECENT_ITEMS_LIMIT,
+): Promise<ItemSummary[]> {
+  const items = await prisma.item.findMany({
+    where: { userId, lastUsedAt: { not: null } },
+    orderBy: [{ lastUsedAt: "desc" }, { id: "asc" }],
+    take: limit,
+    select: itemSummarySelect,
+  });
+
+  return items.map(toItemSummary);
+}
+
+// One page of the user's items of one system type, pinned first, then newest edit, with the total.
+// Each card can copy its item, so the text to copy comes with the list.
+export async function getItemsByType(
+  userId: string,
+  type: SystemTypeSlug,
+  page = 1,
+): Promise<Page<ItemCardSummary>> {
+  const where = { userId, itemType: { name: type, isSystem: true } } satisfies Prisma.ItemWhereInput;
+
+  return paginate(page, ITEMS_PER_PAGE, () => prisma.item.count({ where }), async (skip, take) => {
+    const items = await prisma.item.findMany({
+      where,
+      orderBy: PINNED_FIRST,
+      skip,
+      take,
+      select: { ...itemSummarySelect, content: true, url: true },
+    });
+
+    return items.map(({ content, url, ...item }) => ({
+      ...toItemSummary(item),
+      copyText: itemCopyText({ content, url }),
+    }));
+  });
+}
+
+// One page of the user's file items for the file list: each summary plus the stored file's name
+// and size, pinned first
+export async function getFileItems(userId: string, page = 1): Promise<Page<FileItemSummary>> {
+  const where = { userId, itemType: { name: "file", isSystem: true } } satisfies Prisma.ItemWhereInput;
+
+  return paginate(page, ITEMS_PER_PAGE, () => prisma.item.count({ where }), async (skip, take) => {
+    const items = await prisma.item.findMany({
+      where,
+      orderBy: PINNED_FIRST,
+      skip,
+      take,
+      select: { ...itemSummarySelect, fileName: true, fileSize: true, createdAt: true },
+    });
+
+    return items.map(({ fileName, fileSize, createdAt, ...item }) => ({
+      ...toItemSummary(item),
+      fileName,
+      fileSize,
+      createdAt,
+    }));
+  });
+}
+
+// One page of the user's items in one collection, every type, pinned first, then newest edit,
+// with the total.
+// Empty for a collection that isn't the user's, since the items are filtered by userId too.
+export async function getCollectionItems(
+  userId: string,
+  collectionId: string,
+  page = 1,
+): Promise<Page<CollectionItem>> {
+  const where = { userId, collections: { some: { collectionId } } } satisfies Prisma.ItemWhereInput;
+
+  return paginate(page, ITEMS_PER_PAGE, () => prisma.item.count({ where }), async (skip, take) => {
+    const items = await prisma.item.findMany({
+      where,
+      orderBy: PINNED_FIRST,
+      skip,
+      take,
+      select: { ...itemSummarySelect, content: true, url: true, fileName: true, fileSize: true, createdAt: true },
+    });
+
+    return items.map(({ content, url, fileName, fileSize, createdAt, ...item }) => ({
+      ...toItemSummary(item),
+      copyText: itemCopyText({ content, url }),
+      fileName,
+      fileSize,
+      createdAt,
+    }));
+  });
+}
+
+// The command palette's items: the user's newest edits first, each with a one-line preview.
+// The full content is read to build the preview but never leaves the server.
+export async function getSearchItems(userId: string): Promise<SearchItem[]> {
+  const items = await prisma.item.findMany({
+    where: { userId },
+    orderBy: NEWEST_EDIT_FIRST,
+    take: SEARCH_ITEMS_LIMIT,
+    select: { ...itemSummarySelect, content: true, url: true, fileName: true },
+  });
+
+  return items.map(({ content, url, fileName, ...item }) => ({
+    ...toItemSummary(item),
+    preview: itemSearchPreview({ content, url, fileName }),
+  }));
+}
+
+// One of the user's items with everything the drawer shows; null when it doesn't exist or isn't theirs
+export async function getItemDetail(userId: string, id: string): Promise<ItemDetail | null> {
+  const item = await prisma.item.findFirst({
+    where: { id, userId },
+    select: itemDetailSelect,
+  });
+  return item ? toItemDetail(item) : null;
+}
+
+// The type and stored file of one of the user's items; null when it doesn't exist or isn't theirs
+export async function getItemFile(
+  userId: string,
+  id: string,
+): Promise<{ type: SystemTypeSlug | null; fileKey: string | null } | null> {
+  const item = await prisma.item.findFirst({
+    where: { id, userId },
+    select: { fileKey: true, itemType: { select: { name: true, isSystem: true } } },
+  });
+  return item ? { type: systemType(item.itemType), fileKey: item.fileKey } : null;
+}
+
+// Whether one of the user's items points at this object, so a discarded upload never deletes a
+// saved file and two items never share one. Keys start with their owner's id, so no other user's
+// item can hold it.
+export async function isFileKeyInUse(userId: string, fileKey: string): Promise<boolean> {
+  return (await prisma.item.count({ where: { userId, fileKey } })) > 0;
+}
+
+// Cached per request: the app shell (a Free user's plan usage) and the dashboard, profile and
+// settings pages all ask for it.
+export const getItemStats = cache(async function getItemStats(userId: string): Promise<ItemStats> {
+  const [items, favoriteItems] = await Promise.all([
+    prisma.item.count({ where: { userId } }),
+    prisma.item.count({ where: { userId, isFavorite: true } }),
+  ]);
+
+  return { items, favoriteItems };
+});
+
+// Item count per system type, 0 for types the user has no items of. Custom types are left out.
+// Cached per request: the sidebar and the profile page both ask for it on /profile.
+export const getItemCountsByType = cache(async function getItemCountsByType(
+  userId: string,
+): Promise<Record<SystemTypeSlug, number>> {
+  const groups = await prisma.item.groupBy({
+    by: ["itemTypeId"],
+    where: { userId, itemType: { isSystem: true } },
+    _count: { _all: true },
+  });
+  const types = await prisma.itemType.findMany({
+    where: { id: { in: groups.map((group) => group.itemTypeId) } },
+    select: { id: true, name: true },
+  });
+  const typeNames = new Map(types.map((type) => [type.id, type.name]));
+
+  const counts = Object.fromEntries(SYSTEM_TYPE_SLUGS.map((slug) => [slug, 0])) as Record<SystemTypeSlug, number>;
+  for (const group of groups) {
+    const name = typeNames.get(group.itemTypeId);
+    if (name && isSystemTypeSlug(name)) counts[name] += group._count._all;
+  }
+  return counts;
+});
