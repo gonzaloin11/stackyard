@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { CollectionsField } from "@/components/collections/CollectionsField";
 import { CODE_EDITOR_KEYBOARD_HINT, CodeEditor } from "@/components/items/CodeEditor";
 import { ItemFormField } from "@/components/items/ItemFormField";
+import { LanguageSelect } from "@/components/items/LanguageSelect";
 import { MarkdownEditor } from "@/components/items/MarkdownEditor";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -24,7 +25,7 @@ interface ItemFieldInputsProps {
   children?: ReactNode;
 }
 
-// The item forms' fields: title, description, then the URL, content and language this type shows,
+// The item forms' fields: title, description, then the URL, language and content this type shows,
 // then collections and tags. Shared by New item and the drawer's edit mode, which own the values
 // and the submit.
 export function ItemFieldInputs({
@@ -88,6 +89,18 @@ export function ItemFieldInputs({
         </ItemFormField>
       )}
 
+      {fields.language && (
+        <ItemFormField id={id("language")} label="Language" error={fieldErrors.language}>
+          <LanguageSelect
+            id={id("language")}
+            value={values.language}
+            onChange={(language) => onFieldChange("language", language)}
+            describedById={errorId("language")}
+            isInvalid={Boolean(fieldErrors.language)}
+          />
+        </ItemFormField>
+      )}
+
       {fields.content && (
         <ItemFormField
           id={id("content")}
@@ -117,21 +130,6 @@ export function ItemFieldInputs({
               isInvalid={Boolean(fieldErrors.content)}
             />
           )}
-        </ItemFormField>
-      )}
-
-      {fields.language && (
-        <ItemFormField id={id("language")} label="Language" error={fieldErrors.language}>
-          <Input
-            id={id("language")}
-            value={values.language}
-            onChange={(event) => onFieldChange("language", event.target.value)}
-            maxLength={ITEM_LIMITS.language}
-            placeholder="typescript"
-            spellCheck={false}
-            aria-invalid={Boolean(fieldErrors.language)}
-            aria-describedby={errorId("language")}
-          />
         </ItemFormField>
       )}
 

@@ -1,16 +1,26 @@
-# Current Feature
+# Current Feature: Language Select
 
 ## Status
 
-Not Started
+In Progress
+
+Inline feature, branch `feature/language-select`.
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- Snippets and commands pick their language from a dropdown instead of typing it, in New item and in the item drawer's edit form.
+- The Language dropdown sits above the Content editor, not below it.
+- Choosing a language changes the code editor's syntax highlighting at once, so typing after the pick is highlighted in that language.
+- "Plain text" is an option and is the default for a new item (stored as an empty language, as today).
+- An item whose stored language isn't in the list (typed before this change, such as `ts` or `rb`) keeps it: the dropdown shows it as an extra option, so opening and saving the item doesn't drop it.
 
 ## Notes
 
-<!-- Additional context, constraints, or details from spec -->
+- Shared form fields live in `src/components/items/ItemFieldInputs.tsx`, so one change covers both forms.
+- `CodeEditor` already maps the `language` prop through `monacoLanguage` (`src/lib/code-editor.ts`) on every render; the dropdown only needs to feed it.
+- Use the shadcn `Select` (`src/components/ui/select.tsx`, Base UI), labelled like `PreferenceSelect` in `EditorPreferencesForm.tsx`.
+- The list of languages and their labels goes in `src/lib/code-editor.ts`, next to `monacoLanguage`, with unit tests; each stored value must map to a Monaco language other than `plaintext`. Stored values keep the names already in the seed (`typescript`, `bash`, `dockerfile`).
+- No schema, validation or migration change: `language` stays free text up to 50 characters on the server.
 
 ## History
   <!-- Keep this updated. Earliest to latest -->
