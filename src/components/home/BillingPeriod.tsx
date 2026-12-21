@@ -5,15 +5,15 @@ import { PRO_PRICES, YEARLY_DISCOUNT_PERCENT, type BillingPeriod } from "@/lib/c
 import { cn } from "@/lib/utils";
 import { PlanPrice } from "./PlanPrice";
 
-// The Monthly / Yearly choice on the pricing section, shared by the toggle and the Pro price.
-// Everything else in the section stays a server component.
+// The Monthly / Yearly choice on the pricing section and /upgrade, shared by the toggle, the Pro
+// price and (on /upgrade) the checkout button. Everything else stays a server component.
 
 const BillingPeriodContext = createContext<{
   period: BillingPeriod;
   setPeriod: (period: BillingPeriod) => void;
 } | null>(null);
 
-function useBillingPeriod() {
+export function useBillingPeriod() {
   const context = use(BillingPeriodContext);
   if (!context) throw new Error("useBillingPeriod must be used inside BillingPeriodProvider");
   return context;

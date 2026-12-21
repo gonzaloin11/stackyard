@@ -1,7 +1,9 @@
+import { redirect } from "next/navigation";
 import { ProUpsell } from "@/components/billing/ProUpsell";
 import { EmptyState } from "@/components/dashboard/EmptyState";
 import { FileRow } from "@/components/items/FileRow";
 import { Pagination } from "@/components/shared/Pagination";
+import { UPGRADE_HREF } from "@/lib/constants/billing";
 import { getFileItems } from "@/lib/db/items";
 import { hasUserProAccess } from "@/lib/db/usage-limits";
 import { getCurrentUserId } from "@/lib/db/users";
@@ -18,17 +20,17 @@ interface FileItemsProps {
 export async function FileItems({ page, path }: FileItemsProps) {
   const userId = await getCurrentUserId();
   const [result, hasPro] = await Promise.all([getFileItems(userId, page), hasUserProAccess(userId)]);
-  const hasItems = result.total > 0;
-  // Above a saved list, once: on the first page only
-  const upsell = hasPro || result.page > 1 ? null : <ProUpsell type="file" hasItems={hasItems} />;
 
-  if (!hasItems) {
-    return upsell ?? <EmptyState message="No files yet." />;
+  if (result.total === 0) {
+    // Nothing saved to show: the upgrade page explains what Pro adds
+    if (!hasPro) redirect(UPGRADE_HREF);
+    return <EmptyState message="No files yet." />;
   }
 
   return (
     <>
-      {upsell}
+      {/* A downgraded user keeps what they saved: a note above the list, on the first page only */}
+      {!hasPro && result.page === 1 && <ProUpsell type="file" />}
       <ul className={FILE_LIST_CLASS}>
         {result.items.map((item) => (
           <li key={item.id}>

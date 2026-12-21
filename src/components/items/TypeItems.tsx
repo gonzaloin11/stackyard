@@ -1,9 +1,11 @@
+import { redirect } from "next/navigation";
 import { ProUpsell } from "@/components/billing/ProUpsell";
 import { EmptyState } from "@/components/dashboard/EmptyState";
 import { FileItems } from "@/components/items/FileItems";
 import { ImageCard } from "@/components/items/ImageCard";
 import { ItemCard } from "@/components/items/ItemCard";
 import { Pagination } from "@/components/shared/Pagination";
+import { UPGRADE_HREF } from "@/lib/constants/billing";
 import { ITEM_TYPE_META, type SystemTypeSlug } from "@/lib/constants/item-types";
 import { getItemsByType } from "@/lib/db/items";
 import { hasUserProAccess } from "@/lib/db/usage-limits";
@@ -31,12 +33,11 @@ export async function TypeItems({ type, searchParams, path }: TypeItemsProps) {
     getItemsByType(userId, type, page),
     isImage ? hasUserProAccess(userId) : true,
   ]);
-  const hasItems = result.total > 0;
-  // Above a saved list, once: on the first page only
-  const upsell = hasPro || result.page > 1 ? null : <ProUpsell type="image" hasItems={hasItems} />;
 
-  if (!hasItems) {
-    return upsell ?? <EmptyState message={`No ${ITEM_TYPE_META[type].label.toLowerCase()} yet.`} />;
+  if (result.total === 0) {
+    // Nothing saved to show: the upgrade page explains what Pro adds
+    if (!hasPro) redirect(UPGRADE_HREF);
+    return <EmptyState message={`No ${ITEM_TYPE_META[type].label.toLowerCase()} yet.`} />;
   }
 
   // Images show as a thumbnail gallery; every other type as text cards
@@ -44,7 +45,8 @@ export async function TypeItems({ type, searchParams, path }: TypeItemsProps) {
 
   return (
     <>
-      {upsell}
+      {/* A downgraded user keeps what they saved: a note above the list, on the first page only */}
+      {!hasPro && result.page === 1 && <ProUpsell type="image" />}
       <ul className={ITEM_GRID_CLASS}>
         {result.items.map((item) => (
           <li key={item.id}>

@@ -9,7 +9,7 @@ import { getBillingUser } from "@/lib/db/users";
 import { checkRateLimit, rateLimitMessage } from "@/lib/rate-limit";
 import { getSignedInUserId } from "@/lib/session";
 import { getStripe } from "@/lib/stripe";
-import { billingPeriodSchema } from "@/lib/validations/billing";
+import { billingPeriodSchema, checkoutSourceSchema, type CheckoutSource } from "@/lib/validations/billing";
 
 // What the Billing card's buttons get back; a success never arrives, since it redirects to Stripe
 export interface BillingActionState {
@@ -23,18 +23,27 @@ function failure(error: string): BillingActionState {
 }
 
 const ALREADY_PRO = "You already have Pro. Use Manage billing to change your plan.";
+const CHECKOUT_FAILED = "Couldn't start checkout. Try again.";
 const PAYMENT_PENDING = "Your last Pro payment is still pending. Finish it, or try again once it expires (within a day).";
 
 // Neither action writes isPro or any stripe* column: only the webhook does (Security rule 5)
 
-// Sends the user to Stripe Checkout for a monthly or yearly Pro subscription. Bound per button
-// (startCheckout.bind(null, "monthly")), which then calls it with no other arguments.
-export async function startCheckout(period: unknown): Promise<BillingActionState> {
+// Where Stripe sends a canceled checkout: back to the page it started from
+const CANCEL_PATHS: Record<CheckoutSource, string> = {
+  upgrade: "/upgrade?checkout=canceled",
+  settings: "/settings?checkout=canceled#billing",
+};
+
+// Sends the user to Stripe Checkout for a monthly or yearly Pro subscription. The Billing card binds
+// it per button (startCheckout.bind(null, "monthly")); /upgrade calls it with "upgrade" as source.
+export async function startCheckout(period: unknown, source?: unknown): Promise<BillingActionState> {
   const userId = await getSignedInUserId();
   if (!userId) return failure(SIGNED_OUT_MESSAGE);
 
   const parsed = billingPeriodSchema.safeParse(period);
   if (!parsed.success) return failure(parsed.error.issues[0]?.message ?? "Choose monthly or yearly");
+  const from = checkoutSourceSchema.safeParse(source);
+  if (!from.success) return failure(CHECKOUT_FAILED);
 
   // Every click creates a session in Stripe
   const limit = await checkRateLimit("billing", userId);
@@ -65,13 +74,13 @@ export async function startCheckout(period: unknown): Promise<BillingActionState
       // Lets the Dashboard (and a future support tool) tie a subscription to its user
       subscription_data: { metadata: { userId: user.id } },
       success_url: `${appUrl}/settings?checkout=success#billing`,
-      cancel_url: `${appUrl}/settings?checkout=canceled#billing`,
+      cancel_url: `${appUrl}${CANCEL_PATHS[from.data]}`,
     });
     if (!session.url) throw new Error("Checkout session has no URL");
     url = session.url;
   } catch (error) {
     console.error("Starting checkout failed", error);
-    return failure("Couldn't start checkout. Try again.");
+    return failure(CHECKOUT_FAILED);
   }
 
   // Outside the try: redirect works by throwing

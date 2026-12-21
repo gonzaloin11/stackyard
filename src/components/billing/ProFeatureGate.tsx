@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { usePlanUsage } from "@/components/billing/PlanProvider";
-import { BILLING_HREF } from "@/lib/constants/billing";
+import { UPGRADE_HREF } from "@/lib/constants/billing";
 
 interface ProFeatureGateProps {
   // What a user without Pro access is told instead of seeing the feature
@@ -30,7 +30,7 @@ function Gate({ message, children }: ProFeatureGateProps) {
   return (
     <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">
       {message}{" "}
-      <Link href={BILLING_HREF} className="font-medium text-foreground underline underline-offset-4">
+      <Link href={UPGRADE_HREF} className="font-medium text-foreground underline underline-offset-4">
         Upgrade to Pro
       </Link>
     </p>
