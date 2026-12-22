@@ -1,14 +1,43 @@
-# Current Feature
+# Current Feature: UI Layout Fixes
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+Spec: `context/features/ui-layout-fixes-spec.md` (findings of the 2026-12-22 Playwright UI review).
+
+### High
+
+- **Sidebar active state:** type links (`SidebarTypes.tsx`, match `/items/<segment>`), sidebar collection links (`SidebarCollections.tsx`, match `/collections/<id>`) and "View all collections" (match `/collections` exactly) use the `SidebarFavoritesLink` pattern: `isActive` from `usePathname()` plus `aria-current="page"`. On `/dashboard`, `/items/snippets`, `/items/prompts`, `/collections` and a collection page, exactly one sidebar link is current, in the expanded sidebar and the collapsed rail.
+- **Item drawer type size:** no text in the drawer outside Monaco below 13px; section headings 14px (weight 500, muted); type label, date labels and badges 13px or `text-sm`; action bar buttons default size (32 px, 14px); Markdown preview body 15px / 1.65 with code blocks 13px / 20px; wider drawer; no horizontal overflow at 390 px.
+- **Markdown Write textarea:** same font size as the Preview body, line-height about 1.6, sans unless mono is kept on purpose; 120 px min and 400 px max heights still apply; checked in New item and the drawer edit form.
+
+### Medium
+
+- **`/register` GitHub button:** `GitHubSignInForm` with the same "or" divider as `/sign-in`; one GitHub button that starts the GitHub flow, layout matching `/sign-in`.
+- **`/dashboard` title:** shared page-title style (24px / 600) and metadata title "Dashboard" ("Dashboard · DevStash").
+- **One page-title edge:** shared `PageHeader` (size, weight, top spacing) and one container left edge; h1 left edge equal on every `(app)` page at 1440 px and 390 px; narrower forms (profile, settings) left-aligned under that edge.
+- **Touch targets at 390 px:** card title links, tag chips and the collection card "Actions" button at least 32 px tall below `sm` (padding or hit area, not larger text); `/favorites` rows at least 36 px.
+- **Homepage mobile nav:** below `sm`, Features and Pricing reachable from the nav (menu button holding Features, Pricing and Sign in, or compact text links), no horizontal overflow at 390 px.
+
+### Low
+
+- **`/favorites` empty section:** an empty section collapses to its heading and one line.
 
 ## Notes
+
+- Decisions needed at start:
+  1. How `/dashboard` shows as current in the sidebar: a "Dashboard" link above Favorites, or nothing.
+  2. Drawer width: `sm:max-w-lg` (512 px), or `sm:max-w-xl` (576 px) from `lg`.
+  3. Markdown preview body: 15px fixed, or following the editor font size preference.
+  4. `/register` GitHub label: "Sign in with GitHub" or "Sign up with GitHub".
+- Monaco keeps following the user's editor font size (default 12px).
+- Measure in the DOM, not off screenshots: the Playwright window runs at DPR 0.8 and can't go below about 488 px, so measure 390 px in a same-origin iframe and confirm with `getBoundingClientRect`.
+- Styling and markup only, except the register GitHub button (an existing component on a new page); run `npm test` and `npm run build` as usual.
+- Not checked in the review: `/upgrade`, the New menu, the Ctrl+K palette, contrast and focus rings, the collection detail layout.
+- Out of scope: the leftover demo collections "test4", "react2" and "react" (data, not layout).
 
 <!-- Additional context, constraints, or details from spec -->
 

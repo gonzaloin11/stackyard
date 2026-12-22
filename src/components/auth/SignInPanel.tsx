@@ -1,4 +1,5 @@
 import { GitHubSignInForm } from "@/components/auth/GitHubSignInForm";
+import { OrDivider } from "@/components/auth/OrDivider";
 import { SignInForm } from "@/components/auth/SignInForm";
 import { signInErrorMessage } from "@/lib/auth-errors";
 import { safeCallbackUrl } from "@/lib/auth-redirect";
@@ -29,11 +30,7 @@ export async function SignInPanel({ searchParams }: SignInPanelProps) {
         initialError={signInErrorMessage(error)}
         notice={signInNotice(registered, verified, reset, deleted)}
       />
-      <div className="flex items-center gap-3 text-xs text-muted-foreground">
-        <span className="h-px flex-1 bg-border" />
-        or
-        <span className="h-px flex-1 bg-border" />
-      </div>
+      <OrDivider />
       <GitHubSignInForm callbackUrl={safeUrl} />
     </div>
   );

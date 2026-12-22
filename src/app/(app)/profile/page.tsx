@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CardGridSkeleton } from "@/components/dashboard/CardGridSkeleton";
+import { PageContainer } from "@/components/layout/PageContainer";
+import { PageTitle } from "@/components/layout/PageTitle";
 import { ProfileContent } from "@/components/profile/ProfileContent";
 
 export const metadata: Metadata = { title: "Profile · DevStash" };
 
 export default function ProfilePage() {
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Profile</h1>
+    <PageContainer className="*:max-w-3xl">
+      <PageTitle>Profile</PageTitle>
 
       <Suspense
         fallback={
@@ -21,6 +23,6 @@ export default function ProfilePage() {
       >
         <ProfileContent />
       </Suspense>
-    </div>
+    </PageContainer>
   );
 }

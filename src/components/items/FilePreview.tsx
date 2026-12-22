@@ -34,7 +34,7 @@ export function FilePreview({ name, size, mimeType, imageSrc, actions, className
           <p className="truncate text-sm font-medium" title={name}>
             {name}
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground">
             {[size !== null ? formatFileSize(size) : null, mimeType].filter(Boolean).join(" · ")}
           </p>
         </div>

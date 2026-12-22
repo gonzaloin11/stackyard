@@ -145,7 +145,7 @@ export function CodeEditor({
                 onClick={() => setView(which)}
                 onKeyDown={handleTabKeyDown}
                 className={cn(
-                  "rounded-md px-2 py-0.5 text-xs font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
+                  "rounded-md px-2 py-0.5 text-[13px] font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
                   view === which && "bg-white/10 text-foreground",
                 )}
               >
@@ -154,7 +154,7 @@ export function CodeEditor({
             ))}
           </div>
         )}
-        <span className="ml-auto font-mono text-xs text-muted-foreground">{languageLabel}</span>
+        <span className="ml-auto font-mono text-[13px] text-muted-foreground">{languageLabel}</span>
         {explainItemId && (
           <ExplainCodeButton
             isPending={isPending}

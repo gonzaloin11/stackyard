@@ -42,9 +42,9 @@ export function ItemDrawer({
   const Icon = meta?.icon ?? File;
 
   return (
-    <SheetContent className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
+    <SheetContent className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg data-[side=right]:lg:max-w-xl">
       <SheetHeader className="gap-2 border-b border-border p-6 pr-12">
-        <p className={cn("flex items-center gap-1.5 text-xs font-medium", meta?.textClass ?? "text-muted-foreground")}>
+        <p className={cn("flex items-center gap-1.5 text-[13px] font-medium", meta?.textClass ?? "text-muted-foreground")}>
           <Icon aria-hidden className="size-3.5" />
           {meta?.singularLabel ?? "Item"}
         </p>

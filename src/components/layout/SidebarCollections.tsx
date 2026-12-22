@@ -1,12 +1,11 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { Star } from "lucide-react";
+import { SidebarNavLink } from "@/components/layout/SidebarNavLink";
 import {
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
   SidebarMenu,
-  SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { ITEM_TYPE_META, type SystemTypeSlug } from "@/lib/constants/item-types";
@@ -27,6 +26,7 @@ export async function SidebarCollections() {
     // The default limit shares the dashboard's cached query
     getRecentCollections(userId).then((collections) => collections.slice(0, RECENT_COLLECTIONS_LIMIT)),
   ]);
+  const favoriteIds = new Set(favorites.map(({ id }) => id));
 
   return (
     <>
@@ -49,16 +49,14 @@ export async function SidebarCollections() {
               key={collection.id}
               collection={collection}
               icon={<TypeDot className={mainTypeBgClass(collection.types)} />}
+              // A favorite listed again here: its Favorite collections row is the current one
+              trackActive={!favoriteIds.has(collection.id)}
             />
           ))}
           <SidebarMenuItem>
-            <SidebarMenuButton
-              size="sm"
-              className="text-muted-foreground"
-              render={<Link href="/collections" />}
-            >
+            <SidebarNavLink href="/collections" size="sm" className="text-muted-foreground">
               View all collections
-            </SidebarMenuButton>
+            </SidebarNavLink>
           </SidebarMenuItem>
         </CollectionGroup>
       )}
@@ -91,20 +89,21 @@ function CollectionGroup({ label, children }: CollectionGroupProps) {
 interface CollectionMenuItemProps {
   collection: CollectionLink;
   icon: ReactNode;
+  trackActive?: boolean;
 }
 
-function CollectionMenuItem({ collection, icon }: CollectionMenuItemProps) {
+function CollectionMenuItem({ collection, icon, trackActive }: CollectionMenuItemProps) {
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton render={<Link href={`/collections/${collection.id}`} />}>
+      <SidebarNavLink href={`/collections/${collection.id}`} trackActive={trackActive}>
         {icon}
         <span>{collection.name}</span>
-      </SidebarMenuButton>
+      </SidebarNavLink>
     </SidebarMenuItem>
   );
 }
 
-// Sits in the 16px icon slot so names line up with the Favorites rows
+// Sits in the 16px icon slot so names line up with the Favorite collections rows
 function TypeDot({ className }: { className: string }) {
   return (
     <span aria-hidden className="flex size-4 shrink-0 items-center justify-center">

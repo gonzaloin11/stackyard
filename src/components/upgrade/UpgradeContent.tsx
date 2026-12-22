@@ -34,12 +34,15 @@ export async function UpgradeContent({ searchParams }: UpgradeContentProps) {
       </div>
 
       {checkoutNotice(params.checkout) === "canceled" && (
-        <p role="status" className="mx-auto rounded-lg border px-3 py-2 text-sm text-muted-foreground">
-          {CHECKOUT_CANCELED_MESSAGE}
-        </p>
+        // Centered in the plans' column, not the page, like the toggle above
+        <div className="flex justify-center">
+          <p role="status" className="rounded-lg border px-3 py-2 text-sm text-muted-foreground">
+            {CHECKOUT_CANCELED_MESSAGE}
+          </p>
+        </div>
       )}
 
-      <div className="mx-auto mt-4 grid w-full max-w-[52rem] gap-5 md:grid-cols-2">
+      <div className="mt-4 grid w-full gap-5 md:grid-cols-2">
         <PlanCard
           name="Free"
           price={<PlanPrice price={FREE_PRICE} />}

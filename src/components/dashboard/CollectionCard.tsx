@@ -28,7 +28,7 @@ export function CollectionCard({ collection }: CollectionCardProps) {
         <CardTitle className="flex min-w-0 items-center gap-2">
           <Link
             href={`/collections/${collection.id}`}
-            className="truncate outline-none after:absolute after:inset-0 after:rounded-xl"
+            className="truncate outline-none after:absolute after:inset-0 after:rounded-xl max-sm:-my-1.5 max-sm:py-1.5"
           >
             {collection.name}
           </Link>

@@ -85,7 +85,7 @@ export function MarkdownEditor({
     >
       <div className="flex items-center gap-1 border-b border-border bg-neutral-900 px-3 py-1.5">
         {readOnly ? (
-          <span className="px-2 py-0.5 text-xs font-medium text-muted-foreground">Preview</span>
+          <span className="px-2 py-0.5 text-[13px] font-medium text-muted-foreground">Preview</span>
         ) : (
           <div role="tablist" aria-label={`${ariaLabel} mode`} className="flex gap-1">
             {TABS.map(({ id: which, label }) => (
@@ -103,7 +103,7 @@ export function MarkdownEditor({
                 onClick={() => setTab(which)}
                 onKeyDown={handleTabKeyDown}
                 className={cn(
-                  "rounded-md px-2 py-0.5 text-xs font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
+                  "rounded-md px-2 py-0.5 text-[13px] font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
                   tab === which && "bg-white/10 text-foreground",
                 )}
               >
@@ -129,7 +129,7 @@ export function MarkdownEditor({
             aria-label={id ? undefined : ariaLabel}
             aria-invalid={isInvalid}
             aria-describedby={describedById}
-            className="block field-sizing-content min-h-[120px] max-h-[400px] w-full resize-none [scrollbar-color:#ffffff33_transparent] [scrollbar-width:thin] bg-transparent px-4 py-3 font-mono text-xs leading-[18px] text-neutral-200 outline-none"
+            className="block field-sizing-content min-h-[120px] max-h-[400px] w-full resize-none [scrollbar-color:#ffffff33_transparent] [scrollbar-width:thin] bg-transparent px-4 py-3 text-[15px] leading-[1.65] text-neutral-200 outline-none"
           />
         </div>
       )}

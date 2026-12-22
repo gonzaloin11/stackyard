@@ -4,6 +4,7 @@ import { RequireSession } from "@/components/auth/RequireSession";
 import { CardGridSkeleton } from "@/components/dashboard/CardGridSkeleton";
 import { FILE_LIST_CLASS } from "@/components/items/FileItems";
 import { ITEM_GRID_CLASS, TypeItems } from "@/components/items/TypeItems";
+import { PageTitle } from "@/components/layout/PageTitle";
 import { ITEM_TYPE_META, typeFromRouteSegment, type SystemTypeSlug } from "@/lib/constants/item-types";
 import { cn } from "@/lib/utils";
 
@@ -24,10 +25,7 @@ export async function ItemsByTypeContent({ params, searchParams }: ItemsByTypeCo
 
   return (
     <>
-      <h1 className="flex items-center gap-2 text-2xl font-semibold">
-        <Icon aria-hidden className={cn("size-6", textClass)} />
-        {label}
-      </h1>
+      <PageTitle icon={<Icon aria-hidden className={cn("size-6", textClass)} />}>{label}</PageTitle>
 
       <Suspense fallback={null}>
         <RequireSession callbackUrl={`/items/${segment}`} />

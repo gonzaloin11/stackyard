@@ -55,7 +55,6 @@ export function ItemDrawerActions({ item, onEdit, onFlagsSaved, onDeleted, focus
       {/* The label stays "Favorite": aria-pressed and the filled star carry the state */}
       <Button
         variant="ghost"
-        size="sm"
         disabled={!item}
         aria-pressed={favorite.isFavorite}
         onClick={() => void favorite.toggle()}
@@ -66,7 +65,6 @@ export function ItemDrawerActions({ item, onEdit, onFlagsSaved, onDeleted, focus
       {/* Same as Favorite: the label stays "Pin", aria-pressed and the filled pin carry the state */}
       <Button
         variant="ghost"
-        size="sm"
         disabled={!item}
         aria-pressed={pin.value}
         onClick={() => void pin.toggle()}
@@ -74,11 +72,11 @@ export function ItemDrawerActions({ item, onEdit, onFlagsSaved, onDeleted, focus
         <Pin aria-hidden className={cn(pin.value && "fill-current")} />
         <ActionLabel>Pin</ActionLabel>
       </Button>
-      <Button variant="ghost" size="sm" disabled={!copyText} onClick={handleCopy}>
+      <Button variant="ghost" disabled={!copyText} onClick={handleCopy}>
         {copyStatus === "copied" ? <Check aria-hidden /> : <Copy aria-hidden />}
         <ActionLabel>{COPY_LABELS[copyStatus]}</ActionLabel>
       </Button>
-      <Button variant="ghost" size="sm" disabled={!item} onClick={onEdit} autoFocus={focusEdit}>
+      <Button variant="ghost" disabled={!item} onClick={onEdit} autoFocus={focusEdit}>
         <Pencil aria-hidden />
         <ActionLabel>Edit</ActionLabel>
       </Button>

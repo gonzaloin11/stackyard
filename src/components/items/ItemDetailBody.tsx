@@ -116,7 +116,7 @@ function ItemContent({ item }: { item: ItemDetail }) {
 
   if (item.content) {
     return (
-      <pre className={cn(boxClass, "max-h-96 overflow-auto font-mono text-xs leading-relaxed whitespace-pre-wrap break-words")}>
+      <pre className={cn(boxClass, "max-h-96 overflow-auto font-mono text-[13px] leading-relaxed whitespace-pre-wrap break-words")}>
         {item.content}
       </pre>
     );

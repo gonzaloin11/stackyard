@@ -17,7 +17,7 @@ export function FavoriteItemRow({ item }: FavoriteItemRowProps) {
   const Icon = meta?.icon ?? File;
 
   return (
-    <li className="relative flex items-center gap-3 px-3 py-1.5 transition-colors duration-150 focus-within:bg-muted/50 hover:bg-muted/50">
+    <li className="relative flex items-center gap-3 px-3 py-2 sm:py-1.5 transition-colors duration-150 focus-within:bg-muted/50 hover:bg-muted/50">
       <Icon aria-hidden className={cn("size-4 shrink-0", meta?.textClass ?? "text-muted-foreground")} />
       <ItemDrawerTrigger item={item} className="flex-1">
         {item.title}
