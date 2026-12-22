@@ -20,7 +20,7 @@ export function AiSection() {
           Let AI do the filing
         </h2>
         <p className="mt-4 max-w-lg text-muted-foreground">
-          DevStash reads what you save and suggests how to organize it. Nothing changes until you accept it.
+          Stackyard reads what you save and suggests how to organize it. Nothing changes until you accept it.
         </p>
         <ul className="mt-7 grid gap-3">
           {AI_CAPABILITIES.map((capability) => (

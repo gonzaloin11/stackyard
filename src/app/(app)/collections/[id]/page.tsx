@@ -6,7 +6,7 @@ import { CollectionContent, CollectionSkeleton } from "@/components/collections/
 import { PageContainer } from "@/components/layout/PageContainer";
 
 // The collection's name needs the database, so the tab title stays generic
-export const metadata: Metadata = { title: "Collection · DevStash" };
+export const metadata: Metadata = { title: "Collection · Stackyard" };
 
 export default function CollectionPage({ params, searchParams }: PageProps<"/collections/[id]">) {
   return (

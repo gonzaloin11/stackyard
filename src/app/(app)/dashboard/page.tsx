@@ -11,7 +11,7 @@ import { StatsOverview } from "@/components/dashboard/StatsOverview";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { PageTitle } from "@/components/layout/PageTitle";
 
-export const metadata: Metadata = { title: "Dashboard · DevStash" };
+export const metadata: Metadata = { title: "Dashboard · Stackyard" };
 
 export default function DashboardPage() {
   return (

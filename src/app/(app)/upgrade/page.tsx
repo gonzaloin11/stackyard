@@ -6,7 +6,7 @@ import { PageContainer } from "@/components/layout/PageContainer";
 import { PageTitle } from "@/components/layout/PageTitle";
 import { UpgradeContent } from "@/components/upgrade/UpgradeContent";
 
-export const metadata: Metadata = { title: "Upgrade to Pro · DevStash" };
+export const metadata: Metadata = { title: "Upgrade to Pro · Stackyard" };
 
 // searchParams is passed down, not awaited here: the canceled-checkout notice reads it inside the <Suspense>
 export default function UpgradePage({ searchParams }: PageProps<"/upgrade">) {

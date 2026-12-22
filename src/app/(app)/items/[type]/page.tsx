@@ -12,7 +12,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/items/[type]">): Promise<Metadata> {
   const type = typeFromRouteSegment((await params).type);
-  return { title: `${type ? ITEM_TYPE_META[type].label : "Items"} · DevStash` };
+  return { title: `${type ? ITEM_TYPE_META[type].label : "Items"} · Stackyard` };
 }
 
 export default function ItemsPage({ params, searchParams }: PageProps<"/items/[type]">) {

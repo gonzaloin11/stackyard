@@ -5,7 +5,7 @@ import { PageContainer } from "@/components/layout/PageContainer";
 import { PageTitle } from "@/components/layout/PageTitle";
 import { SettingsContent } from "@/components/settings/SettingsContent";
 
-export const metadata: Metadata = { title: "Settings · DevStash" };
+export const metadata: Metadata = { title: "Settings · Stackyard" };
 
 // searchParams is passed down, not awaited here: the Billing card reads it inside the <Suspense>
 export default function SettingsPage({ searchParams }: PageProps<"/settings">) {

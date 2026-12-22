@@ -5,7 +5,7 @@ import { PageContainer } from "@/components/layout/PageContainer";
 import { PageTitle } from "@/components/layout/PageTitle";
 import { ProfileContent } from "@/components/profile/ProfileContent";
 
-export const metadata: Metadata = { title: "Profile · DevStash" };
+export const metadata: Metadata = { title: "Profile · Stackyard" };
 
 export default function ProfilePage() {
   return (

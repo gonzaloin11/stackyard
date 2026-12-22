@@ -5,7 +5,7 @@ import { VerifyEmailPanel } from "@/components/auth/VerifyEmailPanel";
 import { Card, CardFooter } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export const metadata: Metadata = { title: "Verify your email · DevStash" };
+export const metadata: Metadata = { title: "Verify your email · Stackyard" };
 
 export default function VerifyEmailPage({ searchParams }: PageProps<"/verify-email">) {
   return (

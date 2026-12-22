@@ -4,11 +4,11 @@ import { cn } from "@/lib/utils";
 import { HeroPanel, PANEL_CONTENT_CLASS } from "./HeroPanel";
 import { BRAND_GRADIENT_CLASS, RAISED_SURFACE_CLASS, STRONG_BORDER_CLASS } from "./home-classes";
 
-// The "after" picture: a miniature, decorative DevStash with the type sidebar and a grid of cards
+// The "after" picture: a miniature, decorative Stackyard with the type sidebar and a grid of cards
 export function DashboardPreview() {
   return (
     <HeroPanel
-      label="...with DevStash"
+      label="...with Stackyard"
       className={cn("shadow-[0_30px_80px_-30px] shadow-snippet/35", STRONG_BORDER_CLASS)}
     >
       <div aria-hidden className={cn(PANEL_CONTENT_CLASS, "flex flex-col border-t")}>

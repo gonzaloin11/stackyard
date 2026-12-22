@@ -8,7 +8,7 @@ import { CardGridSkeleton } from "@/components/dashboard/CardGridSkeleton";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { PageTitle } from "@/components/layout/PageTitle";
 
-export const metadata: Metadata = { title: "Collections · DevStash" };
+export const metadata: Metadata = { title: "Collections · Stackyard" };
 
 export default function CollectionsPage({ searchParams }: PageProps<"/collections">) {
   return (

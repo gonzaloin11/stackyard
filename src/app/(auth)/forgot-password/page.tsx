@@ -4,7 +4,7 @@ import { ForgotPasswordForm } from "@/components/auth/ForgotPasswordForm";
 import { CardHeading } from "@/components/shared/CardHeading";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 
-export const metadata: Metadata = { title: "Forgot password · DevStash" };
+export const metadata: Metadata = { title: "Forgot password · Stackyard" };
 
 export default function ForgotPasswordPage() {
   return (
