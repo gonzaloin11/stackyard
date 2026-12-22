@@ -1,4 +1,4 @@
-# Current Feature
+# Current Feature: Component Refactors
 
 ## Status
 
@@ -6,11 +6,25 @@ Not Started
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- `AiActionButton` replaces the 4 AI buttons (Suggest tags, Generate, Optimize, Explain); all four keep keyboard focus and set `aria-busy` while pending.
+- `CodeEditor` splits into `MonacoEditor`, `EditorTabList` (shared with `MarkdownEditor`), `CodeExplanationPanel` and a tested `monacoEditorOptions()`; `MarkdownEditor` gains `MarkdownPreviewPanel`.
+- `TagSuggestionList` and `DescriptionSuggestion` come out of `TagsField` and `DescriptionField`.
+- `fieldIds()` / `errorIdFor()` (`src/lib/field-ids.ts`, tested) and `FieldMessage` replace the hand-built `-label`, `-error` and `-hint` ids; every id stays byte-identical.
+- Item form split: `UploadProgress`, `FileDropZone`, `NewItemFileField`, `ItemFileReplaceField` and `ItemContentField` as their own components.
+- `SearchResults` and `SearchLoading` move out of `CommandPalette`.
+- Shared `ConfirmDeleteDialog`, `OptionSelect`, `CardHeading` and `useBillingRedirectAction`; `SettingsContent` and `EditorPreferencesForm` split into one component per file.
+- `useFormValidation` with a tested `firstInvalidField()` serves sign-in, register, reset password and change password; all four focus the first invalid field in screen order.
+- Small cleanups: `pluralize`, `IDLE_ACTION_STATE`, `SearchParams` type, `ResponsiveLabel`, `FavoriteStarIcon`, `singularLabel`, `item-layout-classes.ts`, `NO_COLLECTIONS_MESSAGE`, `PRO_BADGE_CLASS`, `CheckoutCanceledNotice`, home surface classes in `BillingToggle`, and the drawer's file icon from `fileIcon()`.
+- `npm test`, `npx tsc --noEmit`, `npm run lint` and `npm run build` pass, and the spec's browser checks pass.
 
 ## Notes
 
-<!-- Additional context, constraints, or details from spec -->
+- Spec: `context/features/component-refactors-spec.md`; findings: `docs/audit-results/COMPONENTS_REFACTOR_SCAN.md` (scan of 2026-12-22 at `9ca2557`). Line numbers in both move as sections land; find blocks by content.
+- Build the 9 sections in order; run `npm test`, `npx tsc --noEmit` and `npm run lint` after each.
+- Structure only, except four drift fixes: AI button focus and `aria-busy`, focus on the first invalid field in the 3 auth forms, the drawer file icon, and one shared favorite star.
+- Keep element ids, `aria-*` wiring, keys, `<Suspense>` boundaries and `"use client"` placement unless the spec says otherwise. No new hook with a single caller.
+- Decided 2026-12-22: pending labels (spinner "Saving" against text with an ellipsis) and the static star color in `CollectionCard.tsx:36` stay as they are.
+- Out of scope: `useFileUpload` and the skeleton file moves (dropped 2026-12-15), the single-caller form and search hooks, the `ItemDrawerProvider` request hook, and small private helpers beside their only user.
 
 ## History
   <!-- Keep this updated. Earliest to latest -->
