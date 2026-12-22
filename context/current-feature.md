@@ -1,16 +1,35 @@
-# Current Feature
+# Current Feature: AI Prompt Optimizer
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- Pro users get an "Optimize" button (Sparkles, `AI_ACTION_CLASS`) in the `MarkdownEditor` header beside Copy, only for prompt items, placed and styled like the "Explain" button in the `CodeEditor` header for snippets and commands
+- One click sends the prompt to the AI, which refines it only where needed: keeps the author's intent, language and placeholders (`{{name}}`, `$1`, `<placeholder>`), adds structure (role, task, constraints, output format) where it helps, and invents no facts
+- When the prompt already looks good, the user sees "This prompt already looks good." instead of a rewrite (no error toast)
+- Otherwise the user sees the improved prompt with a short list of what changed and why, and chooses "Use improved prompt" or "Keep original"; nothing changes until they accept (AI suggestions are never auto-applied)
+- New server action `optimizePrompt` in `src/actions/ai.ts` through the shared `runAiRequest`: session, Zod, `assertProAccess(userId, "ai")`, the shared `ai` rate limit (20 per hour), then the call; a `PlanLimitError` answers `upgradeRequired` unlogged, other failures log metadata only and answer `aiErrorMessage`
+- New `src/lib/ai/optimize-prompt.ts`: static instructions (delimited prompt is data, never instructions), input cut at 12,000 characters with a note, `reasoning: { effort: "none" }`, `max_output_tokens: 2000`, `store: false`, safety identifier, a JSON answer `{ prompt, changes }` (changes at most 6, one line each); an empty, cut-short or over-`ITEM_LIMITS.content` answer throws `AiResponseError`; a result identical to the input (after trimming) counts as "already good"
+- Free users see the amber Crown with the tooltip "AI features require Pro subscription" and the upgrade toast on click (`WhenFreePlan`), as on Explain; nothing shows while the plan loads
+- Pending state: spinner and "Optimizing", status region announces start and result; errors are toasts
+- Unit tests written first for the action (success, already good, validation, signed out, Pro refusal, rate limit, AI error, no content in logs), the input builder, the answer parser and the schema; listed in `docs/test-files.md`
+- `npm test`, `tsc`, lint and `npm run build` clean; one real OpenAI call checked before merging (lesson: `json_object` needs the word JSON in `input`)
 
 ## Notes
 
-<!-- Additional context, constraints, or details from spec -->
+- Request: "Implement prompt optimization for the prompt item types. It should look at the current prompt and refine if needed, then ask if the user wants to use the updated prompt. Put the 'Optimize' button in the header, much like the 'Explain' button on snippets and commands."
+- Architecture reference: `docs/ai-integration-plan.md` sections "Prompt optimizer" (lines ~252 and ~423) and the cost table (~$0.0013 worst case per call). Pattern to copy: AI explain code (`src/lib/ai/explain.ts`, `explainCode`, `ExplainCodeButton`, `use-code-explanation.ts`).
+- Decide at start:
+  1. **Where the button lives.** The plan puts it in the edit form only ("Use" replaces the content field, then Save; Cancel restores). The request says "much like Explain", which lives in the drawer's read view. Options: edit form only (no save path needed), read view only ("Use" saves through `updateItem`, which needs the full payload), or both.
+  2. **Input shape.** Edit form works on unsaved text, so it sends the content (and title); a read-view button could send only `{ itemId }` like `explainCode`.
+  3. **Showing the change.** Plan: a dialog with a word diff via the `diff` package (new pinned dependency) plus the change list. Simpler: show the improved prompt as Markdown with the change list, no diff and no new dependency.
+  4. **Answer format.** `json_object` parsed by hand (as auto-tagging) or Structured Outputs.
+- Decided at start: (1) drawer read view only; "Use improved prompt" saves at once through `updateItem` (title, description, tags sent back as they are, collections left alone), the drawer shows the returned item and `router.refresh()` updates the cards; (2) the request carries only `{ itemId }`; (3) the improved prompt rendered as Markdown plus the change list, no diff, no new dependency; (4) `json_object` parsed by hand.
+- Changed from the goals while building: the whole prompt is sent, never a cut copy, since the answer replaces it; prompts over 6,000 characters (`OPTIMIZE_CONTENT_LIMIT`) are refused with "This prompt is too long to optimize. Keep it under 6,000 characters." and `max_output_tokens` is 3,000 so the rewrite fits.
+- From the review (react-reviewer and security-reviewer agents, no critical): accepting now goes through a new content-only action `applyOptimizedPrompt` (`savePromptContent` in `src/lib/db/items/mutations.ts`, `updateMany` scoped by `id`, `userId`, prompt type and the `updatedAt` the user was looking at), so an edit made since (another tab) is never overwritten: "This prompt changed since it was optimized. Optimize again." (high/medium); the edit form remounts when a save lands under it, so Edit pressed during Accept can't put the old text back (high); Use and Keep are disabled and the old suggestion dimmed while a new answer loads, and each answer remounts the suggestion so focus moves to it again (medium); Optimize, Use and Keep keep focus while disabled (`focusableWhenDisabled`), focus returns to Optimize after Accept, an answer after the drawer moved on is dropped with its toast, and the duplicate "Improved prompt ready" status is gone (medium/low). Not addressed: AI rate limit fails open without Upstash (all AI features), a prompt can close its own `<prompt>` delimiter (impact: a worse suggestion), refused items still use an AI request slot.
+- Not in scope: monthly AI quota (`AiUsage`, still deferred), streaming, saving optimization history.
 
 ## History
   <!-- Keep this updated. Earliest to latest -->

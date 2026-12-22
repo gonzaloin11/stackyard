@@ -54,6 +54,9 @@ export function ItemDrawer({
 
       {isEditing && item ? (
         <ItemEditForm
+          // A save that lands while the form is open (an accepted AI prompt) restarts it from the
+          // saved values, so saving the form can't put the old text back
+          key={item.updatedAt.getTime()}
           item={item}
           onCancel={() => {
             setIsEditing(false);
@@ -72,7 +75,7 @@ export function ItemDrawer({
           <div className="flex-1 space-y-6 overflow-y-auto p-6">
             {detail.status === "loading" && <ItemDetailSkeleton />}
             {detail.status === "error" && <ItemDetailError message={detail.message} onRetry={onRetry} />}
-            {item && <ItemDetailBody item={item} />}
+            {item && <ItemDetailBody item={item} onSaved={onSaved} />}
           </div>
 
           <ItemDrawerActions
