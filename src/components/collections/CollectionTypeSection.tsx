@@ -1,8 +1,7 @@
-import { FILE_LIST_CLASS } from "@/components/items/FileItems";
 import { FileRow } from "@/components/items/FileRow";
 import { ImageCard } from "@/components/items/ImageCard";
 import { ItemCard } from "@/components/items/ItemCard";
-import { ITEM_GRID_CLASS } from "@/components/items/TypeItems";
+import { FILE_LIST_CLASS, ITEM_GRID_CLASS } from "@/components/items/item-layout-classes";
 import type { TypeSection } from "@/lib/collection-sections";
 import { ITEM_TYPE_META } from "@/lib/constants/item-types";
 import { cn } from "@/lib/utils";

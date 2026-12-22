@@ -1,8 +1,9 @@
 "use client";
 
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { CopyIconButton } from "@/components/items/CopyIconButton";
-import { MarkdownContent } from "@/components/items/MarkdownContent";
+import { EditorTabList, editorTabIds } from "@/components/items/EditorTabList";
+import { MarkdownPreviewPanel } from "@/components/items/MarkdownPreviewPanel";
 import { cn } from "@/lib/utils";
 
 type Tab = "write" | "preview";
@@ -40,40 +41,10 @@ export function MarkdownEditor({
   headerAction,
 }: MarkdownEditorProps) {
   const [tab, setTab] = useState<Tab>(readOnly ? "preview" : "write");
-  const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ write: null, preview: null });
   const baseId = useId();
-  const panelId = (which: Tab) => `${baseId}-${which}-panel`;
-  const tabId = (which: Tab) => `${baseId}-${which}-tab`;
+  const writeTab = editorTabIds(baseId, "write");
+  const previewTab = editorTabIds(baseId, "preview");
   const showPreview = readOnly || tab === "preview";
-
-  // Arrow keys move between the two tabs, as in the WAI-ARIA tabs pattern
-  function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    event.preventDefault();
-    const next: Tab = tab === "write" ? "preview" : "write";
-    setTab(next);
-    tabRefs.current[next]?.focus();
-  }
-
-  const preview = (
-    <div
-      id={readOnly ? undefined : panelId("preview")}
-      role={readOnly ? undefined : "tabpanel"}
-      aria-labelledby={readOnly ? undefined : tabId("preview")}
-      hidden={!showPreview}
-      className={cn(
-        "max-h-[400px] overflow-auto [scrollbar-color:#ffffff33_transparent] [scrollbar-width:thin] px-4 py-3",
-        !readOnly && "min-h-[120px]",
-      )}
-    >
-      {/* Parse only while visible, not on every keystroke in Write */}
-      {!showPreview ? null : value.trim() ? (
-        <MarkdownContent>{value}</MarkdownContent>
-      ) : (
-        <p className="text-sm text-muted-foreground">Nothing to preview.</p>
-      )}
-    </div>
-  );
 
   return (
     <div
@@ -87,30 +58,7 @@ export function MarkdownEditor({
         {readOnly ? (
           <span className="px-2 py-0.5 text-[13px] font-medium text-muted-foreground">Preview</span>
         ) : (
-          <div role="tablist" aria-label={`${ariaLabel} mode`} className="flex gap-1">
-            {TABS.map(({ id: which, label }) => (
-              <button
-                key={which}
-                ref={(element) => {
-                  tabRefs.current[which] = element;
-                }}
-                type="button"
-                role="tab"
-                id={tabId(which)}
-                aria-selected={tab === which}
-                aria-controls={panelId(which)}
-                tabIndex={tab === which ? 0 : -1}
-                onClick={() => setTab(which)}
-                onKeyDown={handleTabKeyDown}
-                className={cn(
-                  "rounded-md px-2 py-0.5 text-[13px] font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50",
-                  tab === which && "bg-white/10 text-foreground",
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <EditorTabList tabs={TABS} value={tab} onChange={setTab} label={`${ariaLabel} mode`} baseId={baseId} />
         )}
         <div className="ml-auto flex items-center gap-1">
           {headerAction}
@@ -119,7 +67,7 @@ export function MarkdownEditor({
       </div>
 
       {!readOnly && (
-        <div id={panelId("write")} role="tabpanel" aria-labelledby={tabId("write")} hidden={showPreview}>
+        <div id={writeTab.panelId} role="tabpanel" aria-labelledby={writeTab.tabId} hidden={showPreview}>
           <textarea
             id={id}
             value={value}
@@ -134,7 +82,13 @@ export function MarkdownEditor({
         </div>
       )}
 
-      {preview}
+      <MarkdownPreviewPanel
+        readOnly={readOnly}
+        showPreview={showPreview}
+        value={value}
+        id={previewTab.panelId}
+        labelledBy={previewTab.tabId}
+      />
     </div>
   );
 }

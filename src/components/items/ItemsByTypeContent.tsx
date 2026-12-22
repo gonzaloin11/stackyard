@@ -2,15 +2,16 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { RequireSession } from "@/components/auth/RequireSession";
 import { CardGridSkeleton } from "@/components/dashboard/CardGridSkeleton";
-import { FILE_LIST_CLASS } from "@/components/items/FileItems";
-import { ITEM_GRID_CLASS, TypeItems } from "@/components/items/TypeItems";
+import { TypeItems } from "@/components/items/TypeItems";
+import { FILE_LIST_CLASS, ITEM_GRID_CLASS } from "@/components/items/item-layout-classes";
 import { PageTitle } from "@/components/layout/PageTitle";
 import { ITEM_TYPE_META, typeFromRouteSegment, type SystemTypeSlug } from "@/lib/constants/item-types";
 import { cn } from "@/lib/utils";
+import type { SearchParams } from "@/types/routing";
 
 interface ItemsByTypeContentProps {
   params: Promise<{ type: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: SearchParams;
 }
 
 // Reads the route param, so it renders inside the page's <Suspense>: awaiting params above the

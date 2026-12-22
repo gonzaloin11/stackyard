@@ -1,19 +1,21 @@
 import { redirect } from "next/navigation";
+import { CheckoutCanceledNotice } from "@/components/billing/CheckoutCanceledNotice";
 import { BillingPeriodProvider, BillingToggle, ProPrice } from "@/components/home/BillingPeriod";
 import { PlanCard } from "@/components/home/PlanCard";
 import { PlanPrice } from "@/components/home/PlanPrice";
 import { buttonVariants } from "@/components/ui/button";
 import { UpgradeCheckoutForm } from "@/components/upgrade/UpgradeCheckoutForm";
-import { CHECKOUT_CANCELED_MESSAGE, checkoutNotice } from "@/lib/billing-display";
+import { checkoutNotice } from "@/lib/billing-display";
 import { BILLING_HREF } from "@/lib/constants/billing";
 import { FREE_PLAN_FEATURES, FREE_PRICE, PRO_PLAN_FEATURES } from "@/lib/constants/home";
 import { getBillingUser } from "@/lib/db/users";
 import { requireSessionUserId, signInPath } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import type { SearchParams } from "@/types/routing";
 
 interface UpgradeContentProps {
   // The page's searchParams, for the notice a canceled checkout returns with
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: SearchParams;
 }
 
 // Free and Pro side by side with a Monthly / Yearly toggle; the Pro card's button starts Stripe
@@ -36,9 +38,7 @@ export async function UpgradeContent({ searchParams }: UpgradeContentProps) {
       {checkoutNotice(params.checkout) === "canceled" && (
         // Centered in the plans' column, not the page, like the toggle above
         <div className="flex justify-center">
-          <p role="status" className="rounded-lg border px-3 py-2 text-sm text-muted-foreground">
-            {CHECKOUT_CANCELED_MESSAGE}
-          </p>
+          <CheckoutCanceledNotice />
         </div>
       )}
 

@@ -1,15 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useActionState, useState, type FormEvent } from "react";
+import { startTransition, useActionState, type FormEvent } from "react";
 import { signInWithCredentials, type SignInState } from "@/actions/auth";
 import { FormAlert } from "@/components/auth/FormAlert";
 import { FormField } from "@/components/auth/FormField";
 import { Button } from "@/components/ui/button";
+import { useFormValidation } from "@/hooks/use-form-validation";
+import { IDLE_ACTION_STATE } from "@/lib/action-state";
 import { signInSchema } from "@/lib/validations/auth";
-import { firstFieldErrors, type FieldErrors } from "@/lib/validations/field-errors";
 
-const INITIAL_STATE: SignInState = { success: false, data: null, error: null };
+const INITIAL_STATE: SignInState = IDLE_ACTION_STATE;
 
 interface SignInFormProps {
   callbackUrl: string;
@@ -21,22 +22,15 @@ interface SignInFormProps {
 
 export function SignInForm({ callbackUrl, initialError, notice }: SignInFormProps) {
   const [state, formAction, isPending] = useActionState(signInWithCredentials, INITIAL_STATE);
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const { fieldErrors, validate } = useFormValidation(signInSchema);
 
   // Checked here first so obvious mistakes don't cost a round trip; the server checks again.
   // Dispatching by hand also stops React resetting the form, so a failed attempt keeps the email.
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const result = signInSchema.safeParse({
-      email: formData.get("email"),
-      password: formData.get("password"),
-    });
-    if (!result.success) {
-      setFieldErrors(firstFieldErrors(result.error));
-      return;
-    }
-    setFieldErrors({});
+    const form = event.currentTarget;
+    if (!validate(form)) return;
+    const formData = new FormData(form);
     startTransition(() => formAction(formData));
   }
 

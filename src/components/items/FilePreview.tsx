@@ -1,5 +1,6 @@
-import { File, FileText, Image as ImageIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { Image as ImageIcon } from "lucide-react";
+import { createElement, type ReactNode } from "react";
+import { fileIcon } from "@/lib/file-icons";
 import { formatFileSize } from "@/lib/files";
 import { cn } from "@/lib/utils";
 
@@ -16,7 +17,8 @@ interface FilePreviewProps {
 
 // An image preview (images only) above the file's name, size and type
 export function FilePreview({ name, size, mimeType, imageSrc, actions, className }: FilePreviewProps) {
-  const Icon = mimeType?.startsWith("image/") ? ImageIcon : mimeType === "application/pdf" ? FileText : File;
+  // Images by type; other files by extension, as in the files list
+  const icon = mimeType?.startsWith("image/") ? ImageIcon : fileIcon(name);
 
   return (
     <div className={cn("overflow-hidden rounded-lg border border-border", className)}>
@@ -29,7 +31,7 @@ export function FilePreview({ name, size, mimeType, imageSrc, actions, className
         </div>
       )}
       <div className="flex items-center gap-3 p-3">
-        <Icon aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+        {createElement(icon, { "aria-hidden": true, className: "size-5 shrink-0 text-muted-foreground" })}
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium" title={name}>
             {name}

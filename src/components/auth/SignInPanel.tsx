@@ -3,6 +3,7 @@ import { OrDivider } from "@/components/auth/OrDivider";
 import { SignInForm } from "@/components/auth/SignInForm";
 import { signInErrorMessage } from "@/lib/auth-errors";
 import { safeCallbackUrl } from "@/lib/auth-redirect";
+import type { SearchParams } from "@/types/routing";
 
 // Success message for the redirects that land here: after verifying, after resetting the
 // password, after registering while email verification is turned off, or after deleting the account
@@ -15,7 +16,7 @@ function signInNotice(registered: unknown, verified: unknown, reset: unknown, de
 }
 
 interface SignInPanelProps {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: SearchParams;
 }
 
 // Reads the query string, so it renders at request time inside the page's <Suspense>

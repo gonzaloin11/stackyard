@@ -1,11 +1,8 @@
 "use client";
 
-import { Loader2, Sparkles } from "lucide-react";
 import { WhenFreePlan, WhenProAccess } from "@/components/billing/PlanGate";
-import { AI_ACTION_CLASS } from "@/components/items/ai-action";
+import { AiActionButton } from "@/components/items/AiActionButton";
 import { ProOnlyAiButton } from "@/components/items/ProOnlyAiButton";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 interface ExplainCodeButtonProps {
   isPending: boolean;
@@ -28,19 +25,17 @@ export function ExplainCodeButton({
   return (
     <>
       <WhenProAccess>
-        <Button
-          type="button"
-          variant="ghost"
+        <AiActionButton
+          isPending={isPending}
           size={hasExplanation ? "icon-xs" : "xs"}
           onClick={onExplain}
-          disabled={disabled || isPending}
+          disabled={disabled}
           aria-label={isPending ? "Explaining the code" : idleLabel}
           title={hasExplanation ? idleLabel : undefined}
-          className={cn(AI_ACTION_CLASS, "my-0")}
+          className="my-0"
         >
-          {isPending ? <Loader2 aria-hidden className="animate-spin" /> : <Sparkles aria-hidden />}
           {!hasExplanation && (isPending ? "Explaining" : "Explain")}
-        </Button>
+        </AiActionButton>
       </WhenProAccess>
       <WhenFreePlan>{() => <ProOnlyAiButton actionLabel="Explain code" />}</WhenFreePlan>
     </>

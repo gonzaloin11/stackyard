@@ -1,19 +1,9 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { deleteCollection } from "@/actions/collections";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDeleteDialog } from "@/components/shared/ConfirmDeleteDialog";
 import { useServerAction } from "@/hooks/use-server-action";
 
 const DELETE_FAILED = "Couldn't delete the collection. Try again.";
@@ -38,12 +28,6 @@ export function DeleteCollectionDialog({
 }: DeleteCollectionDialogProps) {
   const router = useRouter();
   const [isPending, runAction] = useServerAction();
-
-  // Esc, Cancel or a click outside can't close the dialog while the delete is running
-  function handleOpenChange(nextOpen: boolean) {
-    if (!nextOpen && isPending) return;
-    onOpenChange(nextOpen);
-  }
 
   function handleDelete() {
     if (isPending) return;
@@ -77,30 +61,18 @@ export function DeleteCollectionDialog({
         : "";
 
   return (
-    <AlertDialog open={open} onOpenChange={handleOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Delete this collection?</AlertDialogTitle>
-          <AlertDialogDescription>
-            <span className="font-medium text-foreground break-words">{collection.name}</span> will be
-            deleted. {itemsNote}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
-          {/* Stays focusable while disabled, so keyboard focus doesn't drop out of the dialog */}
-          <AlertDialogAction
-            variant="destructive"
-            disabled={isPending}
-            focusableWhenDisabled
-            className="aria-disabled:opacity-50"
-            onClick={handleDelete}
-          >
-            {isPending && <Loader2 aria-hidden className="animate-spin" />}
-            {isPending ? "Deleting" : "Delete"}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDeleteDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      isPending={isPending}
+      title="Delete this collection?"
+      description={
+        <>
+          <span className="font-medium text-foreground break-words">{collection.name}</span> will be
+          deleted. {itemsNote}
+        </>
+      }
+      onConfirm={handleDelete}
+    />
   );
 }

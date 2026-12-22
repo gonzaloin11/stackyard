@@ -1,15 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useActionState, useState, type FormEvent } from "react";
+import { startTransition, useActionState, type FormEvent } from "react";
 import { resetPassword, type ResetPasswordState } from "@/actions/auth";
 import { FormAlert } from "@/components/auth/FormAlert";
 import { FormField } from "@/components/auth/FormField";
 import { Button } from "@/components/ui/button";
+import { useFormValidation } from "@/hooks/use-form-validation";
+import { IDLE_ACTION_STATE } from "@/lib/action-state";
 import { resetPasswordSchema } from "@/lib/validations/auth";
-import { firstFieldErrors, type FieldErrors } from "@/lib/validations/field-errors";
 
-const INITIAL_STATE: ResetPasswordState = { success: false, data: null, error: null };
+const INITIAL_STATE: ResetPasswordState = IDLE_ACTION_STATE;
 
 interface ResetPasswordFormProps {
   token: string;
@@ -17,21 +18,14 @@ interface ResetPasswordFormProps {
 
 export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
   const [state, formAction, isPending] = useActionState(resetPassword, INITIAL_STATE);
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const { fieldErrors, validate } = useFormValidation(resetPasswordSchema);
 
   // Checked here first so obvious mistakes don't cost a round trip; the server checks again
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const result = resetPasswordSchema.safeParse({
-      password: formData.get("password"),
-      confirmPassword: formData.get("confirmPassword"),
-    });
-    if (!result.success) {
-      setFieldErrors(firstFieldErrors(result.error));
-      return;
-    }
-    setFieldErrors({});
+    const form = event.currentTarget;
+    if (!validate(form)) return;
+    const formData = new FormData(form);
     startTransition(() => formAction(formData));
   }
 

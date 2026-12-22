@@ -2,13 +2,12 @@ import { redirect } from "next/navigation";
 import { ProUpsell } from "@/components/billing/ProUpsell";
 import { EmptyState } from "@/components/dashboard/EmptyState";
 import { FileRow } from "@/components/items/FileRow";
+import { FILE_LIST_CLASS } from "@/components/items/item-layout-classes";
 import { Pagination } from "@/components/shared/Pagination";
 import { UPGRADE_HREF } from "@/lib/constants/billing";
 import { getFileItems } from "@/lib/db/items";
 import { hasUserProAccess } from "@/lib/db/usage-limits";
 import { getCurrentUserId } from "@/lib/db/users";
-
-export const FILE_LIST_CLASS = "divide-y divide-border overflow-hidden rounded-xl border border-border";
 
 interface FileItemsProps {
   page: number;

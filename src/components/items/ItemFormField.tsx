@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
+import { FieldMessage } from "@/components/items/FieldMessage";
 import { Label } from "@/components/ui/label";
+import { fieldIds } from "@/lib/field-ids";
 
 interface ItemFormFieldProps {
   id: string;
@@ -15,7 +17,7 @@ interface ItemFormFieldProps {
 // The label has id `${id}-label` for inputs it can't point at with htmlFor, such as the code editor.
 export function ItemFormField({ id, label, hint, error, labelAction, children }: ItemFormFieldProps) {
   const labelElement = (
-    <Label id={`${id}-label`} htmlFor={id}>
+    <Label id={fieldIds(id).labelId} htmlFor={id}>
       {label}
     </Label>
   );
@@ -31,17 +33,7 @@ export function ItemFormField({ id, label, hint, error, labelAction, children }:
         labelElement
       )}
       {children}
-      {error ? (
-        <p id={`${id}-error`} className="text-xs text-destructive">
-          {error}
-        </p>
-      ) : (
-        hint && (
-          <p id={`${id}-hint`} className="text-xs text-muted-foreground">
-            {hint}
-          </p>
-        )
-      )}
+      <FieldMessage id={id} error={error} hint={hint} />
     </div>
   );
 }

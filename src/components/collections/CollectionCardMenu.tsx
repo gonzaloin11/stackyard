@@ -1,10 +1,11 @@
 "use client";
 
-import { MoreHorizontal, Pencil, Star, Trash2 } from "lucide-react";
+import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toggleCollectionFavorite } from "@/actions/favorites";
 import { DeleteCollectionDialog } from "@/components/collections/DeleteCollectionDialog";
 import { EditCollectionDialog } from "@/components/collections/EditCollectionDialog";
+import { FavoriteStarIcon } from "@/components/shared/FavoriteStarIcon";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,7 +15,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useFavoriteToggle } from "@/hooks/use-favorite-toggle";
-import { cn } from "@/lib/utils";
 import type { CollectionHeader } from "@/types/collections";
 
 interface CollectionCardMenuProps {
@@ -52,7 +52,7 @@ export function CollectionCardMenu({ collection, itemCount }: CollectionCardMenu
           </DropdownMenuItem>
           {/* A menu item is an action, so its label names what a click does */}
           <DropdownMenuItem onClick={() => void favorite.toggle()}>
-            <Star aria-hidden className={cn(favorite.isFavorite && "fill-yellow-400 text-yellow-400")} />
+            <FavoriteStarIcon isFavorite={favorite.isFavorite} />
             {favorite.isFavorite ? "Unfavorite" : "Favorite"}
           </DropdownMenuItem>
           <DropdownMenuSeparator />

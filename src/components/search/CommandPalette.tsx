@@ -1,14 +1,12 @@
 "use client";
 
-import { Command as CommandPrimitive, useCommandState } from "cmdk";
 import { useRouter } from "next/navigation";
-import { Suspense, use, useRef, type RefObject } from "react";
-import { useCollectionOptions } from "@/components/collections/CollectionOptionsProvider";
+import { Suspense, useRef, type RefObject } from "react";
 import { useItemDrawer } from "@/components/items/ItemDrawerProvider";
-import { CollectionResult, ItemResult } from "@/components/search/SearchResult";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandList } from "@/components/ui/command";
+import { SearchLoading } from "@/components/search/SearchLoading";
+import { SearchResults } from "@/components/search/SearchResults";
+import { Command, CommandInput, CommandList } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { itemSearchFields, rankResults } from "@/lib/search-rank";
 import type { CollectionOption } from "@/types/collections";
 import type { SearchItem } from "@/types/items";
 
@@ -94,76 +92,4 @@ export function CommandPalette({ open, onOpenChange, items, loadError, returnFoc
       </DialogContent>
     </Dialog>
   );
-}
-
-function SearchLoading() {
-  return (
-    <CommandPrimitive.Loading label="Loading your stash" className="py-6 text-center text-sm text-muted-foreground">
-      Loading your stash...
-    </CommandPrimitive.Loading>
-  );
-}
-
-interface SearchResultsProps {
-  items: SearchItem[];
-  loadError: string | null;
-  onSelectItem: (item: SearchItem) => void;
-  onSelectCollection: (collection: CollectionOption) => void;
-}
-
-function SearchResults({ items, loadError, onSelectItem, onSelectCollection }: SearchResultsProps) {
-  const collections = use(useCollectionOptions());
-  const search = useCommandState((state) => state.search);
-  const failed = loadError !== null || collections === null;
-
-  const rankedItems = rankResults(items, search, itemSearchFields);
-  const rankedCollections = rankResults(collections ?? [], search, (collection) => ({ title: collection.name }));
-  // The group holding the best match comes first, so its top result is the one Enter picks
-  const collectionsFirst = (rankedCollections[0]?.score ?? 0) > (rankedItems[0]?.score ?? 0);
-
-  const itemGroup = rankedItems.length > 0 && (
-    <CommandGroup heading="Items">
-      {rankedItems.map(({ result }) => (
-        <ItemResult key={result.id} item={result} onSelect={onSelectItem} />
-      ))}
-    </CommandGroup>
-  );
-  const collectionGroup = rankedCollections.length > 0 && (
-    <CommandGroup heading="Collections">
-      {rankedCollections.map(({ result }) => (
-        <CollectionResult key={result.id} collection={result} onSelect={onSelectCollection} />
-      ))}
-    </CommandGroup>
-  );
-
-  return (
-    <>
-      <EmptyMessage isStashEmpty={!failed && items.length === 0 && collections.length === 0} />
-      {collectionsFirst ? (
-        <>
-          {collectionGroup}
-          {itemGroup}
-        </>
-      ) : (
-        <>
-          {itemGroup}
-          {collectionGroup}
-        </>
-      )}
-      {failed && (
-        <p role="alert" className="px-3 py-4 text-center text-sm text-muted-foreground">
-          {loadError ?? "Couldn't load all of your stash. Reload the page to try again."}
-        </p>
-      )}
-    </>
-  );
-}
-
-// Shown by cmdk when no result matches; an empty query only matches nothing in an empty stash
-function EmptyMessage({ isStashEmpty }: { isStashEmpty: boolean }) {
-  const search = useCommandState((state) => state.search);
-  const message =
-    isStashEmpty && !search ? "Nothing to search yet. Create an item or a collection first." : "No items or collections match.";
-
-  return <CommandEmpty className="text-muted-foreground">{message}</CommandEmpty>;
 }

@@ -1,3 +1,4 @@
+import { PRO_BADGE_CLASS } from "@/components/billing/pro-badge";
 import { SidebarNavLink } from "@/components/layout/SidebarNavLink";
 import { Badge } from "@/components/ui/badge";
 import { SidebarMenu, SidebarMenuBadge, SidebarMenuItem } from "@/components/ui/sidebar";
@@ -5,6 +6,7 @@ import { ITEM_TYPE_META } from "@/lib/constants/item-types";
 import { getSystemItemTypes } from "@/lib/db/item-types";
 import { getItemCountsByType } from "@/lib/db/items";
 import { getCurrentUserId } from "@/lib/db/users";
+import { cn } from "@/lib/utils";
 
 export async function SidebarTypes() {
   const [types, counts] = await Promise.all([
@@ -28,7 +30,7 @@ export async function SidebarTypes() {
               {proOnly && (
                 <Badge
                   variant="outline"
-                  className="h-4 shrink-0 px-1.5 text-[10px] font-semibold tracking-wider text-muted-foreground group-data-[collapsible=icon]:hidden"
+                  className={cn(PRO_BADGE_CLASS, "shrink-0 group-data-[collapsible=icon]:hidden")}
                 >
                   PRO
                 </Badge>

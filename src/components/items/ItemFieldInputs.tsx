@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 import { CollectionsField } from "@/components/collections/CollectionsField";
-import { CODE_EDITOR_KEYBOARD_HINT, CodeEditor } from "@/components/items/CodeEditor";
-import { DescriptionField } from "@/components/items/DescriptionField";
+import { DescriptionField, type DescriptionSource } from "@/components/items/DescriptionField";
+import { ItemContentField } from "@/components/items/ItemContentField";
 import { ItemFormField } from "@/components/items/ItemFormField";
 import { LanguageSelect } from "@/components/items/LanguageSelect";
-import { MarkdownEditor } from "@/components/items/MarkdownEditor";
 import { TagsField } from "@/components/items/TagsField";
 import { Input } from "@/components/ui/input";
 import type { SystemTypeSlug } from "@/lib/constants/item-types";
+import { errorIdFor } from "@/lib/field-ids";
 import type { ItemEditFields, ItemFormValues } from "@/lib/item-fields";
 import type { FieldErrors } from "@/lib/validations/field-errors";
 import { ITEM_LIMITS } from "@/lib/validations/items";
@@ -49,7 +49,16 @@ export function ItemFieldInputs({
   children,
 }: ItemFieldInputsProps) {
   const id = (field: string) => `${idPrefix}-${field}`;
-  const errorId = (field: string) => (fieldErrors[field] ? `${id(field)}-error` : undefined);
+  const errorId = (field: string) => errorIdFor(id(field), fieldErrors[field]);
+  // What the AI describes: only what this type shows, so text typed under another type is left behind
+  const descriptionSource: DescriptionSource = {
+    type,
+    title: values.title,
+    content: fields.content ? values.content : "",
+    url: fields.url ? values.url : "",
+    fileName: fields.file ? (fileName ?? "") : "",
+    language: fields.language ? values.language : "",
+  };
 
   return (
     <>
@@ -71,15 +80,7 @@ export function ItemFieldInputs({
         value={values.description}
         onChange={(description) => onFieldChange("description", description)}
         error={fieldErrors.description}
-        // Only what this type shows: text typed under another type is left behind
-        source={{
-          type,
-          title: values.title,
-          content: fields.content ? values.content : "",
-          url: fields.url ? values.url : "",
-          fileName: fields.file ? (fileName ?? "") : "",
-          language: fields.language ? values.language : "",
-        }}
+        source={descriptionSource}
       />
 
       {children}
@@ -114,35 +115,14 @@ export function ItemFieldInputs({
       )}
 
       {fields.content && (
-        <ItemFormField
+        <ItemContentField
           id={id("content")}
-          label="Content"
-          hint={fields.language ? CODE_EDITOR_KEYBOARD_HINT : undefined}
+          isCode={fields.language}
+          value={values.content}
+          language={values.language}
           error={fieldErrors.content}
-        >
-          {fields.language ? (
-            <CodeEditor
-              value={values.content}
-              language={values.language}
-              onChange={(content) => onFieldChange("content", content)}
-              maxLength={ITEM_LIMITS.content}
-              ariaLabel="Content"
-              labelId={`${id("content")}-label`}
-              describedById={errorId("content") ?? `${id("content")}-hint`}
-              isInvalid={Boolean(fieldErrors.content)}
-            />
-          ) : (
-            <MarkdownEditor
-              id={id("content")}
-              value={values.content}
-              onChange={(content) => onFieldChange("content", content)}
-              maxLength={ITEM_LIMITS.content}
-              ariaLabel="Content"
-              describedById={errorId("content")}
-              isInvalid={Boolean(fieldErrors.content)}
-            />
-          )}
-        </ItemFormField>
+          onChange={(content) => onFieldChange("content", content)}
+        />
       )}
 
       <CollectionsField

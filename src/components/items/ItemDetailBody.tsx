@@ -6,6 +6,7 @@ import { MarkdownEditor } from "@/components/items/MarkdownEditor";
 import { PromptContent } from "@/components/items/PromptContent";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
+import { ITEM_TYPE_META } from "@/lib/constants/item-types";
 import { itemFileUrl } from "@/lib/files";
 import { itemEditFields } from "@/lib/item-fields";
 import { safeExternalUrl } from "@/lib/safe-url";
@@ -83,17 +84,18 @@ export function ItemDetailBody({ item, onSaved }: ItemDetailBodyProps) {
 // short-lived R2 URL whose stored Content-Disposition saves the file under its original name.
 function ItemFileSection({ item }: { item: ItemDetail }) {
   const isImage = item.type === "image";
+  const label = ITEM_TYPE_META[isImage ? "image" : "file"].singularLabel;
 
   if (!item.fileName) {
     return (
-      <DrawerSection title={isImage ? "Image" : "File"}>
+      <DrawerSection title={label}>
         <p className="text-sm text-muted-foreground">No file.</p>
       </DrawerSection>
     );
   }
 
   return (
-    <DrawerSection title={isImage ? "Image" : "File"}>
+    <DrawerSection title={label}>
       <FilePreview
         name={item.fileName}
         size={item.fileSize}

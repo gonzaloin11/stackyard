@@ -1,13 +1,14 @@
 "use client";
 
-import { Pencil, Star, Trash2 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { Pencil, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { toggleCollectionFavorite } from "@/actions/favorites";
 import { DeleteCollectionDialog } from "@/components/collections/DeleteCollectionDialog";
 import { EditCollectionDialog } from "@/components/collections/EditCollectionDialog";
+import { FavoriteStarIcon } from "@/components/shared/FavoriteStarIcon";
+import { ResponsiveLabel } from "@/components/shared/ResponsiveLabel";
 import { Button } from "@/components/ui/button";
 import { useFavoriteToggle } from "@/hooks/use-favorite-toggle";
-import { cn } from "@/lib/utils";
 import type { CollectionHeader } from "@/types/collections";
 
 interface CollectionHeaderActionsProps {
@@ -25,16 +26,16 @@ export function CollectionHeaderActions({ collection, itemCount }: CollectionHea
     <div className="flex shrink-0 items-center gap-1">
       {/* The label stays "Favorite": aria-pressed and the filled star carry the state */}
       <Button variant="ghost" size="sm" aria-pressed={favorite.isFavorite} onClick={() => void favorite.toggle()}>
-        <Star aria-hidden className={cn(favorite.isFavorite && "fill-yellow-400 text-yellow-400")} />
-        <ActionLabel>Favorite</ActionLabel>
+        <FavoriteStarIcon isFavorite={favorite.isFavorite} />
+        <ResponsiveLabel>Favorite</ResponsiveLabel>
       </Button>
       <Button variant="ghost" size="sm" onClick={() => setIsEditOpen(true)}>
         <Pencil aria-hidden />
-        <ActionLabel>Edit</ActionLabel>
+        <ResponsiveLabel>Edit</ResponsiveLabel>
       </Button>
       <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setIsDeleteOpen(true)}>
         <Trash2 aria-hidden />
-        <ActionLabel>Delete</ActionLabel>
+        <ResponsiveLabel>Delete</ResponsiveLabel>
       </Button>
 
       <EditCollectionDialog
@@ -52,9 +53,4 @@ export function CollectionHeaderActions({ collection, itemCount }: CollectionHea
       />
     </div>
   );
-}
-
-// Icon-only on phones, beside a long collection name; screen readers keep the label
-function ActionLabel({ children }: { children: ReactNode }) {
-  return <span className="sr-only sm:not-sr-only">{children}</span>;
 }

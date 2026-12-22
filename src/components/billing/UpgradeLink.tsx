@@ -4,6 +4,7 @@ import { Sparkles } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { WhenFreePlan } from "@/components/billing/PlanGate";
+import { ResponsiveLabel } from "@/components/shared/ResponsiveLabel";
 import { buttonVariants } from "@/components/ui/button";
 import { UPGRADE_HREF } from "@/lib/constants/billing";
 import { cn } from "@/lib/utils";
@@ -28,7 +29,7 @@ function UpgradeLinkButton() {
       )}
     >
       <Sparkles aria-hidden data-icon="inline-start" />
-      <span className="sr-only sm:not-sr-only">Upgrade</span>
+      <ResponsiveLabel>Upgrade</ResponsiveLabel>
     </Link>
   );
 }

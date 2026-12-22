@@ -8,6 +8,9 @@ export type ActionState<T, Extra extends object = object> = {
   error: string | null;
 } & Extra;
 
+// A form's state before anything was submitted: no data and no error to show
+export const IDLE_ACTION_STATE: ActionState<never> = { success: false, data: null, error: null };
+
 export function actionFailure<T, Extra extends object = object>(
   error: string,
   extra?: Extra,

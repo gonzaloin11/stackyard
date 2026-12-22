@@ -3,7 +3,8 @@ import Link from "next/link";
 import { GitHubSignInForm } from "@/components/auth/GitHubSignInForm";
 import { OrDivider } from "@/components/auth/OrDivider";
 import { RegisterForm } from "@/components/auth/RegisterForm";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardHeading } from "@/components/shared/CardHeading";
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { DEFAULT_SIGN_IN_REDIRECT } from "@/lib/auth-redirect";
 
 export const metadata: Metadata = { title: "Register · DevStash" };
@@ -11,12 +12,7 @@ export const metadata: Metadata = { title: "Register · DevStash" };
 export default function RegisterPage() {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>
-          <h1>Create an account</h1>
-        </CardTitle>
-        <CardDescription>Keep your snippets, prompts and commands in one place.</CardDescription>
-      </CardHeader>
+      <CardHeading title="Create an account" description="Keep your snippets, prompts and commands in one place." as="h1" />
       <CardContent className="grid gap-4">
         <RegisterForm />
         <OrDivider />

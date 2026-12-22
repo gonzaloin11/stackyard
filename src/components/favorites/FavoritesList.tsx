@@ -7,11 +7,12 @@ import { getFavoriteCollectionList } from "@/lib/db/collections";
 import { getFavoriteItems } from "@/lib/db/items";
 import { getCurrentUserId } from "@/lib/db/users";
 import { parseFavoritesSort, sortFavoriteCollections, sortFavoriteItems } from "@/lib/favorites-sort";
+import type { SearchParams } from "@/types/routing";
 
 const LIMIT_NOTE = `Showing the ${FAVORITES_LIMIT} most recently updated.`;
 
 interface FavoritesListProps {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: SearchParams;
 }
 
 // /favorites: the signed-in user's favorite items and collections, in the ?sort order (newest

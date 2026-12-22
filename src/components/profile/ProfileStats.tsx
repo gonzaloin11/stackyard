@@ -1,5 +1,6 @@
 import { FolderOpen, Layers } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardHeading } from "@/components/shared/CardHeading";
+import { Card, CardContent } from "@/components/ui/card";
 import { ITEM_TYPE_META, SYSTEM_TYPE_SLUGS, type SystemTypeSlug } from "@/lib/constants/item-types";
 import { cn } from "@/lib/utils";
 
@@ -17,11 +18,7 @@ export function ProfileStats({ items, collections, typeCounts }: ProfileStatsPro
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>
-          <h2>Usage</h2>
-        </CardTitle>
-      </CardHeader>
+      <CardHeading title="Usage" />
       <CardContent className="grid gap-6">
         <dl className="grid grid-cols-2 gap-4">
           {totals.map(({ label, value, icon: Icon }) => (

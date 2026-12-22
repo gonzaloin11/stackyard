@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { ResetPasswordForm } from "@/components/auth/ResetPasswordForm";
+import { CardHeading } from "@/components/shared/CardHeading";
 import { buttonVariants } from "@/components/ui/button";
-import { CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardContent } from "@/components/ui/card";
 import { checkPasswordResetToken, type ResetTokenStatus } from "@/lib/password-reset";
+import type { SearchParams } from "@/types/routing";
 
 interface ResetPasswordPanelProps {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: SearchParams;
 }
 
 interface PanelCopy {
@@ -36,12 +38,7 @@ export async function ResetPasswordPanel({ searchParams }: ResetPasswordPanelPro
 
   return (
     <>
-      <CardHeader>
-        <CardTitle>
-          <h1>{copy.title}</h1>
-        </CardTitle>
-        <CardDescription>{copy.description}</CardDescription>
-      </CardHeader>
+      <CardHeading title={copy.title} description={copy.description} as="h1" />
       <CardContent>
         {status === "valid" && typeof token === "string" ? (
           <ResetPasswordForm token={token} />

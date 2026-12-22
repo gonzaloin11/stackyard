@@ -4,6 +4,7 @@ import { CollectionCardMenu } from "@/components/collections/CollectionCardMenu"
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ITEM_TYPE_META } from "@/lib/constants/item-types";
 import type { CollectionSummary } from "@/lib/db/collections";
+import { pluralize } from "@/lib/pluralize";
 import { cn } from "@/lib/utils";
 
 interface CollectionCardProps {
@@ -13,7 +14,7 @@ interface CollectionCardProps {
 // The title link's ::after stretches over the card, so a click anywhere opens the collection,
 // while the three-dots menu sits above it (a button can't live inside a link)
 export function CollectionCard({ collection }: CollectionCardProps) {
-  const countLabel = `${collection.itemCount} ${collection.itemCount === 1 ? "item" : "items"}`;
+  const countLabel = pluralize(collection.itemCount, "item");
   // The most-used type colors the border; empty collections keep the neutral ring
   const mainType = collection.types[0];
 

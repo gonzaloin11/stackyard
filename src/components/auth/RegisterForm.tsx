@@ -5,8 +5,8 @@ import { useState, type FormEvent } from "react";
 import { FormAlert } from "@/components/auth/FormAlert";
 import { FormField } from "@/components/auth/FormField";
 import { Button } from "@/components/ui/button";
+import { useFormValidation } from "@/hooks/use-form-validation";
 import { registerSchema, type RegisterInput } from "@/lib/validations/auth";
-import { firstFieldErrors, type FieldErrors } from "@/lib/validations/field-errors";
 
 const REQUEST_TIMEOUT_MS = 15_000;
 const REGISTER_FAILED = "Registration failed. Try again.";
@@ -43,23 +43,19 @@ function verifyEmailPath(email: string, emailSent: boolean): string {
 
 export function RegisterForm() {
   const router = useRouter();
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const { fieldErrors, validate } = useFormValidation(registerSchema);
   const [error, setError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const result = registerSchema.safeParse(Object.fromEntries(new FormData(event.currentTarget)));
-    if (!result.success) {
-      setFieldErrors(firstFieldErrors(result.error));
-      return;
-    }
+    const input = validate(event.currentTarget);
+    if (!input) return;
 
-    setFieldErrors({});
     setError(null);
     setIsPending(true);
     try {
-      const registration = await postRegistration(result.data);
+      const registration = await postRegistration(input);
       if (registration.ok) {
         router.push(registration.nextPath);
         return;

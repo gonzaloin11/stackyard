@@ -5,36 +5,26 @@ import { changePassword, type ChangePasswordState } from "@/actions/profile";
 import { FormAlert } from "@/components/auth/FormAlert";
 import { FormField } from "@/components/auth/FormField";
 import { Button } from "@/components/ui/button";
+import { useFormValidation } from "@/hooks/use-form-validation";
+import { IDLE_ACTION_STATE } from "@/lib/action-state";
 import { changePasswordSchema } from "@/lib/validations/auth";
-import { firstFieldErrors, type FieldErrors } from "@/lib/validations/field-errors";
 
-const INITIAL_STATE: ChangePasswordState = { success: false, data: null, error: null };
+const INITIAL_STATE: ChangePasswordState = IDLE_ACTION_STATE;
 
 export function ChangePasswordForm() {
   const [state, setState] = useState(INITIAL_STATE);
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const { fieldErrors, validate } = useFormValidation(changePasswordSchema);
   const [isPending, startTransition] = useTransition();
 
   // Checked here first so obvious mistakes don't cost a round trip; the server checks again
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    const formData = new FormData(form);
-    const result = changePasswordSchema.safeParse({
-      currentPassword: formData.get("currentPassword"),
-      password: formData.get("password"),
-      confirmPassword: formData.get("confirmPassword"),
-    });
-    if (!result.success) {
-      const errors = firstFieldErrors(result.error);
-      setFieldErrors(errors);
+    if (!validate(form)) {
       setState(INITIAL_STATE);
-      // Focus reads the field's label and its error (aria-describedby) to screen readers
-      const firstInvalid = Object.keys(errors)[0];
-      form.querySelector<HTMLInputElement>(`[name="${firstInvalid}"]`)?.focus();
       return;
     }
-    setFieldErrors({});
+    const formData = new FormData(form);
     // Clear the last result, so a repeated message mounts again and is announced again
     setState(INITIAL_STATE);
     startTransition(async () => {

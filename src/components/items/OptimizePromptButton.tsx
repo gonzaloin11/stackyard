@@ -1,12 +1,9 @@
 "use client";
 
-import { Loader2, Sparkles } from "lucide-react";
 import type { Ref } from "react";
 import { WhenFreePlan, WhenProAccess } from "@/components/billing/PlanGate";
-import { AI_ACTION_CLASS } from "@/components/items/ai-action";
+import { AiActionButton } from "@/components/items/AiActionButton";
 import { ProOnlyAiButton } from "@/components/items/ProOnlyAiButton";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 interface OptimizePromptButtonProps {
   isPending: boolean;
@@ -27,21 +24,18 @@ export function OptimizePromptButton({
   return (
     <>
       <WhenProAccess>
-        <Button
+        <AiActionButton
           ref={buttonRef}
-          type="button"
-          variant="ghost"
-          size="xs"
+          isPending={isPending}
           onClick={onOptimize}
-          disabled={disabled || isPending}
-          // Keeps keyboard focus on the button while it waits, instead of dropping it to the page
+          disabled={disabled}
+          // Stays focusable while an accept is saving too, so focus doesn't drop to the page
           focusableWhenDisabled
           aria-label={isPending ? "Optimizing the prompt" : "Optimize prompt with AI"}
-          className={cn(AI_ACTION_CLASS, "my-0")}
+          className="my-0"
         >
-          {isPending ? <Loader2 aria-hidden className="animate-spin" /> : <Sparkles aria-hidden />}
           {isPending ? "Optimizing" : "Optimize"}
-        </Button>
+        </AiActionButton>
       </WhenProAccess>
       <WhenFreePlan>{() => <ProOnlyAiButton actionLabel="Optimize prompt" />}</WhenFreePlan>
     </>
