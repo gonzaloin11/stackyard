@@ -1,15 +1,11 @@
 "use client";
 
-import { Crown, Loader2, Sparkles } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { Loader2, Sparkles } from "lucide-react";
 import { WhenFreePlan, WhenProAccess } from "@/components/billing/PlanGate";
-import { showUpgradeToast } from "@/components/billing/upgrade-toast";
 import { AI_ACTION_CLASS } from "@/components/items/ai-action";
+import { ProOnlyAiButton } from "@/components/items/ProOnlyAiButton";
 import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-
-const PRO_ONLY_MESSAGE = "AI features require Pro subscription";
 
 interface ExplainCodeButtonProps {
   isPending: boolean;
@@ -46,31 +42,7 @@ export function ExplainCodeButton({
           {!hasExplanation && (isPending ? "Explaining" : "Explain")}
         </Button>
       </WhenProAccess>
-      <WhenFreePlan>{() => <ProOnlyExplainButton />}</WhenFreePlan>
+      <WhenFreePlan>{() => <ProOnlyAiButton actionLabel="Explain code" />}</WhenFreePlan>
     </>
-  );
-}
-
-function ProOnlyExplainButton() {
-  const router = useRouter();
-
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            onClick={() => showUpgradeToast(`${PRO_ONLY_MESSAGE}.`, (href) => router.push(href))}
-            aria-label={`Explain code. ${PRO_ONLY_MESSAGE}`}
-            className="text-amber-400 hover:text-amber-300"
-          />
-        }
-      >
-        <Crown aria-hidden />
-      </TooltipTrigger>
-      <TooltipContent>{PRO_ONLY_MESSAGE}</TooltipContent>
-    </Tooltip>
   );
 }

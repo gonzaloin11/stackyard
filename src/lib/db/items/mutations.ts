@@ -160,3 +160,30 @@ async function setItemFlag(
   const { count } = await prisma.item.updateMany({ where: { id, userId }, data: flag });
   return count > 0;
 }
+
+// The answer to saving an AI-optimized prompt: the saved item, or why nothing was written
+export type SavePromptResult = { status: "saved"; item: ItemDetail } | { status: "changed" } | { status: "missing" };
+
+const PROMPT_TYPE = { name: "prompt", isSystem: true };
+
+// Replaces only the content of one of the user's prompts, and only while its updatedAt still
+// matches the version the AI rewrote, so a newer edit (another tab, the edit form) is never
+// overwritten. "changed" when it was edited since; "missing" when it is gone, isn't the user's or
+// isn't a prompt.
+export async function savePromptContent(
+  userId: string,
+  id: string,
+  content: string,
+  expectedUpdatedAt: Date,
+): Promise<SavePromptResult> {
+  const where = { id, userId, itemType: PROMPT_TYPE };
+  const { count } = await prisma.item.updateMany({ where: { ...where, updatedAt: expectedUpdatedAt }, data: { content } });
+
+  if (count === 0) {
+    const exists = await prisma.item.findFirst({ where, select: { id: true } });
+    return exists ? { status: "changed" } : { status: "missing" };
+  }
+
+  const item = await prisma.item.findFirst({ where: { id, userId }, select: itemDetailSelect });
+  return item ? { status: "saved", item: toItemDetail(item) } : { status: "missing" };
+}

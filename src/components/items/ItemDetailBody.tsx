@@ -3,6 +3,7 @@ import { CodeEditor } from "@/components/items/CodeEditor";
 import { FilePreview } from "@/components/items/FilePreview";
 import { BadgeList, DateCard, DrawerSection } from "@/components/items/ItemDrawerParts";
 import { MarkdownEditor } from "@/components/items/MarkdownEditor";
+import { PromptContent } from "@/components/items/PromptContent";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { itemFileUrl } from "@/lib/files";
@@ -11,9 +12,15 @@ import { safeExternalUrl } from "@/lib/safe-url";
 import { cn } from "@/lib/utils";
 import type { ItemDetail } from "@/types/items";
 
+interface ItemDetailBodyProps {
+  item: ItemDetail;
+  // An AI-optimized prompt the user accepted was saved
+  onSaved: (item: ItemDetail) => void;
+}
+
 // The item drawer's view mode once the item has loaded: its content or file, dates,
 // collections and tags
-export function ItemDetailBody({ item }: { item: ItemDetail }) {
+export function ItemDetailBody({ item, onSaved }: ItemDetailBodyProps) {
   const fields = itemEditFields(item.type);
   // Snippets and commands show their code in the editor, whose header carries the language;
   // notes and prompts show their Markdown rendered
@@ -38,6 +45,14 @@ export function ItemDetailBody({ item }: { item: ItemDetail }) {
               readOnly
               ariaLabel="Content"
               explainItemId={item.id}
+            />
+          ) : markdown && item.type === "prompt" ? (
+            <PromptContent
+              // Another item starts without the old suggestion; an accepted one clears itself
+              key={item.id}
+              item={item}
+              content={markdown}
+              onSaved={onSaved}
             />
           ) : markdown ? (
             <MarkdownEditor value={markdown} readOnly ariaLabel="Content" />

@@ -15,4 +15,12 @@ export {
   isFileKeyInUse,
   SEARCH_ITEMS_LIMIT,
 } from "@/lib/db/items/queries";
-export { createItem, deleteItem, setItemFavorite, setItemPinned, updateItem } from "@/lib/db/items/mutations";
+export {
+  createItem,
+  deleteItem,
+  savePromptContent,
+  setItemFavorite,
+  setItemPinned,
+  updateItem,
+  type SavePromptResult,
+} from "@/lib/db/items/mutations";

@@ -86,6 +86,7 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/lib/ai/request.test.ts` | `src/lib/ai/request.ts` |
 | `src/lib/ai/summary.test.ts` | `src/lib/ai/summary.ts` |
 | `src/lib/ai/explain.test.ts` | `src/lib/ai/explain.ts` |
+| `src/lib/ai/optimize-prompt.test.ts` | `src/lib/ai/optimize-prompt.ts` |
 | `src/lib/ai/tags.test.ts` | `src/lib/ai/tags.ts` |
 | `src/lib/token-store.test.ts` | `src/lib/token-store.ts` |
 | `src/lib/tokens.test.ts` | `src/lib/tokens.ts` |
@@ -125,6 +126,7 @@ Most of these files are named by topic, not after the file they cover.
 | `src/lib/db/favorites.test.ts` | `getFavoriteItems` in `src/lib/db/items.ts` and `getFavoriteCollectionList` in `src/lib/db/collections.ts` |
 | `src/lib/db/favorite-toggle.test.ts` | `setItemFavorite` in `src/lib/db/items.ts` and `setCollectionFavorite` in `src/lib/db/collections.ts` |
 | `src/lib/db/pin-toggle.test.ts` | `setItemPinned` in `src/lib/db/items.ts` |
+| `src/lib/db/prompt-content.test.ts` | `savePromptContent` in `src/lib/db/items.ts` |
 | `src/lib/db/profile-queries.test.ts` | profile queries in `src/lib/db/items.ts` and `src/lib/db/users.ts` |
 | `src/lib/db/update-item.test.ts` | `updateItem` in `src/lib/db/items.ts` |
 | `src/lib/db/billing-user.test.ts` | `getBillingUser` in `src/lib/db/users.ts` |

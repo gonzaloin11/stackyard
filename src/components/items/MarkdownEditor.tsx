@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type KeyboardEvent } from "react";
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { CopyIconButton } from "@/components/items/CopyIconButton";
 import { MarkdownContent } from "@/components/items/MarkdownContent";
 import { cn } from "@/lib/utils";
@@ -22,6 +22,8 @@ interface MarkdownEditorProps {
   ariaLabel: string;
   describedById?: string;
   isInvalid?: boolean;
+  // A button for the header, before Copy (the drawer's Optimize for prompts)
+  headerAction?: ReactNode;
 }
 
 // Markdown for notes and prompts: Write and Preview tabs and a copy button in the header.
@@ -35,6 +37,7 @@ export function MarkdownEditor({
   ariaLabel,
   describedById,
   isInvalid = false,
+  headerAction,
 }: MarkdownEditorProps) {
   const [tab, setTab] = useState<Tab>(readOnly ? "preview" : "write");
   const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({ write: null, preview: null });
@@ -109,7 +112,10 @@ export function MarkdownEditor({
             ))}
           </div>
         )}
-        <CopyIconButton text={value} idleLabel="Copy content" className="ml-auto" disabled={value === ""} />
+        <div className="ml-auto flex items-center gap-1">
+          {headerAction}
+          <CopyIconButton text={value} idleLabel="Copy content" disabled={value === ""} />
+        </div>
       </div>
 
       {!readOnly && (

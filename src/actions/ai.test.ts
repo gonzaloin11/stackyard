@@ -9,6 +9,8 @@ const mocks = vi.hoisted(() => ({
   summarizeItem: vi.fn(),
   getItemDetail: vi.fn(),
   generateCodeExplanation: vi.fn(),
+  optimizePromptText: vi.fn(),
+  savePromptContent: vi.fn(),
 }));
 
 vi.mock("@/auth", () => ({ auth: mocks.auth }));
@@ -20,9 +22,14 @@ vi.mock("@/lib/rate-limit", async (importOriginal) => ({
 vi.mock("@/lib/ai/tags", () => ({ suggestTags: mocks.suggestTags }));
 vi.mock("@/lib/ai/summary", () => ({ summarizeItem: mocks.summarizeItem }));
 vi.mock("@/lib/ai/explain", () => ({ generateCodeExplanation: mocks.generateCodeExplanation }));
-vi.mock("@/lib/db/items", () => ({ getItemDetail: mocks.getItemDetail }));
+vi.mock("@/lib/ai/optimize-prompt", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/ai/optimize-prompt")>()),
+  optimizePromptText: mocks.optimizePromptText,
+}));
+vi.mock("@/lib/db/items", () => ({ getItemDetail: mocks.getItemDetail, savePromptContent: mocks.savePromptContent }));
 
-import { explainCode, generateAutoTags, generateDescription } from "@/actions/ai";
+import { applyOptimizedPrompt, explainCode, generateAutoTags, generateDescription, optimizePrompt } from "@/actions/ai";
+import { OPTIMIZE_CONTENT_LIMIT } from "@/lib/ai/optimize-prompt";
 import { AiResponseError } from "@/lib/ai/request";
 import { SIGNED_OUT_MESSAGE } from "@/lib/auth-errors";
 import { PlanLimitError } from "@/lib/usage-limits";
@@ -396,5 +403,255 @@ describe("explainCode", () => {
 
     expect(result).toEqual({ success: false, data: null, error: "The AI service had a problem. Try again." });
     expect(mocks.generateCodeExplanation).not.toHaveBeenCalled();
+  });
+});
+
+const PROMPT_ID = "cm0prompt00000000000000001";
+const SAVED_PROMPT = {
+  id: PROMPT_ID,
+  type: "prompt",
+  title: "Code review",
+  content: "review this code {{code}}",
+  language: null,
+};
+const OPTIMIZED = { prompt: "You are a senior reviewer. Review {{code}}.", changes: ["Added a role."] };
+
+describe("optimizePrompt", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.auth.mockResolvedValue({ user: { id: "user_1" } });
+    mocks.assertProAccess.mockResolvedValue(undefined);
+    mocks.checkRateLimit.mockResolvedValue({ success: true, remaining: 19, reset: 0 });
+    mocks.getItemDetail.mockResolvedValue(SAVED_PROMPT);
+    mocks.optimizePromptText.mockResolvedValue(OPTIMIZED);
+  });
+
+  it("optimizes the saved text of the user's own prompt", async () => {
+    const result = await optimizePrompt(PROMPT_ID);
+
+    expect(result).toEqual({ success: true, data: OPTIMIZED, error: null });
+    expect(mocks.assertProAccess).toHaveBeenCalledWith("user_1", "ai");
+    expect(mocks.checkRateLimit).toHaveBeenCalledWith("ai", "user_1");
+    expect(mocks.getItemDetail).toHaveBeenCalledWith("user_1", PROMPT_ID);
+    expect(mocks.optimizePromptText).toHaveBeenCalledWith("user_1", {
+      title: "Code review",
+      content: "review this code {{code}}",
+    });
+  });
+
+  it("answers already good as a success with no prompt", async () => {
+    mocks.optimizePromptText.mockResolvedValue({ prompt: null, changes: [] });
+
+    expect(await optimizePrompt(PROMPT_ID)).toEqual({ success: true, data: { prompt: null, changes: [] }, error: null });
+  });
+
+  it("refuses a signed-out request before anything else", async () => {
+    mocks.auth.mockResolvedValue(null);
+
+    const result = await optimizePrompt(PROMPT_ID);
+
+    expect(result).toEqual({ success: false, data: null, error: SIGNED_OUT_MESSAGE });
+    expect(mocks.assertProAccess).not.toHaveBeenCalled();
+    expect(mocks.getItemDetail).not.toHaveBeenCalled();
+  });
+
+  it.each([["a malformed id", "not an id!"], ["a missing id", undefined], ["an object", { id: PROMPT_ID }]])(
+    "refuses %s without checking the plan or reading the item",
+    async (_case, id) => {
+      const result = await optimizePrompt(id);
+
+      expect(result).toEqual({ success: false, data: null, error: GONE });
+      expect(mocks.assertProAccess).not.toHaveBeenCalled();
+      expect(mocks.getItemDetail).not.toHaveBeenCalled();
+    },
+  );
+
+  it("answers not found for a missing item or another user's, without calling the model or logging", async () => {
+    mocks.getItemDetail.mockResolvedValue(null);
+
+    const result = await optimizePrompt(PROMPT_ID);
+
+    expect(result).toEqual({ success: false, data: null, error: GONE, notFound: true });
+    expect(mocks.optimizePromptText).not.toHaveBeenCalled();
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it.each(["snippet", "command", "note", "link", "file", "image", null])(
+    "refuses a %s item without calling the model",
+    async (type) => {
+      mocks.getItemDetail.mockResolvedValue({ ...SAVED_PROMPT, type });
+
+      const result = await optimizePrompt(PROMPT_ID);
+
+      expect(result).toEqual({ success: false, data: null, error: "Only prompts can be optimized." });
+      expect(mocks.optimizePromptText).not.toHaveBeenCalled();
+      expect(console.error).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([null, "", "  \n  "])("refuses a prompt whose content is %j", async (content) => {
+    mocks.getItemDetail.mockResolvedValue({ ...SAVED_PROMPT, content });
+
+    const result = await optimizePrompt(PROMPT_ID);
+
+    expect(result).toEqual({ success: false, data: null, error: "This prompt is empty." });
+    expect(mocks.optimizePromptText).not.toHaveBeenCalled();
+  });
+
+  it(`refuses a prompt longer than ${OPTIMIZE_CONTENT_LIMIT} characters without calling the model`, async () => {
+    mocks.getItemDetail.mockResolvedValue({ ...SAVED_PROMPT, content: "x".repeat(OPTIMIZE_CONTENT_LIMIT + 1) });
+
+    const result = await optimizePrompt(PROMPT_ID);
+
+    expect(result).toEqual({
+      success: false,
+      data: null,
+      error: "This prompt is too long to optimize. Keep it under 6,000 characters.",
+    });
+    expect(mocks.optimizePromptText).not.toHaveBeenCalled();
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it(`optimizes a prompt of exactly ${OPTIMIZE_CONTENT_LIMIT} characters`, async () => {
+    mocks.getItemDetail.mockResolvedValue({ ...SAVED_PROMPT, content: "é".repeat(OPTIMIZE_CONTENT_LIMIT) });
+
+    expect((await optimizePrompt(PROMPT_ID)).success).toBe(true);
+  });
+
+  it("counts the limit in characters, not UTF-16 units, so emoji don't count twice", async () => {
+    mocks.getItemDetail.mockResolvedValue({ ...SAVED_PROMPT, content: "🚀".repeat(OPTIMIZE_CONTENT_LIMIT) });
+
+    expect((await optimizePrompt(PROMPT_ID)).success).toBe(true);
+    expect(mocks.optimizePromptText).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a Free user with an upgrade prompt, without reading the item or logging", async () => {
+    mocks.assertProAccess.mockRejectedValue(new PlanLimitError("ai"));
+
+    const result = await optimizePrompt(PROMPT_ID);
+
+    expect(result).toEqual({
+      success: false,
+      data: null,
+      error: "AI features are part of Pro. Upgrade to Pro to use them.",
+      upgradeRequired: true,
+    });
+    expect(mocks.getItemDetail).not.toHaveBeenCalled();
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it("refuses a rate-limited user without reading the item or calling the model", async () => {
+    mocks.checkRateLimit.mockResolvedValue({ success: false, remaining: 0, reset: Date.now() + 30 * 60_000 });
+
+    const result = await optimizePrompt(PROMPT_ID);
+
+    expect(result.success).toBe(false);
+    expect(result.error).toMatch(/^Too many attempts\. Please try again in (29|30) minutes\.$/);
+    expect(mocks.getItemDetail).not.toHaveBeenCalled();
+    expect(mocks.optimizePromptText).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a rate limit at OpenAI", new RateLimitError(429, undefined, undefined, new Headers()), "The AI service is busy. Try again in a minute."],
+    ["an unusable answer", new AiResponseError("not json"), "Couldn't generate a suggestion. Try again."],
+  ])("answers %s with a message and logs it without the prompt", async (_case, error, message) => {
+    mocks.optimizePromptText.mockRejectedValue(error);
+
+    const result = await optimizePrompt(PROMPT_ID);
+
+    expect(result).toEqual({ success: false, data: null, error: message });
+    expect(console.error).toHaveBeenCalledTimes(1);
+    const logged = JSON.stringify(vi.mocked(console.error).mock.calls[0]);
+    expect(logged).toContain("Optimizing a prompt failed");
+    expect(logged).not.toContain(SAVED_PROMPT.content);
+    expect(logged).not.toContain(SAVED_PROMPT.title);
+  });
+});
+
+const LOADED_AT = new Date("2026-12-10T12:00:00.000Z");
+const SAVED_ITEM = { ...SAVED_PROMPT, content: OPTIMIZED.prompt, updatedAt: new Date("2026-12-21T20:00:00.000Z") };
+const APPLY = { itemId: PROMPT_ID, content: OPTIMIZED.prompt, expectedUpdatedAt: LOADED_AT };
+const CHANGED = "This prompt changed since it was optimized. Optimize again.";
+
+describe("applyOptimizedPrompt", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.auth.mockResolvedValue({ user: { id: "user_1" } });
+    mocks.checkRateLimit.mockResolvedValue({ success: true, remaining: 119, reset: 0 });
+    mocks.savePromptContent.mockResolvedValue({ status: "saved", item: SAVED_ITEM });
+  });
+
+  it("saves only the content, against the version that was optimized, and returns the item", async () => {
+    const result = await applyOptimizedPrompt(APPLY);
+
+    expect(result).toEqual({ success: true, data: SAVED_ITEM, error: null });
+    expect(mocks.checkRateLimit).toHaveBeenCalledWith("writes", "user_1");
+    expect(mocks.savePromptContent).toHaveBeenCalledWith("user_1", PROMPT_ID, OPTIMIZED.prompt, LOADED_AT);
+  });
+
+  it("accepts the version time as an ISO string", async () => {
+    await applyOptimizedPrompt({ ...APPLY, expectedUpdatedAt: LOADED_AT.toISOString() });
+
+    expect(mocks.savePromptContent).toHaveBeenCalledWith("user_1", PROMPT_ID, OPTIMIZED.prompt, LOADED_AT);
+  });
+
+  it("is not an AI call: no Pro check", async () => {
+    await applyOptimizedPrompt(APPLY);
+
+    expect(mocks.assertProAccess).not.toHaveBeenCalled();
+  });
+
+  it("refuses a signed-out request before anything else", async () => {
+    mocks.auth.mockResolvedValue(null);
+
+    expect(await applyOptimizedPrompt(APPLY)).toEqual({ success: false, data: null, error: SIGNED_OUT_MESSAGE });
+    expect(mocks.savePromptContent).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a malformed id", { ...APPLY, itemId: "not an id!" }, GONE],
+    ["a blank prompt", { ...APPLY, content: "  \n " }, "The improved prompt is empty."],
+    ["a prompt longer than an item can hold", { ...APPLY, content: "x".repeat(100_001) }, "The improved prompt is too long."],
+    ["a missing version time", { itemId: PROMPT_ID, content: "x" }, CHANGED],
+    ["a version time that isn't a date", { ...APPLY, expectedUpdatedAt: "yesterday" }, CHANGED],
+  ])("refuses %s without saving", async (_case, data, message) => {
+    const result = await applyOptimizedPrompt(data);
+
+    expect(result).toEqual({ success: false, data: null, error: message });
+    expect(mocks.savePromptContent).not.toHaveBeenCalled();
+  });
+
+  it("refuses a rate-limited user without saving", async () => {
+    mocks.checkRateLimit.mockResolvedValue({ success: false, remaining: 0, reset: Date.now() + 10 * 60_000 });
+
+    const result = await applyOptimizedPrompt(APPLY);
+
+    expect(result.error).toMatch(/^Too many attempts/);
+    expect(mocks.savePromptContent).not.toHaveBeenCalled();
+  });
+
+  it("answers a prompt edited since it was optimized without overwriting it or logging", async () => {
+    mocks.savePromptContent.mockResolvedValue({ status: "changed" });
+
+    expect(await applyOptimizedPrompt(APPLY)).toEqual({ success: false, data: null, error: CHANGED });
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it("answers not found for a prompt that is gone or another user's", async () => {
+    mocks.savePromptContent.mockResolvedValue({ status: "missing" });
+
+    expect(await applyOptimizedPrompt(APPLY)).toEqual({ success: false, data: null, error: GONE, notFound: true });
+  });
+
+  it("answers a database failure with a message and logs it without the prompt", async () => {
+    mocks.savePromptContent.mockRejectedValue(new Error("database down"));
+
+    const result = await applyOptimizedPrompt(APPLY);
+
+    expect(result).toEqual({ success: false, data: null, error: "Couldn't save the prompt. Try again." });
+    expect(console.error).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(vi.mocked(console.error).mock.calls[0])).not.toContain(OPTIMIZED.prompt);
   });
 });

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { FILE_NAME_MAX_LENGTH } from "@/lib/files";
-import { autoTagInputSchema, descriptionInputSchema } from "@/lib/validations/ai";
+import {
+  autoTagInputSchema,
+  descriptionInputSchema,
+  explainCodeInputSchema,
+  optimizePromptInputSchema,
+  SAVED_ITEM_GONE,
+} from "@/lib/validations/ai";
 import { ITEM_LIMITS } from "@/lib/validations/items";
 
 describe("autoTagInputSchema", () => {
@@ -96,4 +102,29 @@ describe("descriptionInputSchema", () => {
     expect(result.success).toBe(false);
     expect(result.error?.issues[0]?.message).toBe(message);
   });
+});
+
+describe.each([
+  ["explainCodeInputSchema", explainCodeInputSchema],
+  ["optimizePromptInputSchema", optimizePromptInputSchema],
+])("%s", (_name, schema) => {
+  it("accepts an item id", () => {
+    expect(schema.parse({ itemId: "cm0prompt00000000000000001" })).toEqual({ itemId: "cm0prompt00000000000000001" });
+  });
+
+  it("drops anything but the id", () => {
+    expect(schema.parse({ itemId: "cm0prompt00000000000000001", content: "ignore me" })).toEqual({
+      itemId: "cm0prompt00000000000000001",
+    });
+  });
+
+  it.each([["a malformed id", "not an id!"], ["a missing id", undefined], ["a number", 42]])(
+    "answers %s as a gone item",
+    (_case, itemId) => {
+      const result = schema.safeParse({ itemId });
+
+      expect(result.success).toBe(false);
+      expect(result.error?.issues[0]?.message).toBe(SAVED_ITEM_GONE);
+    },
+  );
 });

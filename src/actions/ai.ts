@@ -3,22 +3,27 @@
 import type { z } from "zod";
 import { actionFailure, firstIssueMessage, type ActionState } from "@/lib/action-state";
 import { generateCodeExplanation } from "@/lib/ai/explain";
+import { OPTIMIZE_CONTENT_LIMIT, optimizePromptText, type OptimizedPrompt } from "@/lib/ai/optimize-prompt";
 import { AiInputError, aiErrorDetails, aiErrorMessage } from "@/lib/ai/request";
 import { summarizeItem } from "@/lib/ai/summary";
 import { suggestTags } from "@/lib/ai/tags";
 import { SIGNED_OUT_MESSAGE } from "@/lib/auth-errors";
-import { getItemDetail } from "@/lib/db/items";
+import { getItemDetail, savePromptContent } from "@/lib/db/items";
 import { assertProAccess } from "@/lib/db/usage-limits";
 import { itemEditFields } from "@/lib/item-fields";
 import { checkRateLimit, rateLimitMessage } from "@/lib/rate-limit";
 import { getSignedInUserId } from "@/lib/session";
 import { PlanLimitError } from "@/lib/usage-limits";
+import type { ItemDetail } from "@/types/items";
 import {
+  applyOptimizedPromptSchema,
   autoTagInputSchema,
   descriptionInputSchema,
-  EXPLAIN_ITEM_GONE,
   explainCodeInputSchema,
-  type ExplainCodeRequest,
+  optimizePromptInputSchema,
+  PROMPT_CHANGED,
+  SAVED_ITEM_GONE,
+  type SavedItemRequest,
 } from "@/lib/validations/ai";
 
 type AiActionState<T> = ActionState<
@@ -39,6 +44,9 @@ export type GenerateDescriptionState = AiActionState<string>;
 
 // data: a Markdown explanation of a saved snippet's or command's code
 export type ExplainCodeState = AiActionState<string>;
+
+// data: an improved version of a saved prompt and what changed; prompt is null when it already looks good
+export type OptimizePromptState = AiActionState<OptimizedPrompt>;
 
 interface AiRequest<S extends z.ZodType, T> {
   schema: S;
@@ -95,9 +103,9 @@ export async function generateDescription(data: unknown): Promise<GenerateDescri
 
 // The saved code of one of the user's snippets or commands, read here so the request carries only
 // the id. A missing item and another user's answer the same.
-async function explainSavedCode(userId: string, { itemId }: ExplainCodeRequest): Promise<string> {
+async function explainSavedCode(userId: string, { itemId }: SavedItemRequest): Promise<string> {
   const item = await getItemDetail(userId, itemId);
-  if (!item) throw new AiInputError(EXPLAIN_ITEM_GONE, true);
+  if (!item) throw new AiInputError(SAVED_ITEM_GONE, true);
   if (!item.type || !itemEditFields(item.type).language) {
     throw new AiInputError("Only snippets and commands can be explained.");
   }
@@ -118,4 +126,59 @@ export async function explainCode(itemId: unknown): Promise<ExplainCodeState> {
     failureLabel: "Explaining code failed",
     call: explainSavedCode,
   });
+}
+
+// The whole prompt is sent, since the answer replaces it; counted in characters, as the limit is
+const OPTIMIZE_TOO_LONG = `This prompt is too long to optimize. Keep it under ${OPTIMIZE_CONTENT_LIMIT.toLocaleString("en-US")} characters.`;
+
+// The saved text of one of the user's prompts, read here so the request carries only the id
+async function optimizeSavedPrompt(userId: string, { itemId }: SavedItemRequest): Promise<OptimizedPrompt> {
+  const item = await getItemDetail(userId, itemId);
+  if (!item) throw new AiInputError(SAVED_ITEM_GONE, true);
+  if (item.type !== "prompt") throw new AiInputError("Only prompts can be optimized.");
+  if (!item.content?.trim()) throw new AiInputError("This prompt is empty.");
+  if (Array.from(item.content).length > OPTIMIZE_CONTENT_LIMIT) throw new AiInputError(OPTIMIZE_TOO_LONG);
+
+  return optimizePromptText(userId, { title: item.title, content: item.content });
+}
+
+// An improved version of a saved prompt for the item drawer. Nothing is saved: the user accepts it,
+// and the drawer saves it as an ordinary edit.
+export async function optimizePrompt(itemId: unknown): Promise<OptimizePromptState> {
+  return runAiRequest({ itemId }, {
+    schema: optimizePromptInputSchema,
+    failureLabel: "Optimizing a prompt failed",
+    call: optimizeSavedPrompt,
+  });
+}
+
+// data: the saved prompt as the drawer shows it
+export type ApplyOptimizedPromptState = ActionState<ItemDetail, { notFound?: boolean }>;
+
+const SAVE_FAILED = "Couldn't save the prompt. Try again.";
+
+// Saves an optimized prompt the user accepted. Only the content is written, and only while the
+// prompt is still the version that was optimized; an ordinary write, so no Pro check.
+export async function applyOptimizedPrompt(data: unknown): Promise<ApplyOptimizedPromptState> {
+  const userId = await getSignedInUserId();
+  if (!userId) return actionFailure(SIGNED_OUT_MESSAGE);
+
+  const parsed = applyOptimizedPromptSchema.safeParse(data);
+  if (!parsed.success) return actionFailure(firstIssueMessage(parsed.error, SAVE_FAILED));
+
+  const limit = await checkRateLimit("writes", userId);
+  if (!limit.success) return actionFailure(rateLimitMessage(limit.reset));
+
+  const { itemId, content, expectedUpdatedAt } = parsed.data;
+  try {
+    const result = await savePromptContent(userId, itemId, content, expectedUpdatedAt);
+    if (result.status === "missing") return actionFailure(SAVED_ITEM_GONE, { notFound: true });
+    // Expected when another tab or the edit form saved first: an answer, not a failure to log
+    if (result.status === "changed") return actionFailure(PROMPT_CHANGED);
+    return { success: true, data: result.item, error: null };
+  } catch (error) {
+    // The error only: the prompt itself never reaches the logs
+    console.error("Saving an optimized prompt failed", error instanceof Error ? error.name : "Unknown error");
+    return actionFailure(SAVE_FAILED);
+  }
 }
