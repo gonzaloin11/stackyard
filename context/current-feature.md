@@ -1,4 +1,4 @@
-# Current Feature
+# Current Feature: Custom Domain for Stackyard
 
 ## Status
 
@@ -6,11 +6,26 @@ Not Started
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+Spec: `context/features/custom-domain-spec.md`. `stackyard.tools` is the domain bought on Namecheap.
+
+- **Domain live:** `stackyard.tools` and `www.stackyard.tools` added to Vercel project `devstash` (`www` redirects to the apex), Namecheap DNS records copied from Vercel, both "Valid Configuration", HTTPS works.
+- **Vercel:** `NEXT_PUBLIC_APP_URL=https://stackyard.tools` in Production, redeployed without the build cache.
+- **Prod Stripe webhook** `we_1Up7VM1oj6HSvkYHFkSEHa9L` points at `https://stackyard.tools/api/webhooks/stripe`, same 6 events, signing secret unchanged. Local sandbox untouched.
+- **R2 CORS** `AllowedOrigins` includes `https://stackyard.tools` (localhost kept); the old Vercel origin removed only after the old host redirects.
+- **GitHub OAuth app:** Homepage URL `https://stackyard.tools`, callback `https://stackyard.tools/api/auth/callback/github`.
+- **Old host** `devstash-gamma-ashy.vercel.app` redirects to `https://stackyard.tools` if Vercel allows it.
+- **Docs:** `docs/stripe/prod.md:36` and `:58` name the new URL.
+- **Done when** on production (test cards only): GitHub sign-in on `stackyard.tools` reaches `/dashboard`; a file upload works with no CORS error; Upgrade opens Checkout and a cancel returns to `https://stackyard.tools/upgrade?checkout=canceled`; a test-card upgrade delivers the webhook with `200` and turns the account Pro (canceled afterwards); a reset or verify email links to `https://stackyard.tools`.
 
 ## Notes
 
-<!-- Additional context, constraints, or details from spec -->
+- **Needs a decision at start:**
+  - Apex (`stackyard.tools`) or `www` as the canonical host (the spec assumes the apex).
+  - Whether to verify `stackyard.tools` in Resend and set `EMAIL_FROM` to `Stackyard <noreply@stackyard.tools>` (extra SPF and DKIM records). It would let emails reach any inbox and email verification run in production.
+- **Order matters:** DNS valid, then the variable and redeploy, then webhook, CORS and OAuth together, then the old-host redirect, then docs. The old host keeps working until the redeploy.
+- **Who does what:** the user buys the domain and adds the Namecheap records. Claude can do the Vercel, Stripe, R2 and GitHub steps in the signed-in browser, with the user present for any sign-in.
+- **Expected code change:** none. The app reads the URL only through `getAppUrl()` (`src/lib/app-url.ts`).
+- **Out of scope:** renaming the Vercel project from `devstash`; History records and `context/lessons.md`, which keep the old URL as history.
 
 ## History
   <!-- Keep this updated. Earliest to latest -->
