@@ -38,7 +38,7 @@ export function CollectionCardMenu({ collection, itemCount }: CollectionCardMenu
             <Button
               variant="ghost"
               size="icon-sm"
-              className="relative z-10 -mt-1 -mr-2 text-muted-foreground"
+              className="relative z-10 -mt-1 -mr-2 text-muted-foreground max-sm:size-8"
               aria-label={`Actions for ${collection.name}`}
             />
           }

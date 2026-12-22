@@ -1,11 +1,6 @@
-import Link from "next/link";
+import { SidebarNavLink } from "@/components/layout/SidebarNavLink";
 import { Badge } from "@/components/ui/badge";
-import {
-  SidebarMenu,
-  SidebarMenuBadge,
-  SidebarMenuButton,
-  SidebarMenuItem,
-} from "@/components/ui/sidebar";
+import { SidebarMenu, SidebarMenuBadge, SidebarMenuItem } from "@/components/ui/sidebar";
 import { ITEM_TYPE_META } from "@/lib/constants/item-types";
 import { getSystemItemTypes } from "@/lib/db/item-types";
 import { getItemCountsByType } from "@/lib/db/items";
@@ -23,9 +18,9 @@ export async function SidebarTypes() {
         const { label, icon: Icon, textClass, route, proOnly } = ITEM_TYPE_META[name];
         return (
           <SidebarMenuItem key={id}>
-            <SidebarMenuButton
+            <SidebarNavLink
+              href={route}
               tooltip={label}
-              render={<Link href={route} />}
               className="group-has-data-[sidebar=menu-badge]/menu-item:pr-8"
             >
               <Icon className={textClass} />
@@ -38,7 +33,7 @@ export async function SidebarTypes() {
                   PRO
                 </Badge>
               )}
-            </SidebarMenuButton>
+            </SidebarNavLink>
             <SidebarMenuBadge className="font-normal text-muted-foreground">
               {counts[name]}
             </SidebarMenuBadge>

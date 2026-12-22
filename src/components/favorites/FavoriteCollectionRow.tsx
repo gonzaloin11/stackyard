@@ -13,7 +13,7 @@ export function FavoriteCollectionRow({ collection }: FavoriteCollectionRowProps
   const countLabel = `${collection.itemCount} ${collection.itemCount === 1 ? "item" : "items"}`;
 
   return (
-    <li className="relative flex items-center gap-3 px-3 py-1.5 transition-colors duration-150 focus-within:bg-muted/50 hover:bg-muted/50">
+    <li className="relative flex items-center gap-3 px-3 py-2 sm:py-1.5 transition-colors duration-150 focus-within:bg-muted/50 hover:bg-muted/50">
       <FolderOpen aria-hidden className="size-4 shrink-0 text-muted-foreground" />
       <Link
         href={`/collections/${collection.id}`}

@@ -41,7 +41,7 @@ export function OptimizedPromptSuggestion({
       aria-busy={isBusy}
       className="mt-3 space-y-3 rounded-lg border border-violet-400/30 bg-violet-400/5 p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 aria-busy:opacity-60 motion-safe:transition-opacity"
     >
-      <h3 id={headingId} className="flex items-center gap-1.5 text-xs font-medium text-violet-400">
+      <h3 id={headingId} className="flex items-center gap-1.5 text-sm font-medium text-violet-400">
         <Sparkles aria-hidden className="size-3.5" />
         AI suggestion
       </h3>
@@ -57,7 +57,7 @@ export function OptimizedPromptSuggestion({
 
       {suggestion.changes.length > 0 && (
         <div className="space-y-1">
-          <p className="text-xs font-medium text-muted-foreground">What changed</p>
+          <p className="text-[13px] font-medium text-muted-foreground">What changed</p>
           <ul className="list-disc space-y-1 pl-5 text-sm">
             {suggestion.changes.map((change) => (
               <li key={change}>{change}</li>
@@ -67,11 +67,11 @@ export function OptimizedPromptSuggestion({
       )}
 
       <div className="flex flex-wrap gap-2">
-        <Button type="button" size="sm" onClick={onAccept} disabled={isLocked} focusableWhenDisabled>
+        <Button type="button" onClick={onAccept} disabled={isLocked} focusableWhenDisabled>
           {isSaving ? <Loader2 aria-hidden className="animate-spin" /> : <Check aria-hidden />}
           {isSaving ? "Saving" : "Use improved prompt"}
         </Button>
-        <Button type="button" variant="outline" size="sm" onClick={onDismiss} disabled={isLocked} focusableWhenDisabled>
+        <Button type="button" variant="outline" onClick={onDismiss} disabled={isLocked} focusableWhenDisabled>
           Keep original
         </Button>
       </div>

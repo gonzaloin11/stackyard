@@ -4,15 +4,17 @@ import { Button } from "@/components/ui/button";
 
 interface GitHubSignInFormProps {
   callbackUrl: string;
+  // GitHub creates the account on first use, so register can say "Sign up"
+  label?: string;
 }
 
-export function GitHubSignInForm({ callbackUrl }: GitHubSignInFormProps) {
+export function GitHubSignInForm({ callbackUrl, label = "Sign in with GitHub" }: GitHubSignInFormProps) {
   return (
     <form action={signInWithGitHub}>
       <input type="hidden" name="callbackUrl" value={callbackUrl} />
       <Button type="submit" variant="outline" className="w-full">
         <GitHubIcon />
-        Sign in with GitHub
+        {label}
       </Button>
     </form>
   );

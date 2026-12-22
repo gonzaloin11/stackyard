@@ -5,17 +5,16 @@ import { RequireSession } from "@/components/auth/RequireSession";
 import { FavoritesList } from "@/components/favorites/FavoritesList";
 import { FavoritesSkeleton } from "@/components/favorites/FavoritesSkeleton";
 import { FavoritesSortSelect } from "@/components/favorites/FavoritesSortSelect";
+import { PageContainer } from "@/components/layout/PageContainer";
+import { PageTitle } from "@/components/layout/PageTitle";
 
 export const metadata: Metadata = { title: "Favorites · DevStash" };
 
 export default function FavoritesPage({ searchParams }: PageProps<"/favorites">) {
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-6">
+    <PageContainer className="*:max-w-4xl">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="flex items-center gap-2 text-2xl font-semibold">
-          <Star aria-hidden className="size-6 fill-note text-note" />
-          Favorites
-        </h1>
+        <PageTitle icon={<Star aria-hidden className="size-6 fill-note text-note" />}>Favorites</PageTitle>
         {/* Reads ?sort; the fallback holds its place so the heading row doesn't shift */}
         <Suspense fallback={<div aria-hidden className="h-8 w-44" />}>
           <FavoritesSortSelect />
@@ -29,6 +28,6 @@ export default function FavoritesPage({ searchParams }: PageProps<"/favorites">)
       <Suspense fallback={<FavoritesSkeleton />}>
         <FavoritesList searchParams={searchParams} />
       </Suspense>
-    </div>
+    </PageContainer>
   );
 }

@@ -37,7 +37,7 @@ export function ImageCard({ item }: ImageCardProps) {
       <CardHeader className="grid-cols-[minmax(0,1fr)]">
         <CardTitle className="flex min-w-0 items-center gap-2">
           <ImageIcon aria-hidden className={cn("size-4 shrink-0", ITEM_TYPE_META.image.textClass)} />
-          <ItemDrawerTrigger item={item} className="after:rounded-xl">
+          <ItemDrawerTrigger item={item} className="after:rounded-xl max-sm:-my-1.5 max-sm:py-1.5">
             {item.title}
           </ItemDrawerTrigger>
           <time
@@ -47,7 +47,7 @@ export function ImageCard({ item }: ImageCardProps) {
             {shortDateFormat.format(date)}
           </time>
           {item.isPinned && <PinnedIcon />}
-          <ItemFavoriteButton id={item.id} title={item.title} isFavorite={item.isFavorite} className="shrink-0" />
+          <ItemFavoriteButton id={item.id} title={item.title} isFavorite={item.isFavorite} className="size-8 shrink-0 sm:size-6" />
         </CardTitle>
       </CardHeader>
     </Card>

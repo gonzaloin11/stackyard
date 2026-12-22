@@ -172,7 +172,7 @@
 /* Rendered Markdown in MarkdownEditor (notes and prompts). Plain CSS rather than Tailwind
    typography, on the same dark tokens as CodeEditor. */
 .markdown-preview {
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   line-height: 1.65;
   color: #d4d4d4;
   overflow-wrap: anywhere;
@@ -213,7 +213,7 @@
   font-weight: 600;
 }
 .markdown-preview h6 {
-  font-size: 0.85em;
+  font-size: 0.875em;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -238,7 +238,7 @@
   border-radius: 4px;
   background: rgb(255 255 255 / 8%);
   font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.85em;
+  font-size: 0.875em;
   color: #f5f5f5;
 }
 .markdown-preview pre {
@@ -253,8 +253,8 @@
   padding: 0;
   border: 0;
   background: none;
-  font-size: 12px;
-  line-height: 18px;
+  font-size: 13px;
+  line-height: 20px;
   color: #e5e5e5;
 }
 .markdown-preview :is(ul, ol) {

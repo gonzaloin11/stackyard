@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ItemGridSkeleton, ItemsByTypeContent } from "@/components/items/ItemsByTypeContent";
+import { PageContainer } from "@/components/layout/PageContainer";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ITEM_TYPE_META, ITEM_TYPE_ROUTE_SEGMENTS, typeFromRouteSegment } from "@/lib/constants/item-types";
 
@@ -16,7 +17,7 @@ export async function generateMetadata({ params }: PageProps<"/items/[type]">): 
 
 export default function ItemsPage({ params, searchParams }: PageProps<"/items/[type]">) {
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6">
+    <PageContainer>
       <Suspense
         fallback={
           <>
@@ -27,6 +28,6 @@ export default function ItemsPage({ params, searchParams }: PageProps<"/items/[t
       >
         <ItemsByTypeContent params={params} searchParams={searchParams} />
       </Suspense>
-    </div>
+    </PageContainer>
   );
 }

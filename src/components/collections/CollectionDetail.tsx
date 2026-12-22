@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { CollectionHeaderActions } from "@/components/collections/CollectionHeaderActions";
 import { CollectionTypeSection } from "@/components/collections/CollectionTypeSection";
 import { EmptyState } from "@/components/dashboard/EmptyState";
+import { PageTitle } from "@/components/layout/PageTitle";
 import { Pagination } from "@/components/shared/Pagination";
 import { groupItemsByType } from "@/lib/collection-sections";
 import { getCollection } from "@/lib/db/collections";
@@ -35,7 +36,7 @@ export async function CollectionDetail({ collectionId, searchParams }: Collectio
     <>
       <header className="flex items-start gap-3">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h1 className="text-2xl font-semibold break-words">{collection.name}</h1>
+          <PageTitle className="block break-words">{collection.name}</PageTitle>
           {collection.description && (
             <p className="text-sm text-muted-foreground whitespace-pre-line">{collection.description}</p>
           )}

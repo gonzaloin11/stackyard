@@ -14,7 +14,7 @@ export function DrawerSection({ title, aside, children }: DrawerSectionProps) {
   return (
     <section className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
+        <h3 className="text-sm font-medium text-muted-foreground">{title}</h3>
         {aside}
       </div>
       {children}
@@ -25,7 +25,7 @@ export function DrawerSection({ title, aside, children }: DrawerSectionProps) {
 export function DateCard({ label, date }: { label: string; date: Date | null }) {
   return (
     <div className="rounded-lg border border-border p-3">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dt className="text-[13px] text-muted-foreground">{label}</dt>
       <dd className="mt-1 text-sm font-medium tabular-nums">
         {date ? <time dateTime={date.toISOString()}>{mediumDateFormat.format(date)}</time> : "Never"}
       </dd>
@@ -40,7 +40,9 @@ export function BadgeList({ names, empty }: { names: string[]; empty: string }) 
     <ul className="flex flex-wrap gap-1.5">
       {names.map((name) => (
         <li key={name}>
-          <Badge variant="outline">{name}</Badge>
+          <Badge variant="outline" className="h-6 px-2.5 text-[13px]">
+            {name}
+          </Badge>
         </li>
       ))}
     </ul>

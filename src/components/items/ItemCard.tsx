@@ -34,7 +34,7 @@ export function ItemCard({ item }: ItemCardProps) {
       <CardHeader className="grid-cols-[minmax(0,1fr)]">
         <CardTitle className="flex min-w-0 items-center gap-2">
           <Icon aria-hidden className={cn("size-4 shrink-0", meta?.textClass ?? "text-muted-foreground")} />
-          <ItemDrawerTrigger item={summary} className="after:rounded-xl">
+          <ItemDrawerTrigger item={summary} className="after:rounded-xl max-sm:-my-1.5 max-sm:py-1.5">
             {item.title}
           </ItemDrawerTrigger>
         </CardTitle>

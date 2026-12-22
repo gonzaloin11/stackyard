@@ -43,7 +43,7 @@ export async function AppShell({ children }: AppShellProps) {
                   <TopBar />
                   <div className="flex min-h-0 flex-1">
                     <AppSidebar />
-                    <main className="min-w-0 flex-1 overflow-y-auto p-6">{children}</main>
+                    <main className="min-w-0 flex-1 overflow-y-auto p-6 [scrollbar-gutter:stable]">{children}</main>
                   </div>
                 </SearchProvider>
               </ItemDrawerProvider>

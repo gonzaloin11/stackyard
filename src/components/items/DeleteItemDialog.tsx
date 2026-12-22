@@ -70,7 +70,7 @@ export function DeleteItemDialog({ item, onDeleted, children }: DeleteItemDialog
     <AlertDialog open={isOpen} onOpenChange={handleOpenChange}>
       <AlertDialogTrigger
         disabled={!item}
-        render={<Button variant="ghost" size="sm" className="ml-auto text-destructive" />}
+        render={<Button variant="ghost" className="ml-auto text-destructive" />}
       >
         {children}
       </AlertDialogTrigger>

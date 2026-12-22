@@ -1,5 +1,6 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
-import { FolderOpen } from "lucide-react";
+import { FolderOpen, LayoutDashboard } from "lucide-react";
 import { RequireSession } from "@/components/auth/RequireSession";
 import { COLLECTION_GRID_CLASS } from "@/components/collections/CollectionGrid";
 import { CardGridSkeleton } from "@/components/dashboard/CardGridSkeleton";
@@ -7,11 +8,15 @@ import { DashboardItems } from "@/components/dashboard/DashboardItems";
 import { DashboardSection } from "@/components/dashboard/DashboardSection";
 import { RecentCollections } from "@/components/dashboard/RecentCollections";
 import { StatsOverview } from "@/components/dashboard/StatsOverview";
+import { PageContainer } from "@/components/layout/PageContainer";
+import { PageTitle } from "@/components/layout/PageTitle";
+
+export const metadata: Metadata = { title: "Dashboard · DevStash" };
 
 export default function DashboardPage() {
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-8">
-      <h1 className="sr-only">Dashboard</h1>
+    <PageContainer className="gap-8">
+      <PageTitle icon={<LayoutDashboard aria-hidden className="size-6 text-muted-foreground" />}>Dashboard</PageTitle>
 
       <Suspense fallback={null}>
         <RequireSession callbackUrl="/dashboard" />
@@ -47,6 +52,6 @@ export default function DashboardPage() {
       >
         <DashboardItems />
       </Suspense>
-    </div>
+    </PageContainer>
   );
 }
