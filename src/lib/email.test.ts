@@ -34,18 +34,18 @@ describe("sendVerificationEmail", () => {
     await sendVerificationEmail(RECIPIENT, URL);
 
     const message = mocks.send.mock.calls[0][0];
-    expect(message).toMatchObject({ from: "DevStash <onboarding@resend.dev>", to: RECIPIENT });
+    expect(message).toMatchObject({ from: "Stackyard <onboarding@resend.dev>", to: RECIPIENT });
     expect(message.text).toContain(URL);
     expect(message.html).toContain(`href="${URL}"`);
   });
 
   it("uses EMAIL_FROM when set", async () => {
-    vi.stubEnv("EMAIL_FROM", "DevStash <hello@devstash.io>");
+    vi.stubEnv("EMAIL_FROM", "Stackyard <hello@devstash.io>");
     const { sendVerificationEmail } = await loadEmail();
 
     await sendVerificationEmail(RECIPIENT, URL);
 
-    expect(mocks.send.mock.calls[0][0].from).toBe("DevStash <hello@devstash.io>");
+    expect(mocks.send.mock.calls[0][0].from).toBe("Stackyard <hello@devstash.io>");
   });
 
   it("throws when Resend returns an error", async () => {
@@ -82,7 +82,7 @@ describe("sendPasswordResetEmail", () => {
     await sendPasswordResetEmail(RECIPIENT, RESET_URL);
 
     const message = mocks.send.mock.calls[0][0];
-    expect(message).toMatchObject({ to: RECIPIENT, subject: "Reset your DevStash password" });
+    expect(message).toMatchObject({ to: RECIPIENT, subject: "Reset your Stackyard password" });
     expect(message.text).toContain(RESET_URL);
     expect(message.text).toContain("1 hour");
     expect(message.html).toContain(`href="${RESET_URL}"`);

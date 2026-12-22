@@ -8,7 +8,7 @@ import { FavoritesSortSelect } from "@/components/favorites/FavoritesSortSelect"
 import { PageContainer } from "@/components/layout/PageContainer";
 import { PageTitle } from "@/components/layout/PageTitle";
 
-export const metadata: Metadata = { title: "Favorites · DevStash" };
+export const metadata: Metadata = { title: "Favorites · Stackyard" };
 
 export default function FavoritesPage({ searchParams }: PageProps<"/favorites">) {
   return (

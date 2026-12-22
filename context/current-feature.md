@@ -1,16 +1,54 @@
-# Current Feature
+# Current Feature: Rename DevStash to Stackyard
 
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+Spec: `context/features/rename-stackyard-spec.md`.
+
+- **Visible brand:** `DevStash` becomes `Stackyard` in these places:
+  - The `Logo` wordmark (homepage nav, auth pages, app top bar).
+  - The root and `/` titles.
+  - The 13 `"<Page> · DevStash"` metadata titles.
+  - The homepage hero, the "...with DevStash" caption, the AI section and the footer.
+  - The verify and reset email subjects and bodies, and the `DEFAULT_FROM` display name in `src/lib/email.ts`.
+- **Coupled tests** move with their strings: `src/lib/email.test.ts:37` (`from`) and `:85` (reset subject).
+- **Done when:**
+  - `grep -rn "DevStash" src` finds only the self-contained test fixtures (`auth.test.ts:83`; `email.test.ts:43,48` if left).
+  - Every page title and every piece of visible copy reads "Stackyard".
+- **Internal ids keep `devstash`:**
+  - `demo@devstash.io`: renaming it in code alone would leave the existing demo row unguarded.
+  - The rate-limit prefix `devstash:ratelimit`.
+  - The Stripe idempotency key `devstash-customer-<id>`.
+  - The Monaco theme ids `devstash-<theme>`.
+  - The test fixtures.
+- **Checks:** `npm test`, `npx tsc --noEmit`, `npm run lint` and `npm run build` pass. In the browser:
+  - The tab titles on `/`, `/sign-in` and `/dashboard`.
+  - The logo in the nav and in the top bar.
+  - The hero, AI section and footer copy.
+  - No horizontal overflow at 390 px.
 
 ## Notes
 
-<!-- Additional context, constraints, or details from spec -->
+- **Needs a decision at start:** keep the generic lowercase "stash" copy, or change it.
+  - The copy: "Search your stash...", "Loading your stash...", "Welcome back to your stash.", "Couldn't load your stash...".
+  - Where it appears: `SearchTrigger`, `CommandPalette`, `SearchLoading`, `SearchResults`, `fetch-search-items.ts`, `api/search-items/route.ts`, the sign-in page and their tests.
+- **Out of scope:**
+  - Docs and history (`current-feature.md` History, `lessons.md`, `context/features/*`, `docs/*`).
+  - Living docs (`CLAUDE.md`, `project-overview.md`, `.claude/agents/*`, `.env.example` comments).
+  - `prototypes/homepage/`.
+- **Outside the code** (the user's checklist in the spec, section 4): the Vercel domain, the Stripe product "DevStash Pro", `EMAIL_FROM` in `.env` and Vercel, the GitHub repo name, the local folder (keep it), the R2 bucket (keep it), and `src/app/favicon.ico` art.
+- **Logo width:** "Stackyard" is 9 characters against 8. The top bar's `lg:w-60` leaves room. Check the homepage nav at 390 px.
+- **Earlier session work (2026-12-22):**
+  - A worktree exists at `C:\Users\Hcins\devstash-stackyard`, branch `feature/rename-stackyard`, made from the old `main` (`b13c12a`).
+  - It holds an uncommitted `sed` of the 34 lines. Nothing was tested.
+  - Component refactors has since merged (`main` is at `6136575`). The same 34 lines in 23 files still match on the new `main`.
+  - **Plan at start:** remove that worktree, then branch fresh from the current `main`:
+    1. Remove the `node_modules` junction first: `cmd //c rmdir C:\Users\Hcins\devstash-stackyard\node_modules`.
+    2. `git worktree remove --force`.
+    3. `git branch -D feature/rename-stackyard`.
 
 ## History
   <!-- Keep this updated. Earliest to latest -->

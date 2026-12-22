@@ -26,7 +26,7 @@ export function Hero() {
           </span>
         </h1>
         <p className="mt-6 max-w-[38rem] text-[clamp(1.02rem,0.95rem+0.3vw,1.15rem)] text-muted-foreground">
-          Snippets in Gists, prompts in old chats, commands in your shell history, links in 47 open tabs. DevStash
+          Snippets in Gists, prompts in old chats, commands in your shell history, links in 47 open tabs. Stackyard
           keeps all of it in one place you can search in a keystroke.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">

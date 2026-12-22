@@ -30,7 +30,7 @@ If local and production shared one sandbox, an upgrade done locally would reach 
 
 | What | ID | Details |
 |---|---|---|
-| Product | `prod_Vqp96sqCEDtllz` | "DevStash Pro" |
+| Product | `prod_Vqp96sqCEDtllz` | "Stackyard Pro" |
 | Monthly price | `price_1Up7V71oj6HSvkYHu9iWZXMe` | $8.00 USD per month |
 | Yearly price | `price_1Up7V71oj6HSvkYHz01utH2y` | $72.00 USD per year |
 | Webhook endpoint | `we_1Up7VM1oj6HSvkYHFkSEHa9L` | `https://devstash-gamma-ashy.vercel.app/api/webhooks/stripe` |

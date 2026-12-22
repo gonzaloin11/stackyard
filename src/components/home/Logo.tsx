@@ -6,7 +6,7 @@ interface LogoProps {
   className?: string;
 }
 
-// The DevStash wordmark: three stacked bars (the stash) and the name, linking to the top of / by default
+// The Stackyard wordmark: three stacked bars (the stash) and the name, linking to the top of / by default
 export function Logo({ href = "/", className }: LogoProps) {
   return (
     <Link href={href} className={cn("inline-flex items-center gap-2 text-lg font-bold tracking-tight", className)}>
@@ -15,7 +15,7 @@ export function Logo({ href = "/", className }: LogoProps) {
         <span className="h-1 rounded-xs bg-blue-400" />
         <span className="h-1 w-[85%] rounded-xs bg-blue-700" />
       </span>
-      DevStash
+      Stackyard
     </Link>
   );
 }

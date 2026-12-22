@@ -7,7 +7,7 @@ import { CardHeading } from "@/components/shared/CardHeading";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { DEFAULT_SIGN_IN_REDIRECT } from "@/lib/auth-redirect";
 
-export const metadata: Metadata = { title: "Register · DevStash" };
+export const metadata: Metadata = { title: "Register · Stackyard" };
 
 export default function RegisterPage() {
   return (

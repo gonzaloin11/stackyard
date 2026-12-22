@@ -34,7 +34,7 @@ export function HomeFooter() {
         </nav>
       </div>
       <p className="mt-12 font-mono text-xs text-muted-foreground/70">
-        © <CopyrightYear /> DevStash. All rights reserved.
+        © <CopyrightYear /> Stackyard. All rights reserved.
       </p>
     </footer>
   );

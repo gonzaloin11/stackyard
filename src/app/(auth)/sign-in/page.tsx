@@ -6,7 +6,7 @@ import { CardHeading } from "@/components/shared/CardHeading";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export const metadata: Metadata = { title: "Sign in · DevStash" };
+export const metadata: Metadata = { title: "Sign in · Stackyard" };
 
 export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   return (

@@ -6,7 +6,7 @@ import { Card, CardFooter } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 // The URL carries the reset token, so never send it to another site in the Referer header
-export const metadata: Metadata = { title: "Reset password · DevStash", referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Reset password · Stackyard", referrer: "no-referrer" };
 
 export default function ResetPasswordPage({ searchParams }: PageProps<"/reset-password">) {
   return (

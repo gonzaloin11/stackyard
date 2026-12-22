@@ -8,7 +8,7 @@ interface HeroPanelProps {
   children: ReactNode;
 }
 
-// One of the two framed boxes in the hero ("Your knowledge today..." and "...with DevStash").
+// One of the two framed boxes in the hero ("Your knowledge today..." and "...with Stackyard").
 // The content sits below the label, in an absolutely positioned area that starts at PANEL_CONTENT_CLASS.
 export function HeroPanel({ label, className, children }: HeroPanelProps) {
   return (

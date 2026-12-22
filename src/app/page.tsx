@@ -8,7 +8,7 @@ import { HomeNav } from "@/components/home/HomeNav";
 import { Pricing } from "@/components/home/Pricing";
 
 export const metadata: Metadata = {
-  title: "DevStash",
+  title: "Stackyard",
   description: "One searchable place for your snippets, prompts, commands, notes, files, images and links.",
 };
 
