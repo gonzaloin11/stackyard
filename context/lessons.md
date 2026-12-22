@@ -293,6 +293,15 @@ _2026-12-10_
 - **Fix:** a `jwt` callback in `src/auth.ts` calls `keepTokenIfUserExists` (`src/lib/session-user.ts`), which returns `null` when the user is gone, and `RequireSession` redirects `/dashboard` to `/sign-in`.
 - **Rule:** with JWT sessions, a database change to a user (delete, password reset) does not reach existing sessions unless a callback checks it. Database checks go in `src/auth.ts`, never in the edge-safe `src/auth.config.ts`. In server components `auth()` can't write cookies, so anything stored in the token there (a "last checked" time) is never saved.
 
+### GitHub sign-in fails on a new domain: callback saved with a double slash
+
+_2026-12-22_
+
+- **Symptom:** "Sign in with GitHub" on `stackyard.tools` didn't complete. The app sent `redirect_uri=https://stackyard.tools/api/auth/callback/github`, while the OAuth app's only Redirect URI read `https://stackyard.tools//api/auth/callback/github` with "Allow wildcard matching" off.
+- **Cause:** the Homepage URL had been saved as `https://stackyard.tools/` and the callback path was pasted after it. With strict matching, GitHub rejects a `redirect_uri` that differs from the registered one by a single character. Nothing was cached.
+- **Fix:** set the Redirect URI to `https://stackyard.tools/api/auth/callback/github` and the Homepage URL to `https://stackyard.tools` at github.com/settings/applications/4099811, then reloaded the page to confirm both saved. A fresh sign-up reached `/dashboard`.
+- **Rule:** when OAuth fails after a URL change, compare the `redirect_uri` in the authorize URL (click the button and read the GitHub URL) with the app's registered value character by character. Write base URLs with no trailing slash.
+
 ## Rate limiting (Upstash)
 
 ### A rate-limit check by IP never blocks in a curl test
@@ -314,6 +323,15 @@ _2026-12-13_
 - **Cause:** the browser PUTs the file straight to R2 through a presigned URL, a cross-origin request with non-safelisted headers (`Content-Type`, `Content-Disposition`), so it needs a preflight. The bucket had no CORS policy for `PUT`.
 - **Fix:** in R2 > bucket > Settings > CORS Policy (JSON tab): `AllowedOrigins` `http://localhost:3000` and `https://devstash-gamma-ashy.vercel.app`, `AllowedMethods` `["PUT"]`, `AllowedHeaders` `["Content-Type", "Content-Disposition"]`, `MaxAgeSeconds` 3600. The next upload worked. Downloads and previews need no `GET` rule: they reach R2 by a redirect that links and `<img>` follow without CORS.
 - **Rule:** any new origin that uploads (a custom domain, a Vercel preview URL) must be added to the bucket's CORS policy, and any new header signed into the PUT must be added to `AllowedHeaders`. When an upload fails, read the browser console before the server log: the PUT never reaches the app.
+
+### The app's R2 key can't change the bucket's CORS policy
+
+_2026-12-22_
+
+- **Symptom:** `npx tsx scripts/add-r2-cors-origin.ts https://stackyard.tools`, a dry run that starts with `GetBucketCors`, exited with `Access Denied`. In the Cloudflare dashboard the bucket's CORS section first showed only an "Add" button, as if no policy existed, while `/api/v4/accounts/<id>/r2/buckets/devstash-files/cors` returned the rule.
+- **Cause:** the app's R2 API token has object read/write only; bucket configuration needs an admin token. The dashboard renders the CORS section before its policy request returns.
+- **Fix:** edited the policy in the Cloudflare dashboard (bucket `devstash-files` → Settings → CORS Policy → Edit, JSON editor), adding `https://stackyard.tools` and keeping the rest, then read it back from the same API. An upload on `stackyard.tools` answered `PUT` 200 with `Access-Control-Allow-Origin: https://stackyard.tools`.
+- **Rule:** change R2 CORS in the dashboard or with a separate admin token; never widen the app's token for it. Read the policy back after saving, and wait for the section to load before concluding there is no policy.
 
 ## Billing (Stripe)
 
@@ -495,6 +513,15 @@ _2026-12-21_
 - **Cause:** Node's `AbortSignal.timeout` runs on internal timers that Vitest's fake timers don't replace.
 - **Fix:** `vi.spyOn(AbortSignal, "timeout").mockReturnValue(controller.signal)`, then `controller.abort()` in the test and an assertion that it was called with `10_000`.
 - **Rule:** to test an `AbortSignal.timeout`, stub it with a controller's signal; fake timers only cover `setTimeout` and friends.
+
+### A Playwright code script can't read a local file
+
+_2026-12-22_
+
+- **Symptom:** `browser_run_code_unsafe` code that read a password from the scratchpad failed with `ReferenceError: require is not defined`, and with `await import("node:fs")` it failed with `ERR_VM_DYNAMIC_IMPORT_CALLBACK_MISSING`.
+- **Cause:** the MCP server runs the code in a VM context with no `require` and no dynamic import.
+- **Fix:** a `node -e` script wrote the Playwright code, with the secret embedded, to `.playwright-mcp/register-test.js` (gitignored); `browser_run_code_unsafe` ran it with `filename`, and the file was deleted right after. The secret never appeared in a tool call.
+- **Rule:** to give browser code a value from disk, generate the code file and pass `filename`; delete the file once it has run.
 
 ## Dependencies
 
