@@ -1,14 +1,25 @@
 # Current Feature
 
+Item save error mapping
+
 ## Status
 
-Not Started
+In Progress
 
 ## Goals
 
-<!-- Bullet points of what success looks like -->
+- `updateItem` and `createItem` in `src/actions/items.ts` share one private `saveErrorState(error: unknown, logLabel: string, message: string): UpdateItemState` instead of two copies of the same `catch` body (`items.ts:111-119` and `items.ts:149-157`).
+- The helper maps `CollectionNotFoundError` to `collectionFailure()`, `PlanLimitError` to `upgradeFailure(error)` and a P2002 on `fileKey` (`isUniqueViolation(error, "fileKey")`) to `uploadAgainFailure()`; anything else is logged with `logLabel` and answers `failure(message)`.
+- Each caller passes its own label and message: `"Updating the item failed"` / `"Couldn't save the item. Try again."` and `"Creating the item failed"` / `"Couldn't create the item. Try again."`.
+- No behaviour change: every message, flag, field error and log label stays the same, and `src/actions/items.test.ts` passes unchanged.
 
 ## Notes
+
+- From the refactor-scanner scan of `src/actions` (2026-12-22), the only medium finding; the 4 low findings and the 2 needing a decision (shared delete helper, deleted-account handling) are out of scope.
+- The helper sits in `items.ts` next to the other private failure builders (`collectionFailure`, `upgradeFailure`, `uploadAgainFailure`) and is not exported, so it needs no new test file.
+- Keep the existing comments: the shared ones move into the helper, the caller-specific ones stay at each call site ("The transaction rolled back...", "The upload is kept for a retry...", "Over the item limit, or a file type on Free...", "A parallel save stored the same key first; the old file is kept").
+- `items.test.ts` already covers every branch for both actions: `CollectionNotFoundError`, `PlanLimitError`, the `fileKey` P2002 and the generic error with its log label.
+- Structure only: no schema, migration, UI or client change.
 
 <!-- Additional context, constraints, or details from spec -->
 

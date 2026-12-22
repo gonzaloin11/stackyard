@@ -59,6 +59,16 @@ function uploadAgainFailure(): UpdateItemState {
   return failure(UPLOAD_AGAIN, { file: UPLOAD_AGAIN });
 }
 
+// The answer for an error thrown while saving: the expected refusals keep their own message and
+// field, anything else is logged under logLabel and answers the caller's generic message
+function saveErrorState(error: unknown, logLabel: string, message: string): UpdateItemState {
+  if (error instanceof CollectionNotFoundError) return collectionFailure();
+  if (error instanceof PlanLimitError) return upgradeFailure(error);
+  if (isUniqueViolation(error, "fileKey")) return uploadAgainFailure();
+  console.error(logLabel, error);
+  return failure(message);
+}
+
 // The verified upload, or a failure with the reason under the file field. isFileKeyInUse gives the
 // early answer; the unique index on fileKey catches a parallel save that passed it too.
 async function checkUpload(userId: string, type: FileItemType, key: string, name: string): Promise<UploadCheck> {
@@ -109,13 +119,9 @@ export async function updateItem(itemId: string, data: unknown): Promise<UpdateI
     if (file && previousFileKey) await deleteFileQuietly(previousFileKey);
     return { success: true, data: item, error: null, fieldErrors: null };
   } catch (error) {
-    // The transaction rolled back, so neither the fields nor the links were saved
-    if (error instanceof CollectionNotFoundError) return collectionFailure();
-    if (error instanceof PlanLimitError) return upgradeFailure(error);
+    // The transaction rolled back, so neither the fields nor the links were saved.
     // A parallel save stored the same key first; the old file is kept
-    if (isUniqueViolation(error, "fileKey")) return uploadAgainFailure();
-    console.error("Updating the item failed", error);
-    return failure("Couldn't save the item. Try again.");
+    return saveErrorState(error, "Updating the item failed", "Couldn't save the item. Try again.");
   }
 }
 
@@ -147,13 +153,9 @@ export async function createItem(data: unknown): Promise<CreateItemState> {
     const item = await addItem(userId, parsed.data, file);
     return { success: true, data: item, error: null, fieldErrors: null };
   } catch (error) {
-    // The upload is kept for a retry; the form discards it if it closes unsaved
-    if (error instanceof CollectionNotFoundError) return collectionFailure();
+    // The upload is kept for a retry; the form discards it if it closes unsaved.
     // Over the item limit, or a file type on Free: the transaction created nothing
-    if (error instanceof PlanLimitError) return upgradeFailure(error);
-    if (isUniqueViolation(error, "fileKey")) return uploadAgainFailure();
-    console.error("Creating the item failed", error);
-    return failure("Couldn't create the item. Try again.");
+    return saveErrorState(error, "Creating the item failed", "Couldn't create the item. Try again.");
   }
 }
 
