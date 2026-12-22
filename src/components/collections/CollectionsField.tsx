@@ -2,8 +2,12 @@
 
 import { Suspense, use } from "react";
 import { useCollectionOptions } from "@/components/collections/CollectionOptionsProvider";
+import { FieldMessage } from "@/components/items/FieldMessage";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { NO_COLLECTIONS_MESSAGE } from "@/lib/constants/collections";
+import { errorIdFor, fieldIds } from "@/lib/field-ids";
+import { pluralize } from "@/lib/pluralize";
 
 interface CollectionsFieldProps {
   // The label is `${id}-label`, the error `${id}-error` and the hint `${id}-hint`, as in ItemFormField
@@ -13,14 +17,14 @@ interface CollectionsFieldProps {
   error?: string;
 }
 
-const EMPTY_MESSAGE = "No collections yet. Create one with New collection in the top bar.";
 const FAILED_MESSAGE = "Couldn't load your collections. Reload the page to try again.";
+const DEFAULT_HINT = "Optional. Pick any number.";
 const VISIBLE_NAMES = 2;
 
 // The item forms' Collections field: a multi-select dropdown (Base UI Select, multiple).
 // The trigger needs the option names, so the whole Select suspends on AppShell's promise.
 export function CollectionsField({ id, value, onChange, error }: CollectionsFieldProps) {
-  const labelId = `${id}-label`;
+  const { labelId } = fieldIds(id);
 
   return (
     <div className="space-y-2">
@@ -45,15 +49,7 @@ function CollectionsSelectSkeleton({ id, error }: Pick<CollectionsFieldProps, "i
         <span className="sr-only">Loading collections</span>
         <Skeleton aria-hidden className="h-8 w-full" />
       </div>
-      {error ? (
-        <p id={`${id}-error`} className="text-xs text-destructive">
-          {error}
-        </p>
-      ) : (
-        <p id={`${id}-hint`} className="text-xs text-muted-foreground">
-          Optional. Pick any number.
-        </p>
-      )}
+      <FieldMessage id={id} error={error} hint={DEFAULT_HINT} />
     </>
   );
 }
@@ -64,9 +60,9 @@ interface CollectionsSelectProps extends CollectionsFieldProps {
 
 function CollectionsSelect({ id, labelId, value, onChange, error }: CollectionsSelectProps) {
   const options = use(useCollectionOptions());
-  const valueId = `${id}-value`;
+  const { valueId, hintId } = fieldIds(id);
   const isUnavailable = options === null || options.length === 0;
-  const hint = options === null ? FAILED_MESSAGE : options.length === 0 ? EMPTY_MESSAGE : "Optional. Pick any number.";
+  const hint = options === null ? FAILED_MESSAGE : options.length === 0 ? NO_COLLECTIONS_MESSAGE : DEFAULT_HINT;
   const unavailableText = options === null ? "Couldn't load" : "No collections yet";
 
   // Options order, not tick order: `value` grows in the order the user ticks
@@ -79,7 +75,7 @@ function CollectionsSelect({ id, labelId, value, onChange, error }: CollectionsS
       <Select multiple value={value} onValueChange={(next) => onChange(next)} disabled={isUnavailable}>
         <SelectTrigger
           aria-labelledby={`${labelId} ${valueId}`}
-          aria-describedby={error ? `${id}-error` : `${id}-hint`}
+          aria-describedby={errorIdFor(id, error) ?? hintId}
           aria-invalid={error ? true : undefined}
           // Long names would otherwise set the trigger's minimum width and widen the dialog's form
           className="w-full [contain:inline-size]"
@@ -106,21 +102,13 @@ function CollectionsSelect({ id, labelId, value, onChange, error }: CollectionsS
             <SelectItem key={option.id} value={option.id} className="*:first:min-w-0 *:first:shrink!">
               <span className="min-w-0 flex-1 truncate">{option.name}</span>
               <span className="shrink-0 self-center text-xs text-muted-foreground tabular-nums">
-                {option.itemCount} {option.itemCount === 1 ? "item" : "items"}
+                {pluralize(option.itemCount, "item")}
               </span>
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
-      {error ? (
-        <p id={`${id}-error`} className="text-xs text-destructive">
-          {error}
-        </p>
-      ) : (
-        <p id={`${id}-hint`} className="text-xs text-muted-foreground">
-          {hint}
-        </p>
-      )}
+      <FieldMessage id={id} error={error} hint={hint} />
     </>
   );
 }

@@ -1,11 +1,13 @@
 "use client";
 
-import { Upload, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import { discardUpload } from "@/actions/items";
+import { FileDropZone } from "@/components/items/FileDropZone";
 import { FilePreview } from "@/components/items/FilePreview";
+import { UploadProgress } from "@/components/items/UploadProgress";
 import { Button } from "@/components/ui/button";
-import { acceptAttribute, fileRulesHint, type FileItemType } from "@/lib/files";
+import { acceptAttribute, type FileItemType } from "@/lib/files";
 import { UploadError, uploadFile, type UploadedFile } from "@/lib/upload-file";
 import { cn } from "@/lib/utils";
 
@@ -183,55 +185,20 @@ export function FileUpload({
           }
         />
       ) : (
-        <label
-          htmlFor={id}
-          className={cn(
-            "flex cursor-pointer flex-col items-center gap-2 rounded-lg border border-dashed border-border px-4 py-6 text-center transition-colors duration-150 hover:bg-muted/40 peer-focus-visible:ring-2 peer-focus-visible:ring-ring/50",
-            isDragging && "border-ring bg-muted/60",
-            isInvalid && "border-destructive",
-            disabled && "cursor-not-allowed opacity-50",
-          )}
-        >
-          <Upload aria-hidden className="size-5 text-muted-foreground" />
-          <span className="text-sm font-medium">{prompt}</span>
-          <span className="text-xs text-muted-foreground">{fileRulesHint(type)}</span>
-        </label>
+        <FileDropZone
+          inputId={id}
+          type={type}
+          prompt={prompt}
+          isDragging={isDragging}
+          isInvalid={isInvalid}
+          disabled={disabled}
+        />
       )}
       {state.status === "error" && (
         <p role="alert" className="text-xs text-destructive">
           {state.message}
         </p>
       )}
-    </div>
-  );
-}
-
-interface UploadProgressProps {
-  fileName: string;
-  // 0 to 1
-  progress: number;
-  onCancel: () => void;
-}
-
-function UploadProgress({ fileName, progress, onCancel }: UploadProgressProps) {
-  const percent = Math.round(progress * 100);
-  return (
-    <div className="space-y-2 rounded-lg border border-border p-3">
-      <div className="flex items-center justify-between gap-2 text-sm">
-        <span className="truncate">{fileName}</span>
-        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{percent}%</span>
-      </div>
-      <progress
-        value={percent}
-        max={100}
-        aria-label={`Uploading ${fileName}`}
-        className="block h-1.5 w-full appearance-none overflow-hidden rounded-full bg-muted [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-primary [&::-webkit-progress-value]:transition-[width] [&::-webkit-progress-value]:duration-150"
-      />
-      <div className="flex justify-end">
-        <Button type="button" variant="ghost" size="xs" onClick={onCancel}>
-          Cancel upload
-        </Button>
-      </div>
     </div>
   );
 }

@@ -1,15 +1,15 @@
 "use client";
 
-import { Check, Loader2, Sparkles, X } from "lucide-react";
 import { useState } from "react";
 import { generateDescription } from "@/actions/ai";
 import { ProAccessOnly } from "@/components/billing/ProAccessOnly";
+import { AiActionButton } from "@/components/items/AiActionButton";
+import { DescriptionSuggestion } from "@/components/items/DescriptionSuggestion";
 import { ItemFormField } from "@/components/items/ItemFormField";
-import { AI_ACTION_CLASS } from "@/components/items/ai-action";
-import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useServerAction } from "@/hooks/use-server-action";
 import type { SystemTypeSlug } from "@/lib/constants/item-types";
+import { errorIdFor } from "@/lib/field-ids";
 import { ITEM_LIMITS } from "@/lib/validations/items";
 
 const GENERATE_FAILED = "Couldn't generate a description. Try again.";
@@ -55,7 +55,7 @@ export function DescriptionField({ id, value, onChange, error, source }: Descrip
   const sourceKey = sourceKeyOf(source);
   const visibleSuggestion = suggestion?.sourceKey === sourceKey ? suggestion.text : null;
   const canGenerate = [source.title, source.content, source.url, source.fileName].some((field) => field.trim() !== "");
-  const errorId = error ? `${id}-error` : undefined;
+  const errorId = errorIdFor(id, error);
   const suggestionLabelId = `${id}-suggestion-label`;
 
   function generate() {
@@ -84,21 +84,16 @@ export function DescriptionField({ id, value, onChange, error, source }: Descrip
 
   const generateButton = (
     <ProAccessOnly>
-      <Button
-        type="button"
-        variant="ghost"
-        size="xs"
-        className={AI_ACTION_CLASS}
+      <AiActionButton
+        isPending={isPending}
         onClick={generate}
-        disabled={isPending || !canGenerate}
-        aria-busy={isPending}
+        disabled={!canGenerate}
         title={canGenerate ? GENERATE_LABEL : "Add a title or content first"}
       >
-        {isPending ? <Loader2 aria-hidden className="animate-spin" /> : <Sparkles aria-hidden />}
         {isPending ? "Generating" : "Generate"}
         {/* The visible word starts the name, so voice control users can say what they see */}
         <span className="sr-only"> description with AI</span>
-      </Button>
+      </AiActionButton>
     </ProAccessOnly>
   );
 
@@ -117,27 +112,13 @@ export function DescriptionField({ id, value, onChange, error, source }: Descrip
       </ItemFormField>
 
       {visibleSuggestion && (
-        <div
-          role="group"
-          aria-labelledby={suggestionLabelId}
-          className="space-y-2 rounded-md border border-dashed bg-muted/30 p-2.5"
-        >
-          <p id={suggestionLabelId} className="flex items-center gap-1 text-xs text-muted-foreground">
-            <Sparkles aria-hidden className="size-3" />
-            AI suggestion
-          </p>
-          <p className="text-sm">{visibleSuggestion}</p>
-          <div className="flex flex-wrap gap-1.5">
-            <Button type="button" variant="outline" size="xs" onClick={() => accept(visibleSuggestion)}>
-              <Check aria-hidden className="text-emerald-500" />
-              {value.trim() ? "Replace description" : "Use description"}
-            </Button>
-            <Button type="button" variant="ghost" size="xs" onClick={close}>
-              <X aria-hidden className="text-red-500" />
-              Dismiss
-            </Button>
-          </div>
-        </div>
+        <DescriptionSuggestion
+          labelId={suggestionLabelId}
+          text={visibleSuggestion}
+          hasValue={value.trim() !== ""}
+          onAccept={() => accept(visibleSuggestion)}
+          onDismiss={close}
+        />
       )}
 
       <span role="status" className="sr-only">

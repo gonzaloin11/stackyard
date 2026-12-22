@@ -16,6 +16,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { pluralize } from "@/lib/pluralize";
 
 const FORM_ID = "delete-account-form";
 
@@ -24,10 +25,6 @@ interface DeleteAccountDialogProps {
   collections: number;
   // Credentials accounts confirm with their password; GitHub-only accounts type their email
   hasPassword: boolean;
-}
-
-function pluralize(count: number, word: string): string {
-  return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
 export function DeleteAccountDialog({ items, collections, hasPassword }: DeleteAccountDialogProps) {

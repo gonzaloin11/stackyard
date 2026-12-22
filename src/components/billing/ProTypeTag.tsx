@@ -1,6 +1,7 @@
 "use client";
 
 import { WhenFreePlan } from "@/components/billing/PlanGate";
+import { PRO_BADGE_CLASS } from "@/components/billing/pro-badge";
 import { Badge } from "@/components/ui/badge";
 
 // A PRO tag for a Pro-only item type, shown only to users without Pro access. Inside the type's
@@ -10,11 +11,7 @@ export function ProTypeTag() {
     <WhenFreePlan>
       {() => (
         <>
-          <Badge
-            aria-hidden
-            variant="outline"
-            className="h-4 px-1.5 text-[10px] font-semibold tracking-wider text-muted-foreground"
-          >
+          <Badge aria-hidden variant="outline" className={PRO_BADGE_CLASS}>
             PRO
           </Badge>
           <span className="sr-only"> (Pro plan)</span>

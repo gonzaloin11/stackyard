@@ -5,8 +5,9 @@ import { requestPasswordReset, type ForgotPasswordState } from "@/actions/auth";
 import { FormAlert } from "@/components/auth/FormAlert";
 import { FormField } from "@/components/auth/FormField";
 import { Button } from "@/components/ui/button";
+import { IDLE_ACTION_STATE } from "@/lib/action-state";
 
-const INITIAL_STATE: ForgotPasswordState = { success: false, data: null, error: null };
+const INITIAL_STATE: ForgotPasswordState = IDLE_ACTION_STATE;
 
 export function ForgotPasswordForm() {
   const [state, formAction, isPending] = useActionState(requestPasswordReset, INITIAL_STATE);

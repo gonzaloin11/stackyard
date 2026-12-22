@@ -1,13 +1,16 @@
 import { openBillingPortal, startCheckout } from "@/actions/billing";
 import { FormAlert } from "@/components/auth/FormAlert";
+import { CheckoutCanceledNotice } from "@/components/billing/CheckoutCanceledNotice";
 import { BillingActions, type BillingAction } from "@/components/settings/BillingActions";
+import { CardHeading } from "@/components/shared/CardHeading";
 import { ScrollToHash } from "@/components/shared/ScrollToHash";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { billingCardState, CHECKOUT_CANCELED_MESSAGE, checkoutNotice, type BillingCardState } from "@/lib/billing-display";
+import { Card, CardContent } from "@/components/ui/card";
+import { billingCardState, checkoutNotice, type BillingCardState } from "@/lib/billing-display";
 import { PRO_PRICES, YEARLY_DISCOUNT_PERCENT, type BillingPeriod } from "@/lib/constants/home";
 import { FREE_LIMITS } from "@/lib/constants/limits";
 import { mediumDateFormat } from "@/lib/date-format";
 import type { BillingUser } from "@/lib/db/users";
+import type { SearchParams } from "@/types/routing";
 
 const UPGRADE_ACTIONS: BillingAction[] = [
   {
@@ -30,10 +33,7 @@ const MANAGE_ACTIONS: BillingAction[] = [
   { id: "portal", label: "Manage billing", variant: "outline", run: openBillingPortal },
 ];
 
-const CHECKOUT_NOTICES = {
-  success: "Payment received. Pro turns on within a few seconds; reload if it hasn't.",
-  canceled: CHECKOUT_CANCELED_MESSAGE,
-} as const;
+const CHECKOUT_SUCCESS_MESSAGE = "Payment received. Pro turns on within a few seconds; reload if it hasn't.";
 
 const PERIOD_LABELS: Record<BillingPeriod, string> = { monthly: "Pro, monthly", yearly: "Pro, yearly" };
 
@@ -42,7 +42,7 @@ interface BillingCardProps {
   items: number;
   collections: number;
   // The page's searchParams, awaited here inside the settings <Suspense>
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: SearchParams;
 }
 
 // The user's plan, usage and billing buttons. Reads only columns the Stripe webhook writes, so it
@@ -54,19 +54,10 @@ export async function BillingCard({ user, items, collections, searchParams }: Bi
   return (
     <Card id="billing" className="scroll-mt-6">
       <ScrollToHash id="billing" />
-      <CardHeader>
-        <CardTitle>
-          <h2>Billing</h2>
-        </CardTitle>
-        <CardDescription>{planLabel(state)}</CardDescription>
-      </CardHeader>
+      <CardHeading title="Billing" description={planLabel(state)} />
       <CardContent className="grid gap-4">
-        {notice === "success" && <FormAlert message={CHECKOUT_NOTICES.success} tone="success" />}
-        {notice === "canceled" && (
-          <p role="status" className="rounded-lg border px-3 py-2 text-sm text-muted-foreground">
-            {CHECKOUT_NOTICES.canceled}
-          </p>
-        )}
+        {notice === "success" && <FormAlert message={CHECKOUT_SUCCESS_MESSAGE} tone="success" />}
+        {notice === "canceled" && <CheckoutCanceledNotice />}
         <PlanDetails state={state} items={items} collections={collections} />
         <BillingActions actions={state.kind === "free" ? UPGRADE_ACTIONS : MANAGE_ACTIONS} />
       </CardContent>

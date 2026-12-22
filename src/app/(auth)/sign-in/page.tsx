@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { SignInPanel } from "@/components/auth/SignInPanel";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardHeading } from "@/components/shared/CardHeading";
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Sign in · DevStash" };
@@ -10,12 +11,7 @@ export const metadata: Metadata = { title: "Sign in · DevStash" };
 export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>
-          <h1>Sign in</h1>
-        </CardTitle>
-        <CardDescription>Welcome back to your stash.</CardDescription>
-      </CardHeader>
+      <CardHeading title="Sign in" description="Welcome back to your stash." as="h1" />
       <CardContent>
         <Suspense fallback={<Skeleton className="h-64 w-full" />}>
           <SignInPanel searchParams={searchParams} />

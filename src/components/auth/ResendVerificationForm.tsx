@@ -5,8 +5,9 @@ import { resendVerificationEmail, type ResendVerificationState } from "@/actions
 import { FormAlert } from "@/components/auth/FormAlert";
 import { FormField } from "@/components/auth/FormField";
 import { Button } from "@/components/ui/button";
+import { IDLE_ACTION_STATE } from "@/lib/action-state";
 
-const INITIAL_STATE: ResendVerificationState = { success: false, data: null, error: null };
+const INITIAL_STATE: ResendVerificationState = IDLE_ACTION_STATE;
 
 interface ResendVerificationFormProps {
   defaultEmail: string;

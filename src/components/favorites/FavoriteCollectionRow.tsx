@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FolderOpen } from "lucide-react";
 import { shortDateFormat } from "@/lib/date-format";
+import { pluralize } from "@/lib/pluralize";
 import type { FavoriteCollection } from "@/types/collections";
 
 interface FavoriteCollectionRowProps {
@@ -10,7 +11,7 @@ interface FavoriteCollectionRowProps {
 // One dense row: folder icon, name, item count, type tag and last update. The name link's ::after
 // covers the row, so a click anywhere opens the collection.
 export function FavoriteCollectionRow({ collection }: FavoriteCollectionRowProps) {
-  const countLabel = `${collection.itemCount} ${collection.itemCount === 1 ? "item" : "items"}`;
+  const countLabel = pluralize(collection.itemCount, "item");
 
   return (
     <li className="relative flex items-center gap-3 px-3 py-2 sm:py-1.5 transition-colors duration-150 focus-within:bg-muted/50 hover:bg-muted/50">

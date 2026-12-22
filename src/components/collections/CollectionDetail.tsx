@@ -9,11 +9,13 @@ import { getCollection } from "@/lib/db/collections";
 import { getCollectionItems } from "@/lib/db/items";
 import { getCurrentUserId } from "@/lib/db/users";
 import { parsePageParam } from "@/lib/pagination";
+import { pluralize } from "@/lib/pluralize";
 import { collectionIdSchema } from "@/lib/validations/collections";
+import type { SearchParams } from "@/types/routing";
 
 interface CollectionDetailProps {
   collectionId: string;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: SearchParams;
 }
 
 // A collection's header and one page of its items (newest edit first), split into one section per
@@ -30,7 +32,7 @@ export async function CollectionDetail({ collectionId, searchParams }: Collectio
   if (!collection) notFound();
 
   const { total } = result;
-  const countLabel = `${total} ${total === 1 ? "item" : "items"}`;
+  const countLabel = pluralize(total, "item");
 
   return (
     <>

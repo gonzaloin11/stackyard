@@ -5,15 +5,12 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { updateItem } from "@/actions/items";
-import { FilePreview } from "@/components/items/FilePreview";
-import { FileUpload } from "@/components/items/FileUpload";
 import { DateCard } from "@/components/items/ItemDrawerParts";
 import { ItemFieldInputs } from "@/components/items/ItemFieldInputs";
-import { ItemFormField } from "@/components/items/ItemFormField";
+import { ItemFileReplaceField } from "@/components/items/ItemFileReplaceField";
 import { Button } from "@/components/ui/button";
 import { SheetFooter } from "@/components/ui/sheet";
 import { useServerAction } from "@/hooks/use-server-action";
-import { isFileItemType, itemFileUrl } from "@/lib/files";
 import {
   hasFormChanges,
   itemEditFields,
@@ -125,30 +122,16 @@ export function ItemEditForm({ item, onCancel, onSaved, onDirtyChange }: ItemEdi
           onCollectionsChange={handleCollectionsChange}
           autoFocusTitle
         >
-          {fields.file && isFileItemType(item.type) && (
-            <ItemFormField id="item-file" label={item.type === "image" ? "Image" : "File"} error={fieldErrors.file}>
-              <div className="space-y-2">
-                {!replacement && !isUploading && item.fileName && (
-                  <FilePreview
-                    name={item.fileName}
-                    size={item.fileSize}
-                    mimeType={item.mimeType}
-                    imageSrc={item.type === "image" ? itemFileUrl(item.id) : null}
-                  />
-                )}
-                <FileUpload
-                  id="item-file"
-                  type={item.type}
-                  value={replacement}
-                  onChange={handleReplacementChange}
-                  onUploadingChange={setIsUploading}
-                  prompt={item.fileName ? "Drag a new file here to replace it, or browse" : undefined}
-                  disabled={isPending}
-                  describedById={fieldErrors.file ? "item-file-error" : undefined}
-                  isInvalid={Boolean(fieldErrors.file)}
-                />
-              </div>
-            </ItemFormField>
+          {fields.file && (
+            <ItemFileReplaceField
+              item={item}
+              replacement={replacement}
+              isUploading={isUploading}
+              error={fieldErrors.file}
+              disabled={isPending}
+              onChange={handleReplacementChange}
+              onUploadingChange={setIsUploading}
+            />
           )}
         </ItemFieldInputs>
 

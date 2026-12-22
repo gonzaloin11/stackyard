@@ -3,6 +3,7 @@
 import { ItemFormField } from "@/components/items/ItemFormField";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { errorIdFor } from "@/lib/field-ids";
 import { COLLECTION_LIMITS } from "@/lib/validations/collections";
 import type { FieldErrors } from "@/lib/validations/field-errors";
 
@@ -21,7 +22,7 @@ interface CollectionFormFieldsProps {
 
 // Name and description inputs shared by the New collection and Edit collection dialogs
 export function CollectionFormFields({ idPrefix, values, fieldErrors, onChange }: CollectionFormFieldsProps) {
-  const errorId = (field: string) => (fieldErrors[field] ? `${idPrefix}-${field}-error` : undefined);
+  const errorId = (field: string) => errorIdFor(`${idPrefix}-${field}`, fieldErrors[field]);
 
   return (
     <>

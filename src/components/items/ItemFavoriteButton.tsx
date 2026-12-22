@@ -1,7 +1,7 @@
 "use client";
 
-import { Star } from "lucide-react";
 import { toggleItemFavorite } from "@/actions/favorites";
+import { FavoriteStarIcon } from "@/components/shared/FavoriteStarIcon";
 import { Button } from "@/components/ui/button";
 import { useFavoriteToggle } from "@/hooks/use-favorite-toggle";
 import { cn } from "@/lib/utils";
@@ -31,7 +31,7 @@ export function ItemFavoriteButton({ id, title, isFavorite, className }: ItemFav
       onClick={() => void favorite.toggle()}
       className={cn("relative z-10 text-muted-foreground", className)}
     >
-      <Star aria-hidden className={cn(favorite.isFavorite && "fill-yellow-400 text-yellow-400")} />
+      <FavoriteStarIcon isFavorite={favorite.isFavorite} />
     </Button>
   );
 }

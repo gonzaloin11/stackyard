@@ -1,10 +1,12 @@
 import { ResendVerificationForm } from "@/components/auth/ResendVerificationForm";
-import { CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardHeading } from "@/components/shared/CardHeading";
+import { CardContent } from "@/components/ui/card";
 import { isEmailVerificationEnabled } from "@/lib/flags";
 import { emailSchema } from "@/lib/validations/auth";
+import type { SearchParams } from "@/types/routing";
 
 interface VerifyEmailPanelProps {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: SearchParams;
 }
 
 interface PanelCopy {
@@ -51,12 +53,11 @@ export async function VerifyEmailPanel({ searchParams }: VerifyEmailPanelProps) 
   const { email, error } = await searchParams;
   if (!isEmailVerificationEnabled()) {
     return (
-      <CardHeader>
-        <CardTitle>
-          <h1>{VERIFICATION_OFF_COPY.title}</h1>
-        </CardTitle>
-        <CardDescription>{VERIFICATION_OFF_COPY.description}</CardDescription>
-      </CardHeader>
+      <CardHeading
+        title={VERIFICATION_OFF_COPY.title}
+        description={VERIFICATION_OFF_COPY.description}
+        as="h1"
+      />
     );
   }
 
@@ -66,12 +67,7 @@ export async function VerifyEmailPanel({ searchParams }: VerifyEmailPanelProps) 
 
   return (
     <>
-      <CardHeader>
-        <CardTitle>
-          <h1>{copy.title}</h1>
-        </CardTitle>
-        <CardDescription>{copy.description}</CardDescription>
-      </CardHeader>
+      <CardHeading title={copy.title} description={copy.description} as="h1" />
       <CardContent>
         <ResendVerificationForm defaultEmail={validEmail ?? ""} />
       </CardContent>

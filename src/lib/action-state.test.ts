@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { actionFailure, firstIssueMessage } from "@/lib/action-state";
+import { IDLE_ACTION_STATE, actionFailure, firstIssueMessage } from "@/lib/action-state";
+
+describe("IDLE_ACTION_STATE", () => {
+  it("is the state of a form nothing was submitted from: no data and no error", () => {
+    expect(IDLE_ACTION_STATE).toEqual({ success: false, data: null, error: null });
+  });
+});
 
 describe("actionFailure", () => {
   it("builds a failure with no data", () => {

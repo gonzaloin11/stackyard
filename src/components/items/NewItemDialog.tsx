@@ -6,11 +6,9 @@ import { useState, type FormEvent, type RefObject } from "react";
 import { toast } from "sonner";
 import { createItem } from "@/actions/items";
 import { PlanUsageLine } from "@/components/billing/PlanUsageLine";
-import { ProFeatureGate } from "@/components/billing/ProFeatureGate";
-import { FileUpload } from "@/components/items/FileUpload";
 import { ItemFieldInputs } from "@/components/items/ItemFieldInputs";
-import { ItemFormField } from "@/components/items/ItemFormField";
 import { ItemTypePicker } from "@/components/items/ItemTypePicker";
+import { NewItemFileField } from "@/components/items/NewItemFileField";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -148,22 +146,14 @@ export function NewItemDialog({ open, onOpenChange, finalFocus }: NewItemDialogP
             <ItemTypePicker value={type} onChange={handleTypeChange} disabled={isPending || isUploading} />
 
             {isFileItemType(type) && (
-              // Free users can't get an upload URL, so they see the upgrade note instead
-              <ProFeatureGate message="Files and images are a Pro feature.">
-                <ItemFormField id="new-item-file" label={type === "image" ? "Image" : "File"} error={fieldErrors.file}>
-                  <FileUpload
-                    key={type}
-                    id="new-item-file"
-                    type={type}
-                    value={upload}
-                    onChange={handleUploadChange}
-                    onUploadingChange={setIsUploading}
-                    disabled={isPending}
-                    describedById={fieldErrors.file ? "new-item-file-error" : undefined}
-                    isInvalid={Boolean(fieldErrors.file)}
-                  />
-                </ItemFormField>
-              </ProFeatureGate>
+              <NewItemFileField
+                type={type}
+                upload={upload}
+                error={fieldErrors.file}
+                disabled={isPending}
+                onChange={handleUploadChange}
+                onUploadingChange={setIsUploading}
+              />
             )}
 
             <ItemFieldInputs

@@ -1,16 +1,15 @@
 "use client";
 
-import { Check, Loader2, Sparkles, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { generateAutoTags } from "@/actions/ai";
 import { ProAccessOnly } from "@/components/billing/ProAccessOnly";
+import { AiActionButton } from "@/components/items/AiActionButton";
 import { ItemFormField } from "@/components/items/ItemFormField";
-import { AI_ACTION_CLASS } from "@/components/items/ai-action";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { TagSuggestionList } from "@/components/items/TagSuggestionList";
 import { Input } from "@/components/ui/input";
 import { useServerAction } from "@/hooks/use-server-action";
+import { errorIdFor, fieldIds } from "@/lib/field-ids";
 import { parseTagInput } from "@/lib/item-fields";
 
 const SUGGEST_FAILED = "Couldn't suggest tags. Try again.";
@@ -45,7 +44,7 @@ export function TagsField({ id, value, onChange, error, title, content }: TagsFi
   // A suggestion the user typed in meanwhile is already on the item
   const visibleSuggestions = suggestions.filter((tag) => !currentTags.has(tag));
   const canSuggest = title.trim() !== "" || content.trim() !== "";
-  const errorId = error ? `${id}-error` : undefined;
+  const errorId = errorIdFor(id, error);
 
   function suggest() {
     runAction(() => generateAutoTags({ title, content, tags }), {
@@ -82,19 +81,14 @@ export function TagsField({ id, value, onChange, error, title, content }: TagsFi
 
   const suggestButton = (
     <ProAccessOnly>
-      <Button
-        type="button"
-        variant="ghost"
-        size="xs"
-        className={AI_ACTION_CLASS}
+      <AiActionButton
+        isPending={isPending}
         onClick={suggest}
-        disabled={isPending || !canSuggest}
-        aria-busy={isPending}
+        disabled={!canSuggest}
         title={canSuggest ? undefined : "Add a title or content first"}
       >
-        {isPending ? <Loader2 aria-hidden className="animate-spin" /> : <Sparkles aria-hidden />}
         {isPending ? "Suggesting" : "Suggest tags"}
-      </Button>
+      </AiActionButton>
     </ProAccessOnly>
   );
 
@@ -107,46 +101,18 @@ export function TagsField({ id, value, onChange, error, title, content }: TagsFi
           onChange={(event) => onChange(event.target.value)}
           placeholder="react, hooks"
           aria-invalid={Boolean(error)}
-          aria-describedby={errorId ?? `${id}-hint`}
+          aria-describedby={errorId ?? fieldIds(id).hintId}
         />
       </ItemFormField>
 
       {visibleSuggestions.length > 0 && (
-        <div className="space-y-1.5">
-          <p id={`${id}-suggestions-label`} className="text-xs text-muted-foreground">
-            AI suggestions
-          </p>
-          <ul ref={listRef} aria-labelledby={`${id}-suggestions-label`} className="flex flex-wrap gap-1.5">
-            {visibleSuggestions.map((tag) => (
-              <li key={tag} data-tag={tag}>
-                <Badge variant="outline" className="h-8 gap-0.5 pr-1 pl-2.5">
-                  {tag}
-                  {/* 24 px targets: the WCAG 2.5.8 minimum */}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    className="text-emerald-500 hover:text-emerald-400"
-                    onClick={() => accept(tag)}
-                    aria-label={`Add tag ${tag}`}
-                  >
-                    <Check aria-hidden />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    className="text-red-500 hover:text-red-400"
-                    onClick={() => removeSuggestion(tag)}
-                    aria-label={`Dismiss tag ${tag}`}
-                  >
-                    <X aria-hidden />
-                  </Button>
-                </Badge>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <TagSuggestionList
+          ref={listRef}
+          id={id}
+          tags={visibleSuggestions}
+          onAccept={accept}
+          onDismiss={removeSuggestion}
+        />
       )}
 
       <span role="status" className="sr-only">

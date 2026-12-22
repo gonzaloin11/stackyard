@@ -3,6 +3,7 @@
 import { File, Folder } from "lucide-react";
 import { CommandItem, CommandShortcut } from "@/components/ui/command";
 import { ITEM_TYPE_META } from "@/lib/constants/item-types";
+import { pluralize } from "@/lib/pluralize";
 import { cn } from "@/lib/utils";
 import type { CollectionOption } from "@/types/collections";
 import type { SearchItem } from "@/types/items";
@@ -37,7 +38,7 @@ interface CollectionResultProps {
 }
 
 export function CollectionResult({ collection, onSelect }: CollectionResultProps) {
-  const count = `${collection.itemCount} ${collection.itemCount === 1 ? "item" : "items"}`;
+  const count = pluralize(collection.itemCount, "item");
 
   return (
     <CommandItem value={`collection:${collection.id}`} onSelect={() => onSelect(collection)}>

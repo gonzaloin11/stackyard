@@ -1,9 +1,14 @@
 // Helpers for the Monaco-based CodeEditor. Kept out of the component so they can be unit tested.
 
+import type { editor } from "monaco-editor";
+import type { EditorPreferences } from "@/lib/constants/editor-preferences";
+
 export const CODE_EDITOR_MAX_HEIGHT = 400;
 // One line with padding when displaying; edit mode starts taller so there is room to type
 export const CODE_EDITOR_MIN_HEIGHT = 42;
 export const CODE_EDITOR_EDIT_MIN_HEIGHT = 120;
+// Space above the first line and below the last
+export const CODE_EDITOR_VERTICAL_PADDING = 12;
 
 // Common names people type for a language, mapped to Monaco's language ids
 const LANGUAGE_ALIASES: Record<string, string> = {
@@ -94,6 +99,62 @@ export function clampEditorHeight(contentHeight: number, minHeight = CODE_EDITOR
 // Line height grows with the font size, keeping the original 12px / 18px proportion
 export function editorLineHeight(fontSize: number): number {
   return Math.round(fontSize * 1.5);
+}
+
+interface MonacoEditorOptionsInput {
+  preferences: EditorPreferences;
+  readOnly: boolean;
+  ariaLabel: string;
+  lineHeight: number;
+}
+
+// Monaco's options for the user's settings from /settings, display or edit mode
+export function monacoEditorOptions({
+  preferences,
+  readOnly,
+  ariaLabel,
+  lineHeight,
+}: MonacoEditorOptionsInput): editor.IStandaloneEditorConstructionOptions {
+  return {
+    readOnly,
+    domReadOnly: readOnly,
+    ariaLabel,
+    automaticLayout: true,
+    fixedOverflowWidgets: true,
+    fontFamily: "var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+    fontSize: preferences.fontSize,
+    lineHeight,
+    padding: { top: CODE_EDITOR_VERTICAL_PADDING, bottom: CODE_EDITOR_VERTICAL_PADDING },
+    tabSize: preferences.tabSize,
+    // Monaco would otherwise guess the tab size from the content's indentation and ignore the setting
+    detectIndentation: false,
+    wordWrap: preferences.wordWrap ? "on" : "off",
+    minimap: { enabled: preferences.minimap },
+    scrollBeyondLastLine: false,
+    lineNumbersMinChars: 3,
+    lineDecorationsWidth: 8,
+    glyphMargin: false,
+    folding: false,
+    overviewRulerLanes: 0,
+    overviewRulerBorder: false,
+    hideCursorInOverviewRuler: true,
+    renderLineHighlight: readOnly ? "none" : "line",
+    // Snippets are fragments: no red squiggles for missing imports or undeclared names
+    renderValidationDecorations: "off",
+    quickSuggestions: false,
+    suggestOnTriggerCharacters: false,
+    wordBasedSuggestions: "off",
+    // No type popups over snippet code
+    hover: { enabled: "off" },
+    contextmenu: false,
+    scrollbar: {
+      // Below the 400px cap the editor doesn't scroll, so let the wheel scroll the drawer
+      alwaysConsumeMouseWheel: false,
+      useShadows: false,
+      verticalScrollbarSize: 8,
+      horizontalScrollbarSize: 8,
+    },
+  };
 }
 
 export interface CodeLanguageOption {

@@ -1,13 +1,13 @@
 import { Suspense } from "react";
 import { RequireSession } from "@/components/auth/RequireSession";
 import { CollectionDetail } from "@/components/collections/CollectionDetail";
-import { CardGridSkeleton } from "@/components/dashboard/CardGridSkeleton";
-import { ITEM_GRID_CLASS } from "@/components/items/TypeItems";
+import { ItemGridSkeleton } from "@/components/items/ItemsByTypeContent";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { SearchParams } from "@/types/routing";
 
 interface CollectionContentProps {
   params: Promise<{ id: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: SearchParams;
 }
 
 // Reads the route param, so it renders inside the page's <Suspense>: awaiting params above the
@@ -32,7 +32,7 @@ export function CollectionSkeleton() {
   return (
     <>
       <Skeleton className="h-8 w-56 rounded-lg" />
-      <CardGridSkeleton count={6} className={ITEM_GRID_CLASS} cardClassName="h-32 rounded-xl" />
+      <ItemGridSkeleton />
     </>
   );
 }

@@ -1,21 +1,11 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { deleteItem } from "@/actions/items";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { ConfirmDeleteDialog } from "@/components/shared/ConfirmDeleteDialog";
+import { AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { useServerAction } from "@/hooks/use-server-action";
 import type { ItemDetail } from "@/types/items";
@@ -34,12 +24,6 @@ export function DeleteItemDialog({ item, onDeleted, children }: DeleteItemDialog
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [isPending, runAction] = useServerAction();
-
-  // Esc, Cancel or a click outside can't close the dialog while the delete is running
-  function handleOpenChange(open: boolean) {
-    if (!open && isPending) return;
-    setIsOpen(open);
-  }
 
   function handleDelete() {
     if (!item || isPending) return;
@@ -67,36 +51,26 @@ export function DeleteItemDialog({ item, onDeleted, children }: DeleteItemDialog
   }
 
   return (
-    <AlertDialog open={isOpen} onOpenChange={handleOpenChange}>
-      <AlertDialogTrigger
-        disabled={!item}
-        render={<Button variant="ghost" className="ml-auto text-destructive" />}
-      >
-        {children}
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Delete this item?</AlertDialogTitle>
-          <AlertDialogDescription>
-            <span className="font-medium text-foreground break-words">{item?.title}</span> will be
-            deleted permanently. It can&apos;t be undone.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
-          {/* Stays focusable while disabled, so keyboard focus doesn't drop out of the dialog */}
-          <AlertDialogAction
-            variant="destructive"
-            disabled={isPending}
-            focusableWhenDisabled
-            className="aria-disabled:opacity-50"
-            onClick={handleDelete}
-          >
-            {isPending && <Loader2 aria-hidden className="animate-spin" />}
-            {isPending ? "Deleting" : "Delete"}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDeleteDialog
+      open={isOpen}
+      onOpenChange={setIsOpen}
+      isPending={isPending}
+      title="Delete this item?"
+      description={
+        <>
+          <span className="font-medium text-foreground break-words">{item?.title}</span> will be
+          deleted permanently. It can&apos;t be undone.
+        </>
+      }
+      onConfirm={handleDelete}
+      trigger={
+        <AlertDialogTrigger
+          disabled={!item}
+          render={<Button variant="ghost" className="ml-auto text-destructive" />}
+        >
+          {children}
+        </AlertDialogTrigger>
+      }
+    />
   );
 }

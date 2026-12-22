@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, use, useState, type ReactNode } from "react";
+import { STRONG_BORDER_CLASS, SURFACE_CLASS } from "@/components/home/home-classes";
 import { PRO_PRICES, YEARLY_DISCOUNT_PERCENT, type BillingPeriod } from "@/lib/constants/home";
 import { cn } from "@/lib/utils";
 import { PlanPrice } from "./PlanPrice";
@@ -37,7 +38,7 @@ export function BillingToggle() {
   const { period, setPeriod } = useBillingPeriod();
 
   return (
-    <div role="group" aria-label="Billing period" className="mt-7 inline-flex gap-0.5 rounded-full border border-white/15 bg-neutral-900/60 p-[3px]">
+    <div role="group" aria-label="Billing period" className={cn("mt-7 inline-flex gap-0.5 rounded-full border p-[3px]", STRONG_BORDER_CLASS, SURFACE_CLASS)}>
       {PERIOD_OPTIONS.map((option) => {
         const isSelected = option.period === period;
         return (

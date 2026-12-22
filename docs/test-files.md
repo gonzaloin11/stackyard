@@ -63,6 +63,7 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/lib/email.test.ts` | `src/lib/email.ts` |
 | `src/lib/email-verification.test.ts` | `src/lib/email-verification.ts` |
 | `src/lib/fetch-item-detail.test.ts` | `src/lib/fetch-item-detail.ts` |
+| `src/lib/field-ids.test.ts` | `src/lib/field-ids.ts` |
 | `src/lib/favorites-sort.test.ts` | `src/lib/favorites-sort.ts` |
 | `src/lib/file-icons.test.ts` | `src/lib/file-icons.ts` |
 | `src/lib/files.test.ts` | `src/lib/files.ts` |
@@ -73,6 +74,7 @@ Each test file sits next to the file it covers, named `<file>.test.ts`. Vitest p
 | `src/lib/search-rank.test.ts` | `src/lib/search-rank.ts` |
 | `src/lib/pagination.test.ts` | `src/lib/pagination.ts` |
 | `src/lib/plan-usage.test.ts` | `src/lib/plan-usage.ts` |
+| `src/lib/pluralize.test.ts` | `src/lib/pluralize.ts` |
 | `src/lib/password.test.ts` | `src/lib/password.ts` |
 | `src/lib/password-reset.test.ts` | `src/lib/password-reset.ts` |
 | `src/lib/r2.test.ts` | `src/lib/r2.ts` |

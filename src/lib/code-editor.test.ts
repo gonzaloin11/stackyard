@@ -5,10 +5,13 @@ import {
   CODE_EDITOR_MIN_HEIGHT,
   CODE_LANGUAGES,
   clampEditorHeight,
+  CODE_EDITOR_VERTICAL_PADDING,
   codeLanguageOptions,
   editorLineHeight,
+  monacoEditorOptions,
   monacoLanguage,
 } from "@/lib/code-editor";
+import { DEFAULT_EDITOR_PREFERENCES, type EditorPreferences } from "@/lib/constants/editor-preferences";
 
 describe("monacoLanguage", () => {
   it("keeps a language Monaco knows by name", () => {
@@ -72,6 +75,71 @@ describe("editorLineHeight", () => {
     expect(editorLineHeight(10)).toBe(15);
     expect(editorLineHeight(13)).toBe(20);
     expect(editorLineHeight(20)).toBe(30);
+  });
+});
+
+describe("monacoEditorOptions", () => {
+  const preferences: EditorPreferences = {
+    fontSize: 16,
+    tabSize: 4,
+    wordWrap: false,
+    minimap: true,
+    theme: "monokai",
+  };
+
+  it("makes a read-only editor with no line highlight", () => {
+    const options = monacoEditorOptions({
+      preferences: DEFAULT_EDITOR_PREFERENCES,
+      readOnly: true,
+      ariaLabel: "Content",
+      lineHeight: 18,
+    });
+    expect(options.readOnly).toBe(true);
+    expect(options.domReadOnly).toBe(true);
+    expect(options.renderLineHighlight).toBe("none");
+  });
+
+  it("makes an editable editor that highlights the current line", () => {
+    const options = monacoEditorOptions({
+      preferences: DEFAULT_EDITOR_PREFERENCES,
+      readOnly: false,
+      ariaLabel: "Content",
+      lineHeight: 18,
+    });
+    expect(options.readOnly).toBe(false);
+    expect(options.domReadOnly).toBe(false);
+    expect(options.renderLineHighlight).toBe("line");
+  });
+
+  it("takes the font size, tab size, word wrap and minimap from the preferences", () => {
+    const options = monacoEditorOptions({ preferences, readOnly: false, ariaLabel: "Content", lineHeight: 24 });
+    expect(options.fontSize).toBe(16);
+    expect(options.lineHeight).toBe(24);
+    expect(options.tabSize).toBe(4);
+    expect(options.wordWrap).toBe("off");
+    expect(options.minimap).toEqual({ enabled: true });
+  });
+
+  it("wraps words and hides the minimap with the defaults", () => {
+    const options = monacoEditorOptions({
+      preferences: DEFAULT_EDITOR_PREFERENCES,
+      readOnly: true,
+      ariaLabel: "Content",
+      lineHeight: 18,
+    });
+    expect(options.wordWrap).toBe("on");
+    expect(options.minimap).toEqual({ enabled: false });
+  });
+
+  it("never guesses the tab size from the content", () => {
+    const options = monacoEditorOptions({ preferences, readOnly: false, ariaLabel: "Content", lineHeight: 24 });
+    expect(options.detectIndentation).toBe(false);
+  });
+
+  it("names the input and pads it top and bottom", () => {
+    const options = monacoEditorOptions({ preferences, readOnly: true, ariaLabel: "Snippet code", lineHeight: 24 });
+    expect(options.ariaLabel).toBe("Snippet code");
+    expect(options.padding).toEqual({ top: CODE_EDITOR_VERTICAL_PADDING, bottom: CODE_EDITOR_VERTICAL_PADDING });
   });
 });
 
