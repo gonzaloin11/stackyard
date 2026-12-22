@@ -34,7 +34,7 @@ describe("sendVerificationEmail", () => {
     await sendVerificationEmail(RECIPIENT, URL);
 
     const message = mocks.send.mock.calls[0][0];
-    expect(message).toMatchObject({ from: "Stackyard <onboarding@resend.dev>", to: RECIPIENT });
+    expect(message).toMatchObject({ from: "Stackyard <noreply@stackyard.tools>", to: RECIPIENT });
     expect(message.text).toContain(URL);
     expect(message.html).toContain(`href="${URL}"`);
   });

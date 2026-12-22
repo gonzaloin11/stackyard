@@ -1,8 +1,8 @@
 import { Resend } from "resend";
 
-// Resend's shared test sender: delivers only to the Resend account owner's address.
-// Set EMAIL_FROM to an address on a verified domain to send to anyone.
-const DEFAULT_FROM = "Stackyard <onboarding@resend.dev>";
+// stackyard.tools is verified in Resend, so this sender delivers to any inbox.
+// EMAIL_FROM overrides it.
+const DEFAULT_FROM = "Stackyard <noreply@stackyard.tools>";
 
 interface EmailMessage {
   to: string;

@@ -33,7 +33,7 @@ If local and production shared one sandbox, an upgrade done locally would reach 
 | Product | `prod_Vqp96sqCEDtllz` | "Stackyard Pro" |
 | Monthly price | `price_1Up7V71oj6HSvkYHu9iWZXMe` | $8.00 USD per month |
 | Yearly price | `price_1Up7V71oj6HSvkYHz01utH2y` | $72.00 USD per year |
-| Webhook endpoint | `we_1Up7VM1oj6HSvkYHFkSEHa9L` | `https://devstash-gamma-ashy.vercel.app/api/webhooks/stripe` |
+| Webhook endpoint | `we_1Up7VM1oj6HSvkYHFkSEHa9L` | `https://stackyard.tools/api/webhooks/stripe` |
 | Customer portal config | `bpc_1Up7Vo1oj6HSvkYHlOIPp9BU` | the default configuration |
 
 The webhook endpoint sends 6 events: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.paused` and `customer.subscription.resumed`. They must match `SYNCED_EVENTS` in `src/app/api/webhooks/stripe/route.ts`; if that list changes, update the endpoint too (Developers → Webhooks in the Prod sandbox).
@@ -55,7 +55,7 @@ If you add a price, add it to the portal's plan-switching list as well, or custo
 | `STRIPE_WEBHOOK_SECRET` | the endpoint's signing secret (`whsec_...`) | Prod sandbox → Developers → Webhooks → the endpoint → Signing secret |
 | `STRIPE_PRICE_ID_MONTHLY` | `price_1Up7V71oj6HSvkYHu9iWZXMe` | this file |
 | `STRIPE_PRICE_ID_YEARLY` | `price_1Up7V71oj6HSvkYHz01utH2y` | this file |
-| `NEXT_PUBLIC_APP_URL` | `https://devstash-gamma-ashy.vercel.app` | Checkout and portal return links are built from it |
+| `NEXT_PUBLIC_APP_URL` | `https://stackyard.tools` | Checkout and portal return links are built from it |
 | `FEATURE_GATING_ENABLED` | `"false"` until launch | `"true"` enforces the Free limits and shows upgrade prompts |
 
 Vercel applies changed variables only to new deploys, so redeploy after any change.

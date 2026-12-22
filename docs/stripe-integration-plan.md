@@ -714,7 +714,7 @@ Do this in **test mode** first, then repeat in live mode before launch. Live mod
 4. **Checkout.** Settings > Checkout: turn on the option that limits each customer to one subscription, if the account shows it; it sends a customer who already subscribes to the portal instead of a second checkout. Verify the option's name in the Dashboard; the app's `user.isPro` check does not cover a payment the webhook hasn't confirmed yet.
 5. **Failed payments.** Settings > Billing > Subscriptions and emails: turn on Smart Retries and choose what happens after the last retry ("cancel the subscription" is the simplest: it sends `customer.subscription.deleted`). Turn on Stripe's emails for failed payments and expiring cards, since the app sends none.
 6. **Webhook endpoint (production).** Developers > Webhooks > Add endpoint:
-   - URL: `https://devstash-gamma-ashy.vercel.app/api/webhooks/stripe` (or the custom domain).
+   - URL: `https://stackyard.tools/api/webhooks/stripe`.
    - Events: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.paused`, `customer.subscription.resumed`.
    - Copy the signing secret (`whsec_...`) into Vercel as `STRIPE_WEBHOOK_SECRET`. Test mode and live mode have separate endpoints and secrets.
 7. **Branding.** Settings > Branding: logo, accent color and the public business name, so Checkout and the portal look like DevStash.

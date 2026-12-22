@@ -951,7 +951,7 @@ AUTH_GITHUB_SECRET=""
 
 # Email (Resend)
 RESEND_API_KEY=""
-EMAIL_FROM="DevStash <noreply@yourdomain.com>"
+EMAIL_FROM=""            # unset: "Stackyard <noreply@stackyard.tools>"
 
 # Cloudflare R2
 R2_ACCOUNT_ID=""
